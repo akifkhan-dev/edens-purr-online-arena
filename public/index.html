@@ -414,6 +414,7 @@
             #viral-moment-banner { top:20%; }
         }
     </style>
+    <link rel="stylesheet" href="./club.css">
 </head>
 <body>
 
@@ -470,6 +471,7 @@
                 You got booped 3 times in a single round! You are out of the game and must restart this level.
             </p>
             <div class="mt-5 flex flex-col sm:flex-row gap-3 justify-center">
+                <button class="club-action" id="btn-watch">Spectate</button>
                 <button id="btn-gameover-restart" class="pill-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold text-sm flex items-center justify-center gap-2">
                     <i class="ph-fill ph-arrow-counter-clockwise text-lg"></i>
                     <span>Restart Level Now</span>
@@ -723,6 +725,25 @@
     <!-- ===================================================================== -->
     <!-- MAIN MENU SCREEN (Cute & Minimalist Redesign) -->
     <!-- ===================================================================== -->
+    <dialog id="club" aria-labelledby="club-title">
+        <section>
+            <header><h2 id="club-title"></h2><span id="club-balance"></span><button id="club-close" aria-label="Close">×</button></header>
+            <nav class="club-nav" aria-label="Player menu">
+                <button data-club="daily">Daily</button><button data-club="collection">Looks</button>
+                <button data-club="history">History</button><button data-club="rankings">Global</button><button data-club="party">Friends</button>
+            </nav>
+            <div id="club-items"></div>
+            <p role="status" id="club-notice"></p>
+        </section>
+    </dialog>
+    <div id="spectator" hidden>
+        <button id="watch-prev" aria-label="Previous cat">‹</button>
+        <div><strong id="watch-name"></strong><small id="watch-status"></small></div>
+        <button id="watch-next" aria-label="Next cat">›</button>
+        <button id="watch-exit">Exit</button>
+    </div>
+    <div id="podium-labels" hidden></div>
+    <button id="podium-exit" class="club-action" hidden>Back to lobby</button>
     <div id="title-modal" class="fixed inset-0 z-30 flex items-center justify-between p-2 sm:p-5 pointer-events-none overflow-hidden">
         
         <!-- Left Floating 3D Cat Pedestal Showcase Card -->
@@ -812,7 +833,13 @@
                 </div>
             </div>
 
-            <!-- Minimalist Segmented Navigation Bar -->
+            <nav class="club-nav" aria-label="Player menu">
+                <button data-club="daily">Daily <span id="daily-ready"></span></button>
+                <button data-club="collection">Coats &amp; extras</button>
+                <button data-club="history">History</button>
+                <button data-club="rankings">Global ranks</button>
+                <button data-club="party" id="private-label">Private room</button>
+            </nav>
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="ph-fill ph-paint-brush-broad"></i>
@@ -1162,6 +1189,9 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
+        import { initClub } from "./js/club.js";
+        import { collection, changeCareer, matchRecord } from "./js/career.js";
+        import { createPodium } from "./js/podium.js";
         import { movement, analog, trackDrag } from "./js/arena-input.js";
         import { BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
@@ -1985,6 +2015,8 @@
         const ISLAND_RADIUS = 95;
 
         let gameStarted = false;
+        let party=null, spectating=false, activeLevel=1;
+        const arenaLevel=()=>gameStarted ? activeLevel : playerProfile.level;
         let currentOutfitCategoryFilter = 'Common';
         let previewOutfitId = 'none';
         window.currentPreviewOutfitId = 'none';
@@ -2145,7 +2177,7 @@
         function createRoundMissions() {
     const levelBonus = Math.max(
         0,
-        (playerProfile.level || 1) - 1
+        (arenaLevel() || 1) - 1
     );
 
     const targetYarn = 8 + currentRound * 3 + levelBonus * 4;
@@ -2493,8 +2525,8 @@
             boopMines.length = 0;
             sweeperBeams.length = 0;
 
-            const biome = getBiomeForLevel(playerProfile.level);
-            const layout = arenaLayout(playerProfile.level, currentRound);
+            const biome = getBiomeForLevel(arenaLevel());
+            const layout = arenaLayout(arenaLevel(), currentRound);
 
             // Apply Biome Sky, Fog & Island Colors
             document.body.style.background = `linear-gradient(180deg, ${biome.skyTop} 0%, ${biome.skyBot} 100%)`;
@@ -2510,7 +2542,7 @@
 
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 16; i++) {
-                const angle = (i / 16) * Math.PI * 2 + (playerProfile.level * 0.2);
+                const angle = (i / 16) * Math.PI * 2 + (arenaLevel() * 0.2);
                 const dist = i % 2 === 0 ? 38 : 74;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + (i % 3) * 0.22);
                 prop.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
@@ -2592,7 +2624,7 @@
 
             const diffEl = document.getElementById('hud-difficulty-info');
             if (diffEl) {
-                diffEl.textContent = `Lv.${playerProfile.level} • Mines: ${mineCount} • Sweepers: ${sweeperCount}`;
+                diffEl.textContent = `Lv.${arenaLevel()} • Mines: ${mineCount} • Sweepers: ${sweeperCount}`;
             }
         }
 
@@ -2652,7 +2684,7 @@
         // SphereGeometry in r128 looks down +Z at u=.25. Canvas y=0 is the
         // crown. Repeat the drawing across the -X seam, including soft edges.
         function getBreedCoatSurfaceTexture(breedKey, part, baseHex, bellyHex, patch1Hex, patch2Hex) {
-            const key = breedKey + '/' + part;
+            const key = breedKey + '/' + part + '/' + baseHex;
             if (sharedCoatPatternTextureCache[key]) return sharedCoatPatternTextureCache[key];
             const c = document.createElement('canvas');
             c.width = 512;
@@ -3237,7 +3269,8 @@
                 this.mysteryDynamicGroup = null;
                 const breedKey = Object.hasOwn(CAT_BREEDS, this.breedKey) ? this.breedKey : 'smokey';
                 const cfg = CAT_BREEDS[breedKey];
-                const { bodyColor, bellyColor, patchColor1, patchColor2 } = cfg;
+                const [bodyColor,bellyColor,patchColor1,patchColor2]=collection.find(i=>i.id===this.skin)?.colors ||
+                    [cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2];
                 const sitting = !!cfg.sittingPose;
                 const offset = cfg.shortLegs && !sitting ? -.14 : 0;
                 const width = cfg.stockyBuild || cfg.cloudUltraFluff ? 1.08 : (cfg.sleekBuild ? .91 : 1);
@@ -3388,6 +3421,33 @@
                 if (this.hatMesh) {
                     this.hatMesh.position.set(0, .744, .035);
                     head.add(this.hatMesh);
+                }
+                if (this.accessory==='bow') {
+                    const velvet=new THREE.MeshStandardMaterial({color:0xe72c68});
+                    const bow=new THREE.Group();
+                    bow.position.set(.68,.55,.53);
+                    bow.rotation.z=-.35;
+                    head.add(bow);
+                    for (const side of [-1,1]) {
+                        const loop=add(bow,sphere,velvet,side*.22,0,0);
+                        loop.scale.set(.23,.17,.11);
+                        loop.rotation.z=side*.25;
+                    }
+                    add(bow,sphere,new THREE.MeshStandardMaterial({color:0xffcb60}),0,0,.09).scale.setScalar(.116);
+                } else if (this.accessory==='wings') {
+                    const plume=new THREE.MeshStandardMaterial({color:0xc8efff,emissive:0x142444});
+                    for (const side of [-1,1]) for (let i=0;i<3;i++) {
+                        const wing=add(this.visualGroup,sphere,plume,side*(1.02-.05*i),1.67-i*.22,-.34);
+                        wing.scale.set(.18,.65-i*.08,.12);
+                        wing.rotation.z=-side*(.96+i*.24);
+                    }
+                } else if (this.accessory==='orbit') {
+                    const gold=new THREE.MeshStandardMaterial({color:0xffd342,emissive:0x783b0c});
+                    const ring=add(head,new THREE.TorusGeometry(1.32,.035,8,48),gold,0,.29,0);
+                    ring.rotation.set(Math.PI/2, .46, 0);
+                    for (const a of [.12,2.7,4.4]) {
+                        add(ring,new THREE.OctahedronGeometry(.135),gold,1.32*Math.cos(a),1.32*Math.sin(a),0);
+                    }
                 }
                 this.breedScale = cfg.visualScale ?? 1;
                 this.visualGroup.scale.setScalar(this.breedScale);
@@ -3948,9 +4008,13 @@
             }
 
             setFullAppearance(breedKey, outfitKey, hatKey, customCfg = null) {
-                if (this.breedKey === breedKey && this.outfitKey === outfitKey && this.hatKey === hatKey &&
+                const style=customCfg?.career || customCfg || {};
+                const skin=style.skin || 'none', accessory=style.accessory || 'none';
+                if (this.skin===skin && this.accessory===accessory && this.breedKey === breedKey && this.outfitKey === outfitKey && this.hatKey === hatKey &&
                     (!customCfg || (this.useCustomColors === Boolean(customCfg.useCustomColors) &&
                     this.customEyeLeft === customCfg.customEyeLeft && this.customEyeRight === customCfg.customEyeRight))) return;
+                this.skin=skin;
+                this.accessory=accessory;
                 this.breedKey = breedKey;
                 this.outfitKey = outfitKey;
                 this.hatKey = hatKey;
@@ -3975,13 +4039,14 @@
                     <div class="emote-bubble hidden mb-1 px-3 py-1 rounded-2xl bg-white/95 text-[#5c4338] font-extrabold text-xs shadow-md border-2 border-pink-300 animate-bounce"></div>
                     <div class="name-pill px-2.5 py-0.5 rounded-full ${this.isLocal ? 'bg-pink-500 text-white' : 'bg-white/90 text-[#5c4338]'} font-bold text-[11px] shadow-sm border border-white flex items-center gap-1">
                         <span class="emoji-span">${CAT_BREEDS[this.breedKey]?.emoji || '🐱'}</span>
-                        <span class="name-span">${this.name}</span>
+                        <span class="name-span"></span>
                     </div>
                 `;
                 container.appendChild(this.labelEl);
                 this.statusEl = this.labelEl.querySelector('.status-pill');
                 this.emoteEl = this.labelEl.querySelector('.emote-bubble');
                 this.nameSpan = this.labelEl.querySelector('.name-span');
+                this.nameSpan.textContent=this.name;
                 this.emojiSpan = this.labelEl.querySelector('.emoji-span');
             }
 
@@ -4479,7 +4544,7 @@
             const cat = localPlayer;
             const remaining = cat.pounceCooldown;
             const ready = remaining <= 0 && !cat.freezeTimer && !cat.napTimer && !cat.unconsciousTimer;
-            aim.visible = gameStarted && ready && !winnerCutsceneActive && !cat.isPouncing;
+            aim.visible = gameStarted && !spectating && ready && !winnerCutsceneActive && !cat.isPouncing;
             if (aim.visible) {
                 aim.rotation.y = cat.targetRotationY;
                 const reach = superpowerActiveTimer > 0 ? 9 : 6;
@@ -4549,13 +4614,121 @@
         const botById = new Map(botPlayers.map(b => [b.id, b]));
         const orbById = new Map(collectibles.map(c => [c.id, c]));
         let sharedBots = false;
-        let celebrationTarget = null;
         let hazardCooldown = 0;
         let startPending = false;
         let arenaTime = 0;
         let practice = new BotArena(BOT_PROFILES, handleArenaEvent);
         const human = { id: 'local' };
         const localOrbs = collectibles.map(({id,type,value}) => ({id,type,value}));
+
+
+        const club=initClub({
+            profile:playerProfile, bridge:()=>multiplayerBridge,
+            apply(totals) {
+                applyTotals(totals);
+                applyAppearanceToLocalCat();
+                renderOutfitsGrid();
+            },
+            preview:()=>window.openSpotlightPreview(playerProfile.selectedOutfit),
+            async sendRoom(type,code) {
+                if (type==='ready') return document.getElementById('btn-start-game').click();
+                const name=document.getElementById('input-player-name').value.trim();
+                if (name && name!==playerProfile.name) {
+                    playerProfile.name=name;
+                    await saveProfileToCloud();
+                }
+                multiplayerBridge.socket.emit('party:action',{type,code});
+            }
+        });
+        function setParty(value) {
+            party=value;
+            club.setParty(value);
+            updateHubStatsUI();
+            updatePlayButtons();
+        }
+        function practiceProgress(event) {
+            if (sharedBots || spectating) return;
+            playerProfile.career=changeCareer(playerProfile.career,playerProfile.walletPoints,event).career;
+            cacheProfile();
+        }
+        function practiceResult(reason,board={},won=false) {
+            practiceProgress({type:'result',record:matchRecord({
+                ...board,score:localPlayer.score,reason,won,level:activeLevel
+            },'practice',currentRound,'local')});
+        }
+        function hideMatchUI() {
+            for (const id of ['gameover-modal','title-modal','hud-overlay','stun-screen-overlay','freeze-screen-overlay','nap-screen-overlay']) {
+                const el=document.getElementById(id);
+                el.classList.add('hidden');
+                if (id!=='title-modal' && id!=='hud-overlay') el.classList.remove('flex');
+            }
+            clearControls();
+            feedback.textContent='';
+            document.getElementById('viral-moment-banner').classList.add('hidden');
+            club.close();
+        }
+
+        let focusId=null;
+        function focusCat(step=0) {
+            const cats=[...remotePlayers.values()].filter(c=>c.playing).concat(botPlayers);
+            const idx=cats.findIndex(c=>c.id===focusId);
+            const cat=idx<0 ? cats.reduce((best,c)=>c.score>best.score?c:best) : cats[(idx+step+cats.length)%cats.length];
+            focusId=cat.id;
+            return cat;
+        }
+        function startWatching(state) {
+            hideMatchUI();
+            gameStarted=spectating=true;
+            focusId=null;
+            sharedBots=!!state;
+            if (state) {
+                currentRound=state.round;
+                activeLevel=state.level;
+                roundTimeLeft=state.remaining;
+                multiplayerBridge.hooks.syncServerCollectibles(state.collectibles);
+                rebuildArenaObstacles();
+            }
+            localPlayer.root.visible=false;
+            document.getElementById('spectator').hidden=false;
+        }
+        function leaveWatch() {
+            if (sharedBots) multiplayerBridge.socket.emit('watch:stop');
+            returnToMainMenuFromMatch();
+        }
+        document.getElementById('btn-watch').onclick=()=>{
+            if (!sharedBots) startWatching(null);
+            else if (multiplayerBridge.connected) multiplayerBridge.socket.emit('watch:start');
+        };
+        document.getElementById('watch-prev').onclick=()=>focusCat(-1);
+        document.getElementById('watch-next').onclick=()=>focusCat(1);
+        document.getElementById('watch-exit').onclick=leaveWatch;
+        window.addEventListener('keydown',e=>{
+            if (!spectating || winnerCutsceneActive) return;
+            if (e.key==='Escape') leaveWatch();
+            if (e.key==='ArrowLeft') focusCat(-1);
+            if (e.key==='ArrowRight') focusCat(1);
+        });
+        function watchRound(dt) {
+            roundTimeLeft=Math.max(0,roundTimeLeft-dt);
+            if (!sharedBots && !roundTimeLeft) {
+                if (currentRound===3) {
+                    startWinnerCelebrationCutscene({...standings(botPlayers),watched:true,level:activeLevel});
+                    return;
+                }
+                resetBotRound(++currentRound);
+                roundTimeLeft=getRoundDurationForLevel(activeLevel);
+                rebuildArenaObstacles();
+            }
+            animateArena(dt);
+            if (!sharedBots) updatePractice(dt);
+            const cat=focusCat();
+            const name=document.getElementById('watch-name'), status=document.getElementById('watch-status');
+            const title='Watching '+cat.name;
+            const secs=Math.ceil(roundTimeLeft);
+            const info='R'+currentRound+'/3 · '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · '+cat.score+' pts';
+            if (name.textContent!==title) name.textContent=title;
+            if (status.textContent!==info) status.textContent=info;
+        }
 
         function resetBotRound(round) {
             arenaTime = 0;
@@ -4572,7 +4745,7 @@
                     b.emoteEl.classList.add('hidden');
                 }
             }
-            practice.setRound(playerProfile.level, round, getRoundDurationForLevel(playerProfile.level));
+            practice.setRound(arenaLevel(), round, getRoundDurationForLevel(arenaLevel()));
             applyBots(practice.bots, false);
         }
 
@@ -4618,7 +4791,7 @@
                 o.x = pos.x;
                 o.z = pos.z;
             }
-            practice.step(dt,[human],localOrbs,randomRespawn);
+            practice.step(dt,spectating?[]:[human],localOrbs,randomRespawn,spectating);
             for (const o of localOrbs) {
                 const pos = orbById.get(o.id).mesh.position;
                 pos.x = o.x;
@@ -4645,7 +4818,7 @@
                 if (cat.isLocal) {
                     if (!sharedBots) {
                         playerProfile.walletPoints += Math.ceil(event.points * .5);
-                        cacheProfile();
+                        practiceProgress({type:'orb'});
                     }
                     audio.playCollect(2);
                     progressMission('yarn',1);
@@ -4732,7 +4905,7 @@
             }
             if (!sharedBots) {
                 playerProfile.walletPoints += 25;
-                cacheProfile();
+                practiceProgress({type:'boop'});
             }
             const now = Date.now();
             localBoopWindow = localBoopWindow.filter(t => now - t < 15000);
@@ -5265,6 +5438,7 @@
         }
 
         window.selectServerRegion = (regionId) => {
+            if (party) return club.error('Leave your room to change regions.');
             playerProfile.serverRegion = regionId;
             const srv = SERVER_REGIONS.find(s => s.id === regionId) || SERVER_REGIONS[0];
             document.getElementById('server-ping-badge').textContent = `${srv.ping} LIVE`;
@@ -5288,13 +5462,16 @@
                             <span>${cat.name}</span>
                             ${isFriend ? '<span class="text-[9px] bg-emerald-500 text-white px-1.5 rounded-full font-extrabold">SQUAD</span>' : ''}
                         </div>
-                        <button onclick="window.toggleFriendSquad('${cat.name}')" class="pill-btn px-2 py-0.5 rounded-lg font-extrabold text-[10px] ${isFriend ? 'bg-rose-100 text-rose-700' : 'bg-emerald-500 text-white'}">
+                        <button class="pill-btn px-2 py-0.5 rounded-lg font-extrabold text-[10px] ${isFriend ? 'bg-rose-100 text-rose-700' : 'bg-emerald-500 text-white'}">
                             ${isFriend ? 'Remove' : '+ Friend'}
                         </button>
                     </div>
                 `;
             }).join('');
 
+            listEl.querySelectorAll('button').forEach((button,index)=>{
+                button.onclick=()=>window.toggleFriendSquad(allOthers[index].name);
+            });
             const teamBadge = document.getElementById('hud-team-badge');
             if (playerProfile.friends.length > 0) {
                 teamBadge.classList.remove('hidden');
@@ -5433,6 +5610,7 @@
         });
 
         function updateHubStatsUI() {
+            club.badge();
             const biome = getBiomeForLevel(playerProfile.level);
             const setTxt = (id, val) => {
                 const el = document.getElementById(id);
@@ -5444,12 +5622,13 @@
             setTxt('hub-stat-outfits-count', playerProfile.unlockedOutfits.length);
             setTxt('my-friend-code', playerProfile.friendCode);
 
-            setTxt('hud-level-badge', `Lv.${playerProfile.level}`);
+            setTxt('hud-level-badge', `Lv.${arenaLevel()}`);
             setTxt('hud-wallet-points', playerProfile.walletPoints);
 
             const startBtnLabel = document.getElementById('btn-start-game-label');
             if (startBtnLabel) {
-                startBtnLabel.textContent = `PLAY LEVEL ${playerProfile.level} (${biome.name.toUpperCase()})`;
+                const ready=party?.members.find(m=>m.id===multiplayerBridge?.playerId)?.ready;
+                startBtnLabel.textContent = party ? (party.active?'MATCH IN PROGRESS':ready?'CANCEL READY':'READY TO PLAY') : `PLAY LEVEL ${playerProfile.level} (${biome.name.toUpperCase()})`;
             }
 
             // Update 3-Boop Lives & Freeze Strikes in HUD
@@ -5495,6 +5674,7 @@
         }
 
         function applyTotals(totals) {
+            if (totals.career) playerProfile.career=totals.career;
             for (const key of ['level', 'walletPoints', 'totalKOs']) {
                 if (Number.isFinite(totals[key])) playerProfile[key] = totals[key];
             }
@@ -5506,7 +5686,7 @@
         function updatePlayButtons() {
             const waiting = startPending || (typeof window.io === 'function' && !multiplayerBridge?.connected);
             for (const id of ['btn-start-game','btn-gameover-restart']) {
-                document.getElementById(id).disabled = waiting;
+                document.getElementById(id).disabled = waiting || !!party?.active;
             }
         }
 
@@ -5514,13 +5694,17 @@
             if (startPending || gameStarted) return;
             audio.init();
             if (multiplayerBridge?.connected) {
-                startPending = true;
+                startPending = !party;
                 updatePlayButtons();
                 multiplayerBridge.notifyMatchStart();
             } else if (typeof window.io !== 'function') beginMatch(null);
         }
 
         function beginMatch(state) {
+            club.close();
+            if (spotlightPreviewActive) window.closeSpotlightPreview();
+            activeLevel=state?.level ?? playerProfile.level;
+            document.getElementById('btn-quit-midgame').title=party?'Leave private match':'Quit match and lose one level';
             sharedBots = !!state;
             startPending = false;
             updatePlayButtons();
@@ -5591,6 +5775,7 @@
             updatePlayButtons();
             multiplayerBridge = new EdensPurrMultiplayerBridge({
                 applyServerProfile(srvProfile, regionsMap) {
+                    playerProfile.career=srvProfile.career || {};
                     playerProfile.name = srvProfile.name || playerProfile.name;
                     playerProfile.friendCode = srvProfile.friendCode || playerProfile.friendCode;
                     playerProfile.level = srvProfile.level ?? playerProfile.level;
@@ -5641,7 +5826,20 @@
                     renderServersList();
                     renderBiomeRoadmap();
                 },
-                onJoined(match) {
+                onParty:setParty,
+                onPartyError:club.error,
+                onWatch:startWatching,
+                onWatchResult(result) {
+                    if (spectating) startWinnerCelebrationCutscene(result);
+                },
+                onWatchEnd() {
+                    returnToMainMenuFromMatch();
+                    showViralClipMoment('That match has ended.');
+                },
+                onJoined(match,watch,info,now) {
+                    club.setClock(now);
+                    setParty(info);
+                    if (watch) return startWatching(watch);
                     if (match) {
                         beginMatch(match);
                     } else if (sharedBots && gameStarted && !winnerCutsceneActive) {
@@ -5649,7 +5847,7 @@
                     }
                 },
                 onMatchState(state) {
-                    if (startPending) beginMatch(state);
+                    if (startPending || (party && !gameStarted)) beginMatch(state);
                     else if (sharedBots && gameStarted && !winnerCutsceneActive) syncMatch(state);
                 },
                 onMatchResult(result) {
@@ -5659,7 +5857,7 @@
                     updateHUDScore();
                     if (result.reason === 'finished') startWinnerCelebrationCutscene(result);
                     else if (result.reason === 'quit' || result.reason === 'disconnect') {
-                        showQuitPenalty();
+                        if (result.mode!=='private') showQuitPenalty();
                         returnToMainMenuFromMatch();
                     } else triggerEliminationGameOver(result.reason);
                 },
@@ -5671,9 +5869,10 @@
                 onArenaEvent: handleArenaEvent,
                 onConnectionStatusChange(isConnected) {
                     if (!isConnected) {
+                        if (!gameStarted) club.refresh();
                         clearControls();
                         startPending = false;
-                        if (sharedBots && gameStarted) showViralClipMoment('Reconnecting to the arena…');
+                        if (sharedBots && gameStarted && !winnerCutsceneActive) showViralClipMoment('Reconnecting to the arena…');
                     }
                     updatePlayButtons();
                     const pill = document.getElementById('multiplayer-connection-pill');
@@ -5707,7 +5906,7 @@
                 },
 
                 getLocalMovementPayload() {
-                    if (!gameStarted || !sharedBots || winnerCutsceneActive) return null;
+                    if (spectating || !gameStarted || !sharedBots || winnerCutsceneActive) return null;
                     return {
                         x: Number(localPlayer.position.x.toFixed(2)),
                         y: Number(localPlayer.position.y.toFixed(2)),
@@ -5722,7 +5921,14 @@
                 onWorldSnapshot(snapshot, myPlayerId) {
                     if (winnerCutsceneActive) return;
                     // Keep the final arena visible until the confirmed result arrives.
-                    if (gameStarted && sharedBots && !snapshot.players.some(p => p.id === myPlayerId && p.playing)) return;
+                    if (spectating) {
+                        if (snapshot.round!==currentRound) {
+                            currentRound=snapshot.round;
+                            rebuildArenaObstacles();
+                        }
+                        roundTimeLeft=snapshot.remaining;
+                    }
+                    if (!spectating && gameStarted && sharedBots && !snapshot.players.some(p => p.id === myPlayerId && p.playing)) return;
                     if (sharedBots && gameStarted && !winnerCutsceneActive) {
                         arenaTime = snapshot.arenaTime;
                         applyBots(snapshot.bots, true);
@@ -5770,6 +5976,7 @@
                             renderFriendsLobbyList();
                         }
     				const appearanceChanged =
+                    rp.skin!==(pData.skin||'none') || rp.accessory!==(pData.accessory||'none') ||
     				rp.breedKey !== (pData.breed || 'smokey') ||
     				rp.outfitKey !== (pData.outfit || 'none') ||
     				rp.hatKey !== (pData.hat || 'crown') ||
@@ -6003,11 +6210,15 @@
 
         // Return to Main Menu Helper
         function returnToMainMenuFromMatch() {
+            clearPodium();
+            spectating=false;
+            document.getElementById('spectator').hidden=true;
+            localPlayer.root.visible=true;
+            club.refresh();
             clearControls();
             feedback.textContent = '';
             gameStarted = false;
             sharedBots = false;
-            celebrationTarget = null;
             winnerCutsceneActive = false;
             localPlayer.unconsciousTimer = 0;
             localPlayer.napTimer = 0;
@@ -6037,42 +6248,59 @@
             document.getElementById('title-modal').classList.remove('hidden');
         }
 
-        // 5-Second Winner Celebration Cutscene -> Then Returns Player to Main Menu!
+        // Three-place podium and confetti
         const confettiCanvas = document.getElementById('confetti-canvas');
         const confettiCtx = confettiCanvas.getContext('2d');
-        let confettiPieces = [];
+        let confettiPieces = [], confettiTime = 0;
 
-        function startWinnerCelebrationCutscene({won, winners, level}) {
+        let podium=null;
+        const podiumExit=document.getElementById('podium-exit');
+        podiumExit.onclick=returnToMainMenuFromMatch;
+        function clearPodium() {
+            podium?.dispose();
+            podium=null;
+            podiumExit.hidden=true;
+            document.getElementById('world-labels-container').hidden=false;
+            const banner=document.getElementById('winner-cutscene-banner');
+            banner.classList.add('hidden');
+            banner.classList.remove('flex');
+            confettiPieces=[];
+            confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+        }
+        function startWinnerCelebrationCutscene({won,winners,ranked,level,watched,mode,looks}) {
             if (winnerCutsceneActive) return;
-            winnerCutsceneActive = true;
+            winnerCutsceneActive=true;
             setMidGameSessionActive(false);
-            const winnerCat = arenaCat(winners[0]?.id) || localPlayer;
-            celebrationTarget = winnerCat;
+            hideMatchUI();
+            document.getElementById('spectator').hidden=true;
+            document.getElementById('world-labels-container').hidden=true;
+            podiumExit.hidden=false;
             audio.init();
             if (won) audio.playVictoryFanfare();
-            updateHubStatsUI();
-            const banner = document.getElementById('winner-cutscene-banner');
-            const title = document.getElementById('winner-cutscene-title');
-            title.textContent = winners.length > 1 ? 'TIE FOR FIRST PLACE!' :
-                winners.length ? winners[0].name + ' WINS WITH ' + winners[0].score + ' POINTS!' : 'NO WINNER';
-            banner.querySelector('p').textContent = won
-                ? 'You cleared level ' + level + '! +' + clearBonus + ' bonus points.'
-                : 'Your score was ' + localPlayer.score + '. Try level ' + level + ' again!';
+            const banner=document.getElementById('winner-cutscene-banner');
+            const title=document.getElementById('winner-cutscene-title');
+            title.textContent=winners.length>1?'Tie for first place!':winners.length?winners[0].name+' wins!':'No winner';
+            banner.querySelector('p').textContent=watched?'Spectator · Final scores':
+                mode==='private'?'Private match · Your score was '+localPlayer.score:
+                won?'You cleared level '+level+'! +'+clearBonus+' bonus points.':
+                'Your score was '+localPlayer.score+'. Try level '+level+' again!';
             banner.classList.remove('hidden');
             banner.classList.add('flex');
-
-            winnerCat.unconsciousTimer = 0;
-            winnerCat.napTimer = 0;
-            winnerCat.freezeTimer = 0;
-            winnerCat.iceBlockMesh.visible = false;
-            winnerCat.velocity.set(0, 14, 0);
-            winnerCat.targetRotationY = 0;
-            winnerCat.rotationY = 0;
-            if (winners.length && (won || winnerCat !== localPlayer)) winnerCat.showEmote('🏆 First place!');
-
+            podium=createPodium(THREE,ranked,id=>{
+                const cat=arenaCat(id);
+                if (cat) return cat;
+                // A disconnected finalist may have left the scene before the result arrived.
+                const look=looks.find(l=>l.id===id);
+                const model=new FluffyCatCharacter(id,'',look.breed,look.outfit,look.hat,false,false);
+                model.setFullAppearance(look.breed,look.outfit,look.hat,look);
+                model.root.visible=false;
+                model.podiumOnly=true;
+                return model;
+            },document.getElementById('podium-labels'));
             confettiCanvas.width = window.innerWidth;
             confettiCanvas.height = window.innerHeight;
             confettiPieces = [];
+            confettiTime = lowMotion.matches ? 0 : 5;
             const colors = ['#ff4d79', '#ffbe0b', '#00f5d4', '#9b5de5', '#00bbf9', '#ff8fab'];
             for (let i = 0; i < 220; i++) {
                 confettiPieces.push({
@@ -6088,27 +6316,6 @@
                 });
             }
 
-            const spawnKissHeart = () => {
-                if (!winnerCutsceneActive) return;
-                const kissEl = document.createElement('div');
-                kissEl.className = 'kiss-heart-fx';
-                kissEl.textContent = '💋💖';
-                document.body.appendChild(kissEl);
-                audio.playBreedMeow(winnerCat.breedKey);
-                setTimeout(() => kissEl.remove(), 1800);
-            };
-            spawnKissHeart();
-            setTimeout(spawnKissHeart, 1500);
-            setTimeout(spawnKissHeart, 3000);
-
-            // After 5 seconds of celebration, return players to the Main Menu!
-            setTimeout(() => {
-                confettiPieces = [];
-                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-                banner.classList.add('hidden');
-                banner.classList.remove('flex');
-                returnToMainMenuFromMatch();
-            }, 5000);
         }
 
         function startRound(roundNum) {
@@ -6129,7 +6336,7 @@
             }
             updateHopStaminaUI();
             resetBotRound(roundNum);
-            roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
+            roundTimeLeft = getRoundDurationForLevel(arenaLevel());
             superpowerUsedThisRound = false;
             superpowerActiveTimer = 0;
 
@@ -6141,8 +6348,8 @@
             localPlayer.iceBlockMesh.visible = false;
             lastMovedPosition.copy(localPlayer.position);
 
-            const biome = getBiomeForLevel(playerProfile.level);
-            document.getElementById('hud-round-label').textContent = `ROUND ${currentRound} OF 3 (LV.${playerProfile.level})`;
+            const biome = getBiomeForLevel(arenaLevel());
+            document.getElementById('hud-round-label').textContent = `ROUND ${currentRound} OF 3 (LV.${arenaLevel()})`;
             rebuildArenaObstacles();
             createRoundMissions();
             updateHubStatsUI();
@@ -6164,6 +6371,7 @@
                     playerProfile.level = Math.min(999, level + 1);
                     playerProfile.walletPoints += clearBonus;
                 }
+                practiceResult('finished',board,won);
                 startWinnerCelebrationCutscene({...board, won, level});
             }
             cacheProfile();
@@ -6171,13 +6379,16 @@
         }
 
         document.getElementById('btn-advance-early')?.addEventListener('click', () => {
-            if (!gameStarted || winnerCutsceneActive || !activeMissions.length || !activeMissions.every(m => m.done)) return;
+            if (spectating || !gameStarted || winnerCutsceneActive || !activeMissions.length || !activeMissions.every(m => m.done)) return;
             if (sharedBots) multiplayerBridge.requestEarly(currentRound);
             else advanceRoundOrWinMatch(true);
         });
 
         // 3-Boop Elimination / 3-Freeze Level Demotion Game Over Trigger
         function triggerEliminationGameOver(reasonType = 'boop') {
+            clearControls();
+            practiceResult(reasonType);
+            document.getElementById('btn-gameover-restart').hidden=!!party;
             setMidGameSessionActive(false);
             gameStarted = false;
             audio.init();
@@ -6202,6 +6413,10 @@
                 descEl.textContent = `You stayed idle and got frozen 3 times in a single round! You have been moved down to Level ${playerProfile.level}.`;
             }
 
+            if (party) {
+                titleEl.textContent=reasonType==='boop'?'Booped out!':'Frozen out!';
+                descEl.textContent='Your level is safe. Watch your friends or return to the lobby.';
+            }
             modal.classList.remove('hidden');
             modal.classList.add('flex');
         }
@@ -6218,12 +6433,13 @@
         // Mid-Game Quit to Main Menu Button (Applies the 1-Level Mid-Game Quit Penalty!)
         document.getElementById('btn-quit-midgame')?.addEventListener('click', () => {
             audio.init();
-            if (!gameStarted || winnerCutsceneActive) return;
+            if (spectating || !gameStarted || winnerCutsceneActive) return;
             if (sharedBots) {
                 if (multiplayerBridge.connected) multiplayerBridge.notifyMidgameQuit();
                 else showViralClipMoment('Reconnecting to the arena…');
                 return;
             }
+            practiceResult('quit');
             setMidGameSessionActive(false);
             playerProfile.level = Math.max(1, playerProfile.level - 1);
             cacheProfile();
@@ -6239,7 +6455,7 @@
         const knob = document.getElementById('joystick-knob');
         let joyVector = {x:0,y:0};
         let camYaw = 0, camPitch = .48, previousX, previousY;
-        const playable = () => gameStarted && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
+        const playable = () => gameStarted && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
         const stopStick = trackDrag(stick, playable, (e, first) => {
             if (first) audio.init();
             const rect = stick.getBoundingClientRect();
@@ -6357,7 +6573,8 @@
         function updateLeaderboardUI() {
             const listEl = document.getElementById('leaderboard-list');
             if (!listEl) return;
-            const allCats = [localPlayer, ...botPlayers, ...Array.from(remotePlayers.values()).filter(p => p.playing)];
+            const allCats = [...botPlayers, ...Array.from(remotePlayers.values()).filter(p => p.playing)];
+            if (!spectating) allCats.unshift(localPlayer);
             allCats.sort((a, b) => b.score - a.score);
 
             const leaders = allCats.slice(0,6);
@@ -6446,8 +6663,54 @@
         let lastTime = performance.now();
         let localBoopWindow = [];
 
+        function animateArena(dt) {
+                // 4. Animate the same layout used by the shared collision code.
+                arenaTime += dt;
+                hazardCooldown = Math.max(0,hazardCooldown-dt);
+                const nowSec = arenaTime;
+                boopMines.forEach(m => {
+                    m.mesh.position.x = m.baseX + Math.cos(nowSec * 1.6 + m.phase) * m.patrolRadius;
+                    m.mesh.position.z = m.baseZ + Math.sin(nowSec * 1.6 + m.phase) * m.patrolRadius;
+                    m.mesh.rotation.y += dt * 2.5;
+                });
+                for (const sw of sweeperBeams) sw.pivot.rotation.y = sw.speed*arenaTime;
+
+                // The room, or the same offline simulation, resolves each
+                // pickup and contact once.
+                for (const c of collectibles) {
+                    c.mesh.rotation.y += dt * 2.2;
+                    c.mesh.position.y = c.baseY + Math.sin(nowSec * 3 + c.phase) * .25;
+                }
+        }
+
+        function animateConfetti() {
+                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+                confettiPieces.forEach(cp => {
+                    cp.x += cp.vx;
+                    cp.y += cp.vy;
+                    cp.rot += cp.vRot;
+                    if (cp.y > confettiCanvas.height + 20) cp.y = -15;
+                    confettiCtx.save();
+                    confettiCtx.translate(cp.x, cp.y);
+                    confettiCtx.rotate(cp.rot);
+                    confettiCtx.fillStyle = cp.color;
+                    confettiCtx.fillRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
+                    confettiCtx.restore();
+                });
+        }
+
         function updateGame(dt) {
             if (gameStarted && sharedBots && !multiplayerBridge.connected && !winnerCutsceneActive) return;
+            if (winnerCutsceneActive) {
+                if (confettiPieces.length) {
+                    confettiTime-=dt;
+                    if (confettiTime<=0) {
+                        confettiPieces=[];
+                        confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
+                    } else animateConfetti();
+                }
+                return;
+            }
             if (localBoopWindow.length && Date.now()-localBoopWindow[0] >= 15000) {
                 localBoopWindow = localBoopWindow.filter(t => Date.now()-t < 15000);
                 document.getElementById('hud-frenzy-count').textContent = Math.min(5,localBoopWindow.length) + ' / 5';
@@ -6481,24 +6744,9 @@
                 pt.vel.y -= 14*dt;
             }
 
-            // Render 2D Confetti during Winner Cutscene
-            if (winnerCutsceneActive && confettiPieces.length > 0) {
-                confettiCtx.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
-                confettiPieces.forEach(cp => {
-                    cp.x += cp.vx;
-                    cp.y += cp.vy;
-                    cp.rot += cp.vRot;
-                    if (cp.y > confettiCanvas.height + 20) cp.y = -15;
-                    confettiCtx.save();
-                    confettiCtx.translate(cp.x, cp.y);
-                    confettiCtx.rotate(cp.rot);
-                    confettiCtx.fillStyle = cp.color;
-                    confettiCtx.fillRect(-cp.w / 2, -cp.h / 2, cp.w, cp.h);
-                    confettiCtx.restore();
-                });
-            }
-
-            if (gameStarted && !winnerCutsceneActive) {
+            if (spectating) {
+                watchRound(dt);
+            } else if (gameStarted) {
                 // 1. Round Countdown Timer
                 roundTimeLeft -= dt;
                 if (roundTimeLeft <= 0) {
@@ -6587,23 +6835,7 @@
                     }
                 }
 
-                // 4. Animate the same layout used by the shared collision code.
-                arenaTime += dt;
-                hazardCooldown = Math.max(0,hazardCooldown-dt);
-                const nowSec = arenaTime;
-                boopMines.forEach(m => {
-                    m.mesh.position.x = m.baseX + Math.cos(nowSec * 1.6 + m.phase) * m.patrolRadius;
-                    m.mesh.position.z = m.baseZ + Math.sin(nowSec * 1.6 + m.phase) * m.patrolRadius;
-                    m.mesh.rotation.y += dt * 2.5;
-                });
-                for (const sw of sweeperBeams) sw.pivot.rotation.y = sw.speed*arenaTime;
-
-                // The room, or the same offline simulation, resolves each
-                // pickup and contact once.
-                for (const c of collectibles) {
-                    c.mesh.rotation.y += dt * 2.2;
-                    c.mesh.position.y = c.baseY + Math.sin(nowSec * 3 + c.phase) * .25;
-                }
+                animateArena(dt);
                 if (!sharedBots && !winnerCutsceneActive) {
                     updatePractice(dt);
                     human.hazardCooldown = hazardCooldown;
@@ -6621,7 +6853,8 @@
             }
 
             // Update Local, Bots & Remote Cats
-            localPlayer.update(dt);
+            if (winnerCutsceneActive) return;
+            if (!spectating) localPlayer.update(dt);
             if (gameStarted) {
                 botPlayers.forEach(bot => bot.update(dt));
                 remotePlayers.forEach(rp => rp.update(dt));
@@ -6630,12 +6863,13 @@
         }
 
         function renderGame(dt) {
+            if (podium) return podium.render(renderer,lowMotion.matches ? 0 : dt,camera.aspect);
             drawSparks();
             drawFeedback(dt);
             // Camera Positioning:
             // - Spotlight 3D Preview: Centered directly on the cat under the 3D spotlight beam (rotatable 360° via mouse/touch drag!)
             // - Main Menu: Left-side 3D Showcase Camera
-            // - Winner Cutscene: Cinematic Front Zoom
+            // - Spectator view follows the selected finalist.
             // - Active Match: Smooth 3rd-Person Follow Camera
             if (!gameStarted) {
                 if (spotlightPreviewActive) {
@@ -6654,11 +6888,10 @@
                     camera.position.lerp(showcaseCamPos, dt * 6);
                     camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
-            } else if (winnerCutsceneActive) {
-                const pos = celebrationTarget.position;
-                const winCamPos = new THREE.Vector3(pos.x, pos.y + 2.6, pos.z + 5.5);
-                camera.position.lerp(winCamPos, dt * 5);
-                camera.lookAt(pos.x, pos.y + 1.5, pos.z);
+            } else if (spectating) {
+                const pos=focusCat().position;
+                camera.position.lerp(new THREE.Vector3(pos.x,pos.y+10,pos.z+15),Math.min(1,dt*7));
+                camera.lookAt(pos.x,pos.y+1,pos.z);
             } else {
                 const camDist = 17.5;
                 const camHeight = 11.5 * Math.sin(camPitch) + 3.5;

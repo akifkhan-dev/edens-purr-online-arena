@@ -58,7 +58,7 @@ async function game(t) {
     }
     return {socket, p, play, cookie, joined, profile:()=>db.getFullProfileByUserId(p.id)};
   }
-  return {join,room,roomManager};
+  return {join,room,roomManager,url};
 }
 
 test('a pickup and human boop score once and lobby visitors cannot earn points', {timeout:8000}, async t=>{
@@ -248,4 +248,149 @@ test('miss feedback is private, and a mine only charges once during recovery', {
   assert.deepEqual(events,['mine']);
   assert.equal(a.p.score,65);
   assert.equal((await a.profile()).walletPoints,350);
+});
+
+import {changeCareer,goals,dayNumber} from '../public/js/career.js';
+
+test('daily goals rotate at UTC midnight, preserve streaks and cap history',()=>{
+  const day=dayNumber(Date.parse('2026-12-11T23:59:59Z'));
+  assert.equal(dayNumber(Date.parse('2026-12-12T00:00:00Z')),day+1);
+  const login={type:'claim',id:'login'};
+  const first=changeCareer({},0,login,day);
+  assert.equal(first.delta,50);
+  assert.equal(changeCareer(first.career,50,login,day).delta,0);
+  const second=changeCareer(first.career,50,login,day+1);
+  assert.equal(second.delta,60);
+  assert.equal(changeCareer(second.career,110,login,day+3).delta,50);
+  let c=second.career;
+  for (const {id,target,points} of goals(c).slice(1,3)) {
+    for (let n=0;n<target;n++) c=changeCareer(c,0,{type:id},day+1).career;
+    assert.equal(changeCareer(c,0,{type:'claim',id},day+1).delta,points);
+    assert.throws(()=>changeCareer(c,0,{type:'claim',id},day+2),/GOAL_INCOMPLETE/);
+  }
+  for (let score=0;score<24;score++) c=changeCareer(c,0,{type:'result',record:{
+    reason:'finished',mode:'practice',score
+  }},day+1).career;
+  assert.equal(c.history.length,20);
+  assert.equal(c.history[0].score,23);
+  assert.equal(c.best,undefined);
+});
+
+test('claims and purchases are atomic and clients cannot submit scores', {timeout:10000},async t=>{
+  const {join,url}=await game(t);
+  const a=await join();
+  const post=(type,id)=>fetch(url+'/api/career',{method:'POST',headers:{cookie:a.cookie,
+    'Content-Type':'application/json'},body:JSON.stringify({type,id})});
+  for (const [type,id] of [['orb','orb'],['claim','finish'],['wear','bow'],['buy','orbit'],['result','9999']]) {
+    assert.equal((await post(type,id)).status,400);
+  }
+  await Promise.all([post('claim','login'),post('claim','login')]);
+  assert.equal((await a.profile()).walletPoints,400);
+  await Promise.all([post('buy','bow'),post('buy','bow')]);
+  assert.equal((await post('buy','blossom')).status,200);
+  const saved=await a.profile();
+  assert.equal(saved.walletPoints,100);
+  assert.equal(saved.career.skin,'blossom');
+  assert.equal(a.p.accessory,'bow');
+  await post('remove','accessory');
+  assert.equal(a.p.accessory,'none');
+  await post('wear','bow');
+  assert.equal(a.p.accessory,'bow');
+  assert.equal((await a.profile()).walletPoints,100);
+});
+
+test('private matches require ready friends, preserve levels and allow read-only spectating', {timeout:10000},async t=>{
+  const {join,roomManager}=await game(t);
+  const a=await join(), b=await join();
+  await db.applyServerGameplayDelta(a.p.id,{levelDelta:4});
+  async function move(user,type,code) {
+    user.socket.emit('party:action',{type,code});
+    return (await once(user.socket,'room:joined'))[0];
+  }
+  const data=await move(a,'create');
+  const code=data.party.code;
+  assert.match(code,/^[A-Z0-9]{6}$/);
+  assert.equal((await move(b,'join',code.toLowerCase())).roomId,data.roomId);
+  const room=roomManager.rooms.get(data.roomId);
+  const me=room.players.get(a.p.id), friend=room.players.get(b.p.id);
+  assert.equal(me.level,5);
+  const outsider=await join();
+  assert.notEqual(outsider.joined.roomId,data.roomId);
+  a.socket.emit('match:start');
+  await once(a.socket,'party:state');
+  assert.equal(room.entrants.length,0);
+  const start=Promise.all([once(a.socket,'match:state'),once(b.socket,'match:state')]);
+  b.socket.emit('match:start');
+  await start;
+  assert.equal(room.level,1);
+  assert.equal(room.entrants.length,2);
+  outsider.socket.emit('party:action',{type:'join',code});
+  assert.match((await once(outsider.socket,'party:error'))[0],/running/);
+  b.socket.emit('watch:start');
+  await once(b.socket,'watch:unavailable');
+  const eliminated=once(a.socket,'match:result');
+  await room.endPlayer(me,'freeze');
+  await eliminated;
+  a.socket.emit('watch:start');
+  await once(a.socket,'watch:start');
+  assert.ok(me.watching && !me.inMatch);
+  const before=await a.profile();
+  assert.equal(before.level,5);
+  assert.equal(before.career.history[0].reason,'freeze');
+  room.handlePlayerAction(me.id,{type:'pounce'});
+  room.handlePlayerMove(me.id,{x:35,z:35});
+  assert.equal(me.isPouncing,false);
+  assert.equal(me.x,0);
+  await room.tick(.05);
+  friend.score=8900;
+  const final=Promise.all([once(a.socket,'watch:result'),once(b.socket,'match:result')]);
+  room.finishRound();room.finishRound();room.finishRound();
+  const [[watched],[result]]=await final;
+  assert.equal(watched.ranked[0].id,friend.id);
+  assert.deepEqual(watched.ranked,result.ranked);
+  assert.ok(watched.ranked.length>=3);
+  assert.ok(!watched.ranked.some(c=>c.id===me.id));
+  assert.equal((await a.profile()).walletPoints,before.walletPoints);
+  assert.equal((await a.profile()).career.history.length,1);
+  assert.equal((await b.profile()).level,1);
+  assert.equal(result.totals.career.counts.finish,1);
+  assert.equal(result.totals.career.best,undefined);
+  assert.equal((await move(a,'leave')).party,null);
+  await move(b,'leave');
+  assert.equal(roomManager.rooms.has(data.roomId),false);
+});
+
+test('public results update history, daily progress and best scores across profiles', {timeout:10000},async t=>{
+  const {join,room,url}=await game(t);
+  const a=await join(),b=await join();
+  await a.play();await b.play();
+  const results=Promise.all([once(a.socket,'match:result'),once(b.socket,'match:result')]);
+  a.p.score=551;b.p.score=467;
+  room.finishRound();room.finishRound();room.finishRound();
+  const [[win]]=await results;
+  assert.equal(win.totals.career.history[0].rank,1);
+  assert.equal((await b.profile()).career.history[0].rank,2);
+  const {rows}=await (await fetch(url+'/api/rankings',{headers:{cookie:b.cookie}})).json();
+  const own=rows.find(r=>r.me);
+  assert.equal(own.score,467);
+  assert.ok(rows.some(r=>r.score===551 && r.rank<own.rank));
+  assert.deepEqual(Object.keys(own).sort(),['me','name','rank','score']);
+});
+
+test('a solo spectator can follow bots through round changes and leave', {timeout:10000},async t=>{
+  const {join,room}=await game(t);
+  const a=await join();
+  await a.play();
+  await room.endPlayer(a.p,'boop');
+  a.socket.emit('watch:start');
+  await once(a.socket,'watch:start');
+  const time=room.arena.roundTime;
+  await room.tick(.1);
+  assert.ok(room.arena.roundTime>time);
+  room.finishRound();
+  assert.equal(room.round,2);
+  a.socket.emit('watch:stop');
+  a.socket.emit('watch:start');
+  await once(a.socket,'watch:unavailable');
+  assert.equal(room.watched,false);
 });

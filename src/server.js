@@ -80,6 +80,31 @@ export async function createEdenServer() {
     }
   });
 
+  app.get('/api/rankings',apiLimiter,async(req,res)=>{
+    try { res.json({rows:await db.rankings(req.userId)}); }
+    catch { res.status(503).json({error:'RANKINGS_UNAVAILABLE'}); }
+  });
+
+  const careerSchema=z.object({
+    type:z.enum(['claim','buy','wear','remove']),id:z.string().min(1).max(32)
+  }).strict();
+  app.post('/api/career',strictMutationLimiter,async(req,res)=>{
+    const action=careerSchema.safeParse(req.body);
+    if (!action.success) return res.status(400).json({error:'INVALID_ACTION'});
+    try {
+      const totals=await db.applyServerGameplayDelta(req.userId,{activity:action.data});
+      for (const r of roomManager.rooms.values()) {
+        const p=r.players.get(req.userId);
+        if (p) Object.assign(p,{skin:totals.career.skin,accessory:totals.career.accessory});
+      }
+      res.json(totals);
+    } catch(err) {
+      const known=['GOAL_INCOMPLETE','NEED_POINTS','ITEM_LOCKED','UNKNOWN_ITEM','UNKNOWN_SLOT'];
+      if (known.includes(err.message)) return res.status(400).json({error:err.message});
+      res.status(503).json({error:'SAVE_FAILED'});
+    }
+  });
+
   const appearanceSchema = z.object({
     name: z.string().min(1).max(14).optional(),
     selectedBreed: z.string().optional(),
@@ -116,6 +141,7 @@ export async function createEdenServer() {
           rp.customEyeLeft = updated.customEyeLeft;
           rp.customEyeRight = updated.customEyeRight;
           rp.friends = updated.friends;
+          room.notifyParty();
         }
       }
       return res.json({ profile: updated });
@@ -190,9 +216,9 @@ export async function createEdenServer() {
       const p = room?.players.get(userId);
       return p?.socketId === socket.id ? p : null;
     };
-    async function join(profile, level = null) {
+    async function join(profile, level = null, target = null) {
       if (!socket.connected || !profile) return;
-      const next = roomManager.findAvailableRoom(profile.serverRegion,userId,level);
+      const next = target || roomManager.findAvailableRoom(profile.serverRegion,userId,level);
       if (room && room !== next) socket.leave(room.roomId);
       room = next;
       socket.join(room.roomId);
@@ -200,8 +226,10 @@ export async function createEdenServer() {
       socket.emit('room:joined', {
         roomId:room.roomId, region:room.region, playerId:userId, profile,
         collectibles:[...room.collectibles.values()],
+        now:Date.now(),party:room.partyState(), watch:p.watching ? room.watchState() : null,
         match:p.inMatch ? room.matchState(p) : null
       });
+      room.notifyParty();
       room.broadcastSnapshot();
     }
     socket.on('player:move', payload => {
@@ -235,17 +263,60 @@ export async function createEdenServer() {
       }
       await join(profile);
     });
+    socket.on('watch:start',()=>{
+      const p=current();
+      if (!p?.canWatch || p.inMatch) return socket.emit('watch:unavailable');
+      p.watching=true;
+      socket.emit('watch:start',room.watchState());
+      room.notifyParty();
+      room.broadcastSnapshot();
+    });
+    socket.on('watch:stop',()=>{
+      const p=current();
+      if (p) {p.canWatch=p.watching=false; room.notifyParty();}
+    });
+
+    socket.on('party:action',data=>enqueue(async()=>{
+      const error=message=>socket.emit('party:error',message);
+      const p=current();
+      if (!p || p.inMatch || p.watching) return error('Leave the match first.');
+      await p.saved;
+      const profile=await db.getFullProfileByUserId(userId);
+      if (!socket.connected || current()!==p || p.inMatch || p.watching) return;
+      let target;
+      if (data?.type==='leave' && room.code) {
+        socket.leave(room.roomId);
+        roomManager.detach(room,userId);
+        return join(profile);
+      }
+      if (room.code) return error('Leave this room before joining another.');
+      if (data?.type==='create') target=roomManager.createParty(room.region);
+      else if (data?.type==='join' && typeof data.code==='string') {
+        target=roomManager.rooms.get('invite_'+data.code.trim().toUpperCase());
+        if (!target?.code) return error('Check the code. This room may have closed.');
+        if (target.entrants.length || target.watched) return error('That match is already running.');
+        if (!target.hasCapacityFor(userId)) return error('Room is full.');
+      } else return error('Choose create or enter a room code.');
+      socket.leave(room.roomId);
+      roomManager.detach(room,userId);
+      await join(profile,null,target);
+    }));
     socket.on('match:start', () => enqueue(async () => {
       const p = current();
       if (!p || p.inMatch) return;
       await p.saved;
       if (!current() || !socket.connected) return;
+      if (p.watching) return;
+      if (room.code) {
+        if (room.entrants.length || room.watched) return socket.emit('match:error','Wait for this match to finish.');
+        return room.toggleReady(p);
+      }
       if (!room.canEnter(p.level)) await join(await db.getFullProfileByUserId(userId),p.level);
       if (current() && socket.connected) await room.startMatchForPlayer(userId);
     }));
     socket.on('room:switch_region', payload => enqueue(async () => {
       const p = current();
-      if (!p || p.inMatch || typeof payload?.region !== 'string') return;
+      if (!p || p.inMatch || p.watching || room.code || typeof payload?.region !== 'string') return;
       await p.saved;
       await join(await db.updateAppearanceAndSettings(userId,{serverRegion:payload.region}));
     }));

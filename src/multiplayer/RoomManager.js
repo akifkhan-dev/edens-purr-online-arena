@@ -1,3 +1,5 @@
+import {randomInt} from 'node:crypto';
+import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
 import { BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
@@ -40,7 +42,44 @@ class GameRoom {
     return [...this.players.values()].filter(p => p.inMatch);
   }
 
+  get watched() {
+    return [...this.players.values()].some(p=>p.watching);
+  }
+
+  partyState() {
+    if (!this.code) return null;
+    return {code:this.code, active:!!this.entrants.length || this.watched,
+      members:[...this.players.values()].filter(p=>p.connected).map(p=>({
+        id:p.id,name:p.name,ready:!!p.inLobbyReady,level:p.level
+      }))};
+  }
+
+  notifyParty() {
+    if (this.code) this.io.to(this.roomId).emit('party:state',this.partyState());
+  }
+
+  toggleReady(p) {
+    if (!this.code || !p?.connected || this.entrants.length || this.watched) return;
+    p.inLobbyReady=!p.inLobbyReady;
+    const members=[...this.players.values()].filter(m=>m.connected);
+    if (members.length>=2 && members.every(m=>m.inLobbyReady)) {
+      // Start together on a shared map even when personal levels differ.
+      const level=Math.min(...members.map(m=>m.level));
+      for (const m of members) {
+        m.inLobbyReady=false;
+        this.startMatchForPlayer(m.id,level);
+      }
+    }
+    this.notifyParty();
+  }
+
+  watchState() {
+    return {round:this.round,level:this.level,remaining:this.remaining,
+      collectibles:[...this.collectibles.values()]};
+  }
+
   canEnter(level) {
+    if (this.watched && !this.entrants.length) return false;
     return !this.entrants.length ||
       (level === this.level && this.round === 1 && this.arena.roundTime < 10);
   }
@@ -67,12 +106,12 @@ class GameRoom {
     const victim = this.players.get(event.victim);
     if (attacker && event.type === 'pickup') {
       this.progressMission(attacker, 'yarn');
-      this.save(attacker, {pointsDelta: Math.ceil(event.points / 2)});
+      this.save(attacker, {activity:{type:'orb'}, pointsDelta: Math.ceil(event.points / 2)});
     }
     if (event.type === 'boop' && !event.friendly) {
       if (attacker) {
         this.progressMission(attacker, 'boop');
-        this.save(attacker, {pointsDelta: 25 + (event.knockout ? 80 : 0), kosDelta: event.knockout ? 1 : 0});
+        this.save(attacker, {activity:{type:'boop'}, pointsDelta: 25 + (event.knockout ? 80 : 0), kosDelta: event.knockout ? 1 : 0});
       }
       if (victim) victim.roundBoopsReceived++;
     }
@@ -85,11 +124,17 @@ class GameRoom {
     p.inMatch = false;
     p.isPouncing = false;
     const penalty = ['quit','disconnect','freeze'].includes(reason);
-    const result = {reason, level: this.level, score:p.score, ...extra};
+    p.canWatch = reason==='boop' || reason==='freeze';
+    const mode=this.code ? 'private' : 'public';
+    const result = {reason,mode,level:this.level,score:p.score,...extra};
+    this.notifyParty();
     this.save(p, {
       levelDelta: penalty ? -1 : 0, inActiveMatch:false,
-      pendingDisconnectPenalty: reason === 'disconnect', ...change
+      pendingDisconnectPenalty: reason === 'disconnect' && !this.code, ...change,
+      activity:{type:'result',record:matchRecord(result,mode,this.round,p.id)},
+      ...(this.code ? {levelDelta:0} : {})
     }).then(totals => {
+      this.notifyParty();
       if (totals && p.connected) this.io.to(p.socketId).emit('match:result',{...result,totals});
     });
     return p.saved;
@@ -123,11 +168,13 @@ class GameRoom {
     };
   }
 
-  startMatchForPlayer(userId) {
+  startMatchForPlayer(userId,partyLevel) {
     const p = this.players.get(userId);
-    if (!p?.connected || p.inMatch || !this.canEnter(p.level)) return;
+    if (!p?.connected || p.inMatch || p.watching || (this.code && !partyLevel) ||
+        !this.canEnter(partyLevel || p.level)) return;
     if (!this.entrants.length) {
-      this.level = p.level;
+      for (const other of this.players.values()) other.canWatch=false;
+      this.level = partyLevel || p.level;
       this.initBots();
       this.beginRound(1);
     }
@@ -153,7 +200,7 @@ class GameRoom {
 
   finishRound(early = false) {
     const entrants = this.entrants;
-    if (!entrants.length) return;
+    if (!entrants.length && !this.watched) return;
     if (early) for (const p of entrants) p.score += 150;
     const bonus = p => early ? 250 : roundReward(p.score);
     if (this.round < 3) {
@@ -163,10 +210,20 @@ class GameRoom {
       return;
     }
     const board = standings([...entrants,...this.arena.bots]);
+    board.looks=entrants.map(({id,breed,outfit,hat,skin,accessory,useCustomColors,customEyeLeft,customEyeRight})=>
+      ({id,breed,outfit,hat,skin,accessory,useCustomColors,customEyeLeft,customEyeRight}));
+    for (const player of this.players.values()) {
+      player.canWatch=false;
+      if (player.watching) {
+        player.watching=false;
+        this.io.to(player.socketId).emit('watch:result',{...board,level:this.level,watched:true});
+      }
+    }
+    this.notifyParty();
     for (const p of entrants) {
       const won = board.winners.some(w => w.id === p.id);
       this.endPlayer(p,'finished',{...board,won},{
-        levelDelta:won ? 1 : 0, pointsDelta:bonus(p) + (won ? clearBonus : 0)
+        levelDelta:won ? 1 : 0, pointsDelta:bonus(p) + (won && !this.code ? clearBonus : 0)
       });
     }
   }
@@ -194,6 +251,8 @@ class GameRoom {
       }
       existing.socketId = socketId;
       existing.connected = true;
+      existing.skin=profile.career?.skin;
+      existing.accessory=profile.career?.accessory;
       existing.name = profile.name;
       existing.breed = profile.selectedBreed;
       existing.outfit = profile.selectedOutfit;
@@ -210,6 +269,7 @@ class GameRoom {
     const dist = 6 + Math.random() * 10;
     const state = {
       id: userId, socketId, connected: true, disconnectTimer: null,
+      skin:profile.career?.skin, accessory:profile.career?.accessory,
       name: profile.name, breed: profile.selectedBreed, outfit: profile.selectedOutfit, hat: profile.selectedHat,
       useCustomColors: profile.useCustomColors, customEyeLeft: profile.customEyeLeft, customEyeRight: profile.customEyeRight,
       level: profile.level, friends: profile.friends || [],
@@ -266,7 +326,7 @@ class GameRoom {
 
   handlePlayerMove(userId, payload) {
     const p = this.players.get(userId);
-    if (!p || !p.connected || p.napTimer > 0) return;
+    if (!p || !p.connected || p.watching || p.napTimer > 0) return;
 
     const now = Date.now();
     if (now - p.moveWindowStart > 1000) {
@@ -313,7 +373,7 @@ class GameRoom {
   }
   handlePlayerAction(userId, action) {
     const p = this.players.get(userId);
-    if (!p?.connected || p.freezeTimer > 0 || p.unconsciousTimer > 0 || p.napTimer > 0) return;
+    if (!p?.connected || p.watching || p.freezeTimer > 0 || p.unconsciousTimer > 0 || p.napTimer > 0) return;
     const type = action?.type;
     if (['meow','purr','emote'].includes(type)) {
       if (p.inMatch) this.progressMission(p,'social');
@@ -375,10 +435,11 @@ class GameRoom {
   async tick(dt) {
     if (!this.players.size) return;
     const active = this.entrants.filter(p=>p.connected);
-    if (active.length) {
+    const watching = [...this.players.values()].some(p=>p.watching && p.connected);
+    if (active.length || watching) {
       for (const p of active) this.updatePlayer(p,dt);
       const live = active.filter(p=>p.inMatch);
-      this.arena.step(dt,live,[...this.collectibles.values()],()=>this.randomIslandPosition());
+      this.arena.step(dt,live,[...this.collectibles.values()],()=>this.randomIslandPosition(),watching);
       for (const p of live) {
         const hit = hazardContact(p,this.arena.hazards);
         if (!hit) continue;
@@ -389,7 +450,7 @@ class GameRoom {
       this.remaining = Math.max(0,this.remaining-dt);
       if (this.remaining < 1e-8) this.finishRound();
     }
-    if (active.length || this.players.size > 1) this.broadcastSnapshot();
+    if (active.length || watching || this.players.size > 1) this.broadcastSnapshot();
   }
 
   broadcastSnapshot() {
@@ -397,6 +458,7 @@ class GameRoom {
     for (const p of this.players.values()) {
       if (!p.connected) continue;
       playersPayload.push({
+        skin:p.skin,accessory:p.accessory,
         id: p.id, name: p.name, playing:p.inMatch, breed: p.breed, speed:Math.hypot(p.vx,p.vz),
         superpowerTimer:p.superpowerTimer, pounceTimer:p.pounceTimer, outfit: p.outfit, hat: p.hat,
         useCustomColors: p.useCustomColors, customEyeLeft: p.customEyeLeft, customEyeRight: p.customEyeRight,
@@ -409,7 +471,7 @@ class GameRoom {
     }
     const botsPayload = [];
     const entrants = this.entrants;
-    for (const b of entrants.length ? this.bots.values() : []) {
+    for (const b of entrants.length || this.watched ? this.bots.values() : []) {
       botsPayload.push({
         id: b.id, name: b.name, breed: b.breed, outfit: b.outfit, hat: b.hat,
         isBot: true, x: b.x, y: b.y, z: b.z, rotY: b.rotY, score: b.score,
@@ -424,6 +486,7 @@ class GameRoom {
     this.io.to(this.roomId).emit('world:snapshot', {
       t: Date.now(), roomId: this.roomId, region: this.region,
       players: playersPayload, bots: botsPayload,
+      round:this.round, remaining:this.remaining, level:this.level,
       arenaTime: this.arena.roundTime,
       // Only moving magnet pickups need position updates between respawns.
       magnets: [...this.collectibles.values()].filter(c => c.pulled).map(c => [c.id,c.x,c.z])
@@ -465,20 +528,41 @@ export class RoomManager {
     }
   }
 
+  createParty(region) {
+    const alphabet='23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+    let code;
+    do {
+      code=Array.from({length:6},()=>alphabet[randomInt(alphabet.length)]).join('');
+    } while (this.rooms.has('invite_'+code));
+    const room=new GameRoom('invite_'+code,region,this.io,this.maxPlayersPerRoom);
+    room.code=code;
+    this.rooms.set(room.roomId,room);
+    return room;
+  }
+
+  detach(room,id) {
+    clearTimeout(room.players.get(id)?.disconnectTimer);
+    room.players.delete(id);
+    this.io.to(room.roomId).emit('player:left',{id});
+    if (room.code && !room.players.size) this.rooms.delete(room.roomId);
+    else room.notifyParty();
+  }
+
   findAvailableRoom(region, userId, level = null) {
     const cleanRegion = VALID_REGIONS.includes(region) ? region : 'global';
     for (const room of this.rooms.values()) {
       if (room.players.has(userId)) {
         const p = room.players.get(userId);
-        if (p.inMatch || (room.region === cleanRegion && (level === null || room.canEnter(level)))) return room;
+        if (room.code || p.watching || p.inMatch || (room.region === cleanRegion && (level === null || room.canEnter(level)))) return room;
         clearTimeout(p.disconnectTimer);
         room.players.delete(userId);
       }
     }
     for (const room of this.rooms.values()) {
-      if (room.region === cleanRegion && room.hasCapacityFor(userId) && (level === null || room.canEnter(level))) return room;
+      if (!room.code && room.region === cleanRegion && room.hasCapacityFor(userId) && (level === null || room.canEnter(level))) return room;
     }
-    const newIndex = this.rooms.size + 1;
+    let newIndex = this.rooms.size + 1;
+    while (this.rooms.has(`${cleanRegion}_arena_${newIndex}`)) newIndex++;
     const newRoomId = `${cleanRegion}_arena_${newIndex}`;
     const newRoom = new GameRoom(newRoomId, cleanRegion, this.io, this.maxPlayersPerRoom);
     this.rooms.set(newRoomId, newRoom);
@@ -490,12 +574,13 @@ export class RoomManager {
       const p = room.players.get(userId);
       if (p && p.socketId === socketId) {
         p.connected = false;
+        p.inLobbyReady=false;
+        room.notifyParty();
         p.disconnectTimer = setTimeout(async () => {
           if (p.connected || p.socketId !== socketId) return;
           if (p.inMatch) await room.endPlayer(p,'disconnect');
           if (p.connected || p.socketId !== socketId) return;
-          room.players.delete(userId);
-          this.io.to(room.roomId).emit('player:left', { id: userId });
+          this.detach(room,userId);
         }, this.reconnectGraceMs);
         p.disconnectTimer.unref?.();
       }
@@ -505,6 +590,7 @@ export class RoomManager {
   getRegionCounts() {
     const counts = { global: 0, asia: 0, na: 0, eu: 0, sa: 0 };
     for (const room of this.rooms.values()) {
+      if (room.code) continue;
       const connectedHumans = Array.from(room.players.values()).filter(p => p.connected).length;
       counts[room.region] = (counts[room.region] || 0) + connectedHumans + room.bots.size;
     }

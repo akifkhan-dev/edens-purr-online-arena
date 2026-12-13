@@ -336,8 +336,8 @@ export class BotArena {
     this.emit({ type:'boop', id:a.id, victim:v.id, angle, friendly, knockout });
   }
 
-  step(dt, humans, orbs, respawn) {
-    if (!humans.length || dt <= 0) return;
+  step(dt, humans, orbs, respawn, watching = false) {
+    if ((!humans.length && !watching) || dt <= 0) return;
     this.elapsed += dt;
     this.roundTime += dt;
     const cats = [...humans,...this.bots];

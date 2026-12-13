@@ -103,10 +103,15 @@ export class EdensPurrMultiplayerBridge {
       if (Array.isArray(payload.collectibles)) {
         this.hooks.syncServerCollectibles?.(payload.collectibles);
       }
-      this.hooks.onJoined(payload.match);
+      this.hooks.onJoined(payload.match,payload.watch,payload.party,payload.now);
       this.hooks.onConnectionStatusChange(true);
     });
 
+    this.socket.on("party:state", data=>this.hooks.onParty(data));
+    this.socket.on("party:error", msg=>this.hooks.onPartyError(msg));
+    this.socket.on("watch:start", data=>this.hooks.onWatch(data));
+    this.socket.on("watch:result", data=>this.hooks.onWatchResult(data));
+    this.socket.on("watch:unavailable", ()=>this.hooks.onWatchEnd());
     this.socket.on('arena:event', event => this.hooks.onArenaEvent?.(event));
     this.socket.on('world:snapshot', (snapshot) => {
       this.hooks.onWorldSnapshot?.(snapshot, this.playerId);

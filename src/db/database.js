@@ -1,3 +1,4 @@
+import {today, changeCareer} from '../../public/js/career.js';
 import pg from 'pg';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -66,8 +67,9 @@ class DatabaseRepository {
 
   async runMigrations() {
     if (!this.pool) return;
-    const sqlPath = path.join(__dirname, 'migrations', '001_initial_schema.sql');
-    const sql = fs.readFileSync(sqlPath, 'utf8');
+    const dir = path.join(__dirname, 'migrations');
+    const sql = fs.readdirSync(dir).filter(f=>f.endsWith('.sql')).sort()
+      .map(f=>fs.readFileSync(path.join(dir,f),'utf8')).join('\n');
     const client = await this.pool.connect();
     try {
       await client.query('BEGIN');
@@ -191,7 +193,7 @@ class DatabaseRepository {
         userId: row.user_id,
         accountType: row.account_type,
         email: row.email || null,
-        name: row.display_name,
+        name: row.display_name, career:today(row.career),
         friendCode: row.friend_code,
         level: row.level,
         walletPoints: row.wallet_points,
@@ -221,7 +223,7 @@ class DatabaseRepository {
     if (!p || !u) return null;
     const ents = Array.from(this.memory.entitlements.get(userId) || ['none']);
     return {
-      ...p,
+      ...p, career:today(p.career),
       accountType: u.accountType,
       email: u.email,
       unlockedOutfits: ents,
@@ -373,45 +375,69 @@ class DatabaseRepository {
     });
   }
 
-  async applyServerGameplayDelta(userId, { pointsDelta = 0, levelDelta = 0, kosDelta = 0, inActiveMatch, pendingDisconnectPenalty }) {
+  async rankings(userId) {
     if (this.usePostgres) {
-      const client = await this.pool.connect();
-      try {
-        await client.query('BEGIN');
-        const res = await client.query(`SELECT level, wallet_points, total_kos FROM player_profiles WHERE user_id = $1 FOR UPDATE`, [userId]);
-        if (res.rowCount === 0) {
-          await client.query('ROLLBACK');
-          return null;
-        }
-        const row = res.rows[0];
-        const nextPoints = Math.max(0, row.wallet_points + Math.trunc(pointsDelta));
-        const nextLevel = Math.max(1, Math.min(999, row.level + Math.trunc(levelDelta)));
-        const nextKOs = Math.max(0, row.total_kos + Math.trunc(kosDelta));
-        await client.query(`UPDATE player_profiles SET wallet_points = $2, level = $3, total_kos = $4,
-          in_active_match = COALESCE($5, in_active_match),
-          pending_disconnect_penalty = COALESCE($6, pending_disconnect_penalty),
-          updated_at = NOW() WHERE user_id = $1`,
-          [userId, nextPoints, nextLevel, nextKOs, inActiveMatch ?? null, pendingDisconnectPenalty ?? null]);
-        await client.query('COMMIT');
-        return { level: nextLevel, walletPoints: nextPoints, totalKOs: nextKOs };
-      } catch (err) {
-        await client.query('ROLLBACK');
-        throw err;
-      } finally {
-        client.release();
-      }
+      const result = await this.pool.query(`
+        WITH scores AS (
+          SELECT user_id,display_name AS name,(career->>'best')::integer AS score
+          FROM player_profiles WHERE (career->>'best')::integer > 0
+        ), ranks AS (
+          SELECT *,rank() OVER (ORDER BY score DESC)::integer AS rank,
+                 row_number() OVER (ORDER BY score DESC,user_id) AS n FROM scores
+        ) SELECT name,score,rank,user_id=$1 AS me FROM ranks
+          WHERE n<=50 OR user_id=$1 ORDER BY n`,[userId]);
+      return result.rows;
     }
+    let previous=-1, rank=0;
+    return [...this.memory.profiles.values()].filter(p=>p.career?.best>0)
+      .sort((a,b)=>b.career.best-a.career.best || a.userId.localeCompare(b.userId))
+      .map((p,i)=>{
+        if (previous!==p.career.best) {rank=i+1; previous=p.career.best;}
+        return {name:p.name,score:previous,rank,me:p.userId===userId};
+      }).filter((row,i)=>i<50 || row.me);
+  }
 
-    return this._withMemoryLock(async () => {
-      const p = this.memory.profiles.get(userId);
-      if (!p) return null;
-      if (typeof inActiveMatch === 'boolean') p.inActiveMatch = inActiveMatch;
-      if (typeof pendingDisconnectPenalty === 'boolean') p.pendingDisconnectPenalty = pendingDisconnectPenalty;
-      p.walletPoints = Math.max(0, p.walletPoints + Math.trunc(pointsDelta));
-      p.level = Math.max(1, Math.min(999, p.level + Math.trunc(levelDelta)));
-      p.totalKOs = Math.max(0, p.totalKOs + Math.trunc(kosDelta));
-      return { level: p.level, walletPoints: p.walletPoints, totalKOs: p.totalKOs };
+  async applyServerGameplayDelta(userId, {pointsDelta=0,levelDelta=0,kosDelta=0,
+      inActiveMatch,pendingDisconnectPenalty,activity}) {
+    // Read the balance, ownership and claim flags under one lock.
+    function apply(p) {
+      const edit = activity && changeCareer(p.career,p.walletPoints,activity);
+      const totals = {
+        walletPoints:Math.max(0,p.walletPoints+Math.trunc(pointsDelta)+(edit?.delta||0)),
+        level:Math.max(1,Math.min(999,p.level+Math.trunc(levelDelta))),
+        totalKOs:Math.max(0,p.totalKOs+Math.trunc(kosDelta))
+      };
+      if (edit) {
+        p.career=edit.career;
+        if (!['orb','boop'].includes(activity.type)) totals.career=p.career;
+      }
+      if (typeof inActiveMatch==='boolean') p.inActiveMatch=inActiveMatch;
+      if (typeof pendingDisconnectPenalty==='boolean') p.pendingDisconnectPenalty=pendingDisconnectPenalty;
+      Object.assign(p,totals);
+      return totals;
+    }
+    if (!this.usePostgres) return this._withMemoryLock(async()=>{
+      const p=this.memory.profiles.get(userId);
+      return p ? apply(p) : null;
     });
+    const client=await this.pool.connect();
+    try {
+      await client.query('BEGIN');
+      const {rows:[p]}=await client.query(`SELECT level,wallet_points AS "walletPoints",
+        total_kos AS "totalKOs",career FROM player_profiles WHERE user_id=$1 FOR UPDATE`,[userId]);
+      if (!p) {await client.query('ROLLBACK');return null;}
+      const totals=apply(p);
+      await client.query(`UPDATE player_profiles SET wallet_points=$2,level=$3,total_kos=$4,
+        in_active_match=COALESCE($5,in_active_match),
+        pending_disconnect_penalty=COALESCE($6,pending_disconnect_penalty),
+        career=$7::jsonb, updated_at=NOW() WHERE user_id=$1`,
+        [userId,p.walletPoints,p.level,p.totalKOs,inActiveMatch??null,pendingDisconnectPenalty??null,JSON.stringify(p.career)]);
+      await client.query('COMMIT');
+      return totals;
+    } catch (err) {
+      await client.query('ROLLBACK');
+      throw err;
+    } finally {client.release();}
   }
 
   async setMatchStatus(userId, { inActiveMatch, pendingDisconnectPenalty }) {

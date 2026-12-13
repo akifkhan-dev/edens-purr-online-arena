@@ -15,6 +15,15 @@ Open [localhost on port 3000](http://localhost:3000). For a multiplayer check, o
 
 The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL and access to the external Three.js, style, font and icon resources.
 
+## Player menu
+
+- **Daily** lets you claim a login bonus of 50 points. Consecutive claims add 10 per day up to 110. Each day brings orb and boop targets and a three-round finish goal. Claim completed rewards before midnight UTC.
+- **Coats & extras** offers three coats and three accessories for earned wallet points. Buying equips the item. You can remove and re-equip owned items for free. Use the spotlight to see the combination with your breed, hat and outfit.
+- **History** shows your last 20 match results, including eliminations. **Global ranks** shows the best positive score from a completed public match for each guest profile across regions. Tied scores share a rank. The board includes the top 50 profiles and your own qualifying result.
+- **Private room** lets you create a six-character code or enter a friend's code. Each friend needs a separate browser profile or device connected to the same server. At least two players must join. Mark yourself ready and the game starts when everyone is ready. The lowest personal level sets the arena. Private matches count for daily goals and regular points. Levels and global rankings stay unchanged, and the level clear bonus is disabled. Choose Leave room to return to public matchmaking.
+- After elimination, choose **Spectate** to follow a remaining cat. Switch with the on-screen arrows or left and right keys. Exit or press Escape to leave. Spectators cannot score. At the end of round three, the podium shows the three highest scoring finalists and stays up until you select **Back to lobby**.
+- Static practice saves daily goals, unlocks and history on that browser. Private rooms and global rankings require the online server.
+
 ## Playing
 
 - Use WASD, the arrow keys or the joystick to move. Drag the arena to turn the camera. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
@@ -25,9 +34,9 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 
 ## Match rules
 
-Seven medium bots share the arena with the players. The room decides online pickups, boops, hazards, round changes, eliminations, and rewards. Everyone plays three rounds with a cumulative score. A positive first-place score clears the level and earns 850 extra points. Ties at the top share the win. A bot can win. Finishing early requires every active human to complete their goals and opt in.
+Seven medium bots share the arena with the players. The room decides online pickups, boops, hazards, round changes, eliminations, and rewards. Everyone plays three rounds with a cumulative score. In public matches and practice, a positive first-place score clears the level and earns 850 extra points. Ties at the top share the win. A bot can win. Finishing early requires every active human to complete their goals and opt in.
 
-Three boops in one round eliminate a player. Ten seconds idle triggers a ten-second freeze and a 150-point deduction from score and wallet, both floored at zero. Three freezes in a round, quitting mid-match, or exceeding the disconnect grace period cost one level, down to level 1.
+Three boops in one round eliminate a player. Ten seconds idle triggers a ten-second freeze and a 150-point deduction from score and wallet, both floored at zero. Outside private games, three freezes in a round, quitting mid-match, or exceeding the disconnect grace period cost one level, down to level 1.
 
 ## Saves and deployment
 
