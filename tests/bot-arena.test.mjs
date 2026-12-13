@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BotArena } from './bot-arena.js';
+import { BotArena } from '../public/js/bot-arena.js';
 
 function setup(n = 2, random = () => .5) {
   const events = [];

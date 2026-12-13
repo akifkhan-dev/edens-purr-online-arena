@@ -1,7 +1,7 @@
 // Shared by the offline arena and the room server. No rendering or wall clock
 // dependencies, so an online room makes one set of decisions for all viewers.
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const disabled = cat => cat.napTimer > 0 || cat.freezeTimer > 0 || cat.unconsciousTimer > 0;
+const disabled = cat => cat.inMatch === false || cat.napTimer > 0 || cat.freezeTimer > 0 || cat.unconsciousTimer > 0;
 const friends = (a,b) => a.friends?.includes(b.name) || b.friends?.includes(a.name);
 const decrement = (cat, key, dt) => { cat[key] = Math.max(0, (cat[key] || 0) - dt); };
 
@@ -200,20 +200,22 @@ export class BotArena {
   }
 
   boop(a, v) {
-    if (!a.isPouncing || disabled(a) || disabled(v) || v.hitDelay > 0 ||
+    if (!a.isPouncing || disabled(a) || disabled(v) || (a.isBot || v.isBot ? v.hitDelay : v.pvpDelay) > 0 ||
         v.pounceTimer > .1 || distance(a,v) >= 2.15 || a === v) return;
     a.isPouncing = false;
     a.pounceTimer = 0;
     const friendly = !!friends(a,v);
     a.score += friendly ? 15 : 35;
     let knockout = false;
-    const angle = Math.atan2(v.z - a.z,v.x - a.x);
+    const angle = Math.atan2(v.x - a.x,v.z - a.z);
     if (friendly) {
       v.score += 15;
     } else {
       // One successful hit ends the dash. Protect a human across all seven
       // attackers, including accidental contact during a bot vs bot chase.
-      v.hitDelay = v.isBot ? 1.15 : this.recovery;
+      if (v.isBot) v.hitDelay = 1.15;
+      else if (a.isBot) v.hitDelay = this.recovery;
+      else v.pvpDelay = 1.15;
       if (v.isBot) {
         v.vx = Math.sin(angle) * 26;
         v.vz = Math.cos(angle) * 26;
@@ -221,6 +223,8 @@ export class BotArena {
         v.knockback = .48;
         v.charge = v.loafTimer = 0;
         v.target = null;
+      }
+      if (v.boopTimestamps) {
         v.boopTimestamps = v.boopTimestamps.filter(t => this.elapsed - t < 15);
         v.boopTimestamps.push(this.elapsed);
         if (v.boopTimestamps.length >= 5) {
@@ -239,7 +243,10 @@ export class BotArena {
     this.roundTime += dt;
     const cats = [...humans,...this.bots];
     for (const c of cats) decrement(c,'hitDelay',dt);
-    for (const p of humans) decrement(p,'challengeDelay',dt);
+    for (const p of humans) {
+      decrement(p,'challengeDelay',dt);
+      decrement(p,'pvpDelay',dt);
+    }
     this.hazards = this.layout.mines.map(m => {
       const a = this.roundTime * 1.6 + m.phase;
       return {x:m.baseX + Math.cos(a)*m.patrolRadius, z:m.baseZ + Math.sin(a)*m.patrolRadius, mine:true};
@@ -276,7 +283,7 @@ export class BotArena {
     }
     for (const a of cats) {
       if (!a.isPouncing) continue;
-      for (const v of a.isBot ? cats : this.bots) {
+      for (const v of cats) {
         this.boop(a,v);
         if (!a.isPouncing) break;
       }

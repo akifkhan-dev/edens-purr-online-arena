@@ -9,7 +9,12 @@ export class EdensPurrMultiplayerBridge {
   }
 
   async init() {
-    await this.syncSessionFromServer();
+    if (typeof window.io !== 'function') return;
+    if (!await this.syncSessionFromServer()) {
+      this.hooks.onConnectionStatusChange(false);
+      setTimeout(() => this.init(), 2500);
+      return;
+    }
     this.connectSocket();
     this.startMovementSender();
   }
@@ -21,6 +26,7 @@ export class EdensPurrMultiplayerBridge {
       const data = await res.json();
       if (data.profile) {
         this.hooks.applyServerProfile(data.profile, data.regions);
+        return true;
       }
     } catch (err) {
       console.warn('[EdenBridge] Offline or local file mode:', err);
@@ -37,9 +43,6 @@ export class EdensPurrMultiplayerBridge {
       });
       if (!res.ok) return null;
       const data = await res.json();
-      if (data.profile) {
-        this.hooks.applyServerProfile(data.profile);
-      }
       return data.profile;
     } catch (err) {
       return null;
@@ -84,17 +87,14 @@ export class EdensPurrMultiplayerBridge {
       reconnectionAttempts: Infinity
     });
 
-    this.socket.on('connect', () => {
-      this.connected = true;
-      this.hooks.onConnectionStatusChange?.(true);
-    });
-
+    this.socket.on('connect_error', () => this.hooks.onConnectionStatusChange(false));
     this.socket.on('disconnect', () => {
       this.connected = false;
       this.hooks.onConnectionStatusChange?.(false);
     });
 
     this.socket.on('room:joined', (payload) => {
+      this.connected = true;
       this.roomId = payload.roomId;
       this.playerId = payload.playerId;
       if (payload.profile) {
@@ -103,6 +103,8 @@ export class EdensPurrMultiplayerBridge {
       if (Array.isArray(payload.collectibles)) {
         this.hooks.syncServerCollectibles?.(payload.collectibles);
       }
+      this.hooks.onJoined(payload.match);
+      this.hooks.onConnectionStatusChange(true);
     });
 
     this.socket.on('arena:event', event => this.hooks.onArenaEvent?.(event));
@@ -123,13 +125,10 @@ export class EdensPurrMultiplayerBridge {
       this.hooks.onRemotePlayerLeft?.(id);
     });
 
-        this.socket.on('match:reward', (reward) => {
-      this.hooks.onServerMatchReward?.(reward);
-    });
-
-    this.socket.on('match:level_cleared', (result) => {
-      this.hooks.onLevelCleared?.(result);
-    });
+    this.socket.on('match:reward', totals => this.hooks.onServerMatchReward(totals));
+    this.socket.on('match:state', state => this.hooks.onMatchState(state));
+    this.socket.on('match:result', result => this.hooks.onMatchResult(result));
+    this.socket.on('match:error', message => this.hooks.onMatchError(message));
   }
 
   startMovementSender() {
@@ -156,22 +155,10 @@ export class EdensPurrMultiplayerBridge {
     if (this.connected && this.socket) this.socket.emit('match:quit_midgame');
   }
 
-    notifyEarlyFinish() {
-    if (this.connected && this.socket) {
-      this.socket.emit('match:finish_early');
-    }
+  requestEarly(round) {
+    if (this.connected) this.socket.emit('match:round_advance', {early:true, round});
   }
 
-  notifyMatchComplete() {
-    if (this.connected && this.socket) {
-      this.socket.emit('match:complete');
-    }
-  }
-  notifyRoundAdvance(early = false) {
-    if (this.connected && this.socket) {
-        this.socket.emit('match:round_advance', { early });
-    }
-}
   switchRegion(regionId) {
     if (this.connected && this.socket) {
       this.socket.emit('room:switch_region', { region: regionId });

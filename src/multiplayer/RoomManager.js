@@ -1,4 +1,5 @@
-import { BotArena } from './bot-arena.js';
+import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
+import { BotArena } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -13,7 +14,7 @@ class GameRoom {
     this.io = io;
     this.maxPlayers = maxPlayers;
     this.players = new Map();
-    this.bots = new Map();
+
     this.collectibles = new Map();
     this.initCollectibles();
     this.initBots();
@@ -31,31 +32,138 @@ class GameRoom {
   }
 
   initBots() {
-    this.arena = new BotArena(BOT_PROFILES, event => {
-      const player = this.players.get(event.id);
-      if (player && event.type === 'pickup') this.progressMission(player, 'yarn');
-      if (player && event.type === 'boop' && !event.friendly) this.progressMission(player, 'boop');
-      this.io.to(this.roomId).emit('arena:event', event);
-    });
+    this.arena = new BotArena(BOT_PROFILES, event => this.onArenaEvent(event));
     this.bots = new Map(this.arena.bots.map(bot => [bot.id, bot]));
-    this.botRound = 0;
   }
 
-  updateBots(dt) {
-    const active = [...this.players.values()].filter(p => p.connected && p.playing);
-    if (!active.length) {
-      this.botRound = 0;
+  get entrants() {
+    return [...this.players.values()].filter(p => p.inMatch);
+  }
+
+  canEnter(level) {
+    return !this.entrants.length ||
+      (level === this.level && this.round === 1 && this.arena.roundTime < 10);
+  }
+
+  // Serialize each player's writes. The browser only receives confirmed balances.
+  save(p, change) {
+    p.saved = (p.saved || Promise.resolve()).then(async () => {
+      const totals = await db.applyServerGameplayDelta(p.id, change);
+      if (!totals) throw new Error('Unknown player');
+      p.level = totals.level;
+      p.totals = totals;
+      this.io.to(p.socketId).emit('match:reward', totals);
+      return totals;
+    }).catch(err => {
+      console.error('[match save]', err);
+      this.io.to(p.socketId).emit('match:error', 'Progress could not be saved. Please reconnect.');
+      return null;
+    });
+    return p.saved;
+  }
+
+  onArenaEvent(event) {
+    const attacker = this.players.get(event.id);
+    const victim = this.players.get(event.victim);
+    if (attacker && event.type === 'pickup') {
+      this.progressMission(attacker, 'yarn');
+      this.save(attacker, {pointsDelta: Math.ceil(event.points / 2)});
+    }
+    if (event.type === 'boop' && !event.friendly) {
+      if (attacker) {
+        this.progressMission(attacker, 'boop');
+        this.save(attacker, {pointsDelta: 25 + (event.knockout ? 80 : 0), kosDelta: event.knockout ? 1 : 0});
+      }
+      if (victim) victim.roundBoopsReceived++;
+    }
+    this.io.to(this.roomId).emit('arena:event', event);
+    if (victim?.inMatch && victim.roundBoopsReceived >= 3) this.endPlayer(victim,'boop');
+  }
+
+  endPlayer(p, reason, extra = {}, change = {}) {
+    if (!p?.inMatch) return;
+    p.inMatch = false;
+    p.isPouncing = false;
+    const penalty = ['quit','disconnect','freeze'].includes(reason);
+    const result = {reason, level: this.level, score:p.score, ...extra};
+    this.save(p, {
+      levelDelta: penalty ? -1 : 0, inActiveMatch:false,
+      pendingDisconnectPenalty: reason === 'disconnect', ...change
+    }).then(totals => {
+      if (totals && p.connected) this.io.to(p.socketId).emit('match:result',{...result,totals});
+    });
+    return p.saved;
+  }
+
+  resetForRound(p) {
+    Object.assign(p, {
+      currentRound:this.round, roundBoopsReceived:0, roundFreezeCount:0, idleSeconds:0,
+      pounceTimer:0, pounceCooldown:0, isPouncing:false, unconsciousTimer:0, freezeTimer:0,
+      napTimer:0, superpowerTimer:0, superpowerUsedThisRound:false, hitDelay:6,
+      pvpDelay:0, challengeDelay:0, hopDelay:0, hopResetTimer:0, hopCount:0, boopTimestamps:[],
+      lastMovedX:p.x, lastMovedZ:p.z, hazardCooldown:0, ready:false,
+      missions:this.createMissionsForRound(this.round,this.level)
+    });
+  }
+
+  beginRound(round) {
+    this.round = round;
+    this.remaining = roundDuration(this.level);
+    this.arena.setRound(this.level,round,this.remaining);
+    for (const p of this.entrants) this.resetForRound(p);
+  }
+
+  matchState(p) {
+    return {
+      round:this.round, remaining:this.remaining, level:this.level, score:p.score,
+      x:p.x,y:p.y,z:p.z, rotY:p.rotY, boops:p.roundBoopsReceived, freezes:p.roundFreezeCount,
+      missions:p.missions, ready:p.ready, usedPower:p.superpowerUsedThisRound,
+      superpowerTimer:p.superpowerTimer, hopCount:p.hopCount, hopResetTimer:p.hopResetTimer,
+      pounceCooldown:p.pounceCooldown, idleSeconds:p.idleSeconds
+    };
+  }
+
+  startMatchForPlayer(userId) {
+    const p = this.players.get(userId);
+    if (!p?.connected || p.inMatch || !this.canEnter(p.level)) return;
+    if (!this.entrants.length) {
+      this.level = p.level;
+      this.initBots();
+      this.beginRound(1);
+    }
+    Object.assign(p, { inMatch:true, score:0, x:0,y:0,z:8,rotY:0,vx:0,vy:0,vz:0 });
+    this.resetForRound(p);
+    this.io.to(p.socketId).emit('match:state', this.matchState(p));
+    return this.save(p,{inActiveMatch:true,pendingDisconnectPenalty:false});
+  }
+
+  // Early finishes require confirmed missions and consent from every active
+  // player. Both routes use the exact same final scoreboard.
+  requestEarly(p, round) {
+    if (!p?.inMatch || round !== this.round || !this.areAllMissionsDone(p)) return;
+    p.ready = true;
+    this.io.to(p.socketId).emit('match:state',this.matchState(p));
+    if (this.entrants.every(other => other.ready && other.connected)) this.finishRound(true);
+  }
+
+  finishRound(early = false) {
+    const entrants = this.entrants;
+    if (!entrants.length) return;
+    if (early) for (const p of entrants) p.score += 150;
+    const bonus = p => early ? 250 : roundReward(p.score);
+    if (this.round < 3) {
+      for (const p of entrants) this.save(p,{pointsDelta:bonus(p)});
+      this.beginRound(this.round + 1);
+      for (const p of entrants) this.io.to(p.socketId).emit('match:state',this.matchState(p));
       return;
     }
-    // Players may join mid-round. Do not restart the shared bots for a late join.
-    if (!this.botRound) this.initBots();
-    const round = Math.max(...active.map(p => p.playRound));
-    if (round !== this.botRound) {
-      this.botRound = round;
-      const level = Math.min(100, Math.max(1, active[0].level || 1));
-      this.arena.setRound(level, round, 100 + (level - 1) * 10);
+    const board = standings([...entrants,...this.arena.bots]);
+    for (const p of entrants) {
+      const won = board.winners.some(w => w.id === p.id);
+      this.endPlayer(p,'finished',{...board,won},{
+        levelDelta:won ? 1 : 0, pointsDelta:bonus(p) + (won ? clearBonus : 0)
+      });
     }
-    this.arena.step(dt, active, [...this.collectibles.values()], () => this.randomIslandPosition());
   }
 
   randomIslandPosition() {
@@ -88,7 +196,7 @@ class GameRoom {
       existing.useCustomColors = profile.useCustomColors;
       existing.customEyeLeft = profile.customEyeLeft;
       existing.customEyeRight = profile.customEyeRight;
-      existing.level = profile.level;
+      if (!existing.inMatch) existing.level = profile.level;
       existing.friends = profile.friends || [];
       return existing;
     }
@@ -100,7 +208,7 @@ class GameRoom {
       name: profile.name, breed: profile.selectedBreed, outfit: profile.selectedOutfit, hat: profile.selectedHat,
       useCustomColors: profile.useCustomColors, customEyeLeft: profile.customEyeLeft, customEyeRight: profile.customEyeRight,
       level: profile.level, friends: profile.friends || [],
-      inMatch: false, currentRound: 1, roundTimeLeft: PHYSICS_CONSTANTS.ROUND_DURATIONS_SEC[0],
+      inMatch: false, currentRound: 1,
       x: Number((Math.cos(angle) * dist).toFixed(2)), y: 0, z: Number((Math.sin(angle) * dist).toFixed(2)),
       vx: 0, vy: 0, vz: 0, rotY: 0, score: 0,
       isPouncing: false, pounceTimer: 0, isLoafing: false, napTimer: 0, unconsciousTimer: 0, freezeTimer: 0,
@@ -151,41 +259,9 @@ class GameRoom {
     return Object.values(player.missions).every(m => m.done);
   }
 
-  async startMatchForPlayer(userId) {
-    const p = this.players.get(userId);
-    if (!p) return null;
-    if (![...this.players.values()].some(other => other !== p && other.connected && other.playing)) {
-      this.botRound = 0;
-    }
-    p.hitDelay = 6;
-    p.isPouncing = false;
-    p.pounceTimer = p.pounceCooldown = 0;
-    p.playing = true;
-    p.playRound = 1;
-    p.challengeDelay = 0;
-    p.inMatch = true;
-    p.currentRound = 1;
-    p.roundTimeLeft =
-    	100 + (Math.max(1, Number(p.level) || 1) - 1) * 10;
-    p.score = 0;
-    p.roundBoopsReceived = 0;
-    p.roundFreezeCount = 0;
-    p.idleSeconds = 0;
-    p.freezeTimer = 0;
-    p.unconsciousTimer = 0;
-    p.napTimer = 0;
-    p.superpowerTimer = 0;
-    p.superpowerUsedThisRound = false;
-    p.missions = this.createMissionsForRound(1, p.level || 1);
-    p.lastMovedX = p.x;
-    p.lastMovedZ = p.z;
-    await db.setMatchStatus(userId, { inActiveMatch: true, pendingDisconnectPenalty: false });
-    return p;
-  }
-
   handlePlayerMove(userId, payload) {
     const p = this.players.get(userId);
-    if (!p || !p.connected) return;
+    if (!p || !p.connected || p.napTimer > 0) return;
 
     const now = Date.now();
     if (now - p.moveWindowStart > 1000) {
@@ -194,20 +270,6 @@ class GameRoom {
     }
     p.movePacketCountWindow++;
     if (p.movePacketCountWindow > 38) return;
-    // Menu visitors and spectators must not attract attacks or take pickups.
-    const playing = payload.playing === true || (payload.playing === undefined && p.inMatch);
-    const round = [1, 2, 3].includes(payload.round) ? payload.round : 1;
-    if (playing && (!p.playing || p.playRound !== round)) {
-      if (!p.playing) p.score = 0;
-      p.hitDelay = 6;
-      p.challengeDelay = 0;
-      p.superpowerUsedThisRound = false;
-      p.superpowerTimer = p.napTimer = p.pounceTimer = p.pounceCooldown = 0;
-      p.isPouncing = false;
-      p.hopCount = 0;
-    }
-    p.playing = playing;
-    p.playRound = round;
     if (p.freezeTimer > 0 || p.unconsciousTimer > 0) return;
 
     const dt = Math.max(0.016, Math.min(0.5, (now - p.lastMovePacketAt) / 1000));
@@ -230,7 +292,7 @@ class GameRoom {
 
     const stepDist = Math.hypot(clampedX - p.x, clampedZ - p.z);
     const maxStep = PHYSICS_CONSTANTS.MAX_ALLOWED_SPEED_UNITS_PER_SEC * dt + 3.5;
-    if (stepDist > maxStep) {
+    if (p.inMatch && stepDist > maxStep) {
       const dirA = Math.atan2(clampedZ - p.z, clampedX - p.x);
       clampedX = p.x + Math.cos(dirA) * maxStep;
       clampedZ = p.z + Math.sin(dirA) * maxStep;
@@ -246,131 +308,82 @@ class GameRoom {
   }
   handlePlayerAction(userId, action) {
     const p = this.players.get(userId);
-    if (!p || !p.connected || p.freezeTimer > 0 || p.unconsciousTimer > 0) return;
-
+    if (!p?.connected || p.freezeTimer > 0 || p.unconsciousTimer > 0 || p.napTimer > 0) return;
     const type = action?.type;
-    // Apply a knockout to the target player on the server.
-    if (type === 'knockout') {
-      const targetId = action.targetId;
-      const victim = this.players.get(targetId);
-
-      if (!victim || !victim.connected) return;
-      if (victim.napTimer > 0 || victim.unconsciousTimer > 0) return;
-
-      victim.unconsciousTimer = 15.0;
-      victim.napTimer = 0;
-      victim.isPouncing = false;
-      victim.vx = 0;
-      victim.vy = 0;
-      victim.vz = 0;
-
-      return;
-    }
-    if (type === 'freeze') {
-      p.freezeTimer = 10.0;
-    } else if (type === 'hop') {
-      if (p.napTimer > 0) return;
-      p.hopCount++;
+    if (['meow','purr','emote'].includes(type)) {
+      if (p.inMatch) this.progressMission(p,'social');
+    } else if (!p.inMatch) return;
+    else if (type === 'hop') {
+      if (p.hopDelay > 0) return;
+      p.hopDelay = .35;
       p.hopResetTimer = 3.2;
-      this.progressMission(p, 'social', 1);
-      if (p.hopCount >= PHYSICS_CONSTANTS.POWER_NAP_HOPS_REQUIRED) {
+      this.progressMission(p,'social');
+      if (++p.hopCount >= 6) {
         p.hopCount = 0;
-        p.napTimer = PHYSICS_CONSTANTS.POWER_NAP_DURATION_SEC;
+        p.napTimer = 2;
+        p.isPouncing = false;
       }
-      this.io.to(this.roomId).emit('player:action', { id: p.id, type: 'hop', napTimer: p.napTimer });
     } else if (type === 'pounce') {
-      if (!p.playing || p.napTimer > 0 || p.pounceCooldown > 0) return;
+      if (p.pounceCooldown > 0) return;
       p.isPouncing = true;
       p.pounceTimer = .38;
       p.pounceCooldown = p.superpowerTimer > 0 ? .45 : 1.15;
-      this.io.to(this.roomId).emit('player:action', { id: p.id, type: 'pounce' });
-    } else if (type === 'purr' || type === 'meow' || type === 'emote') {
-      this.progressMission(p, 'social', 1);
-      this.io.to(this.roomId).emit('player:action', { id: p.id, type, breed: p.breed, emoteIndex: action.emoteIndex });
     } else if (type === 'superpower') {
-      if (p.superpowerUsedThisRound || p.superpowerTimer > 0) return;
-      if (!this.isTopScorer(p.id)) return;
+      if (p.superpowerUsedThisRound || !this.isTopScorer(userId)) return;
       p.superpowerUsedThisRound = true;
-      p.superpowerTimer = 10.0;
-      this.io.to(this.roomId).emit('player:action', { id: p.id, type: 'superpower' });
-    }
+      p.superpowerTimer = 10;
+    } else return;
+    this.io.to(this.roomId).emit('player:action', {
+      id:p.id,type,napTimer:p.napTimer,breed:p.breed,emoteIndex:action.emoteIndex
+    });
   }
 
-  isTopScorer(userId) {
-    const all = [...this.players.values()].filter(p => p.connected && p.playing).concat(this.arena.bots);
-    all.sort((a, b) => b.score - a.score);
-    return all[0]?.id === userId && all[0].score > 0;
+  isTopScorer(id) {
+    return standings([...this.entrants,...this.arena.bots]).winners.some(w=>w.id===id);
+  }
+
+  updatePlayer(p,dt) {
+    for (const key of ['pounceTimer','pounceCooldown','napTimer','hopDelay','hopResetTimer',
+      'unconsciousTimer','freezeTimer','superpowerTimer','hazardCooldown']) {
+      p[key] = Math.max(0,(p[key] || 0)-dt);
+    }
+    if (!p.hopResetTimer) p.hopCount = 0;
+    if (!p.pounceTimer) p.isPouncing = false;
+    if (p.freezeTimer || p.unconsciousTimer || p.napTimer) return;
+    if (Math.hypot(p.x-p.lastMovedX,p.z-p.lastMovedZ) > 1.25 || p.isPouncing || p.hopResetTimer) {
+      p.lastMovedX = p.x;
+      p.lastMovedZ = p.z;
+      p.idleSeconds = 0;
+    } else if ((p.idleSeconds += dt) >= 10) {
+      p.idleSeconds = 0;
+      p.freezeTimer = 10;
+      p.score = Math.max(0,p.score-150);
+      this.save(p,{pointsDelta:-150});
+      this.onArenaEvent({type:'freeze',id:p.id});
+      if (++p.roundFreezeCount >= 3) this.endPlayer(p,'freeze');
+    }
   }
 
   async tick(dt) {
-    for (const p of this.players.values()) {
-      if (!p.connected) continue;
-      p.pounceCooldown = Math.max(0, (p.pounceCooldown || 0) - dt);
-      p.hopResetTimer = Math.max(0, (p.hopResetTimer || 0) - dt);
-      if (!p.hopResetTimer) p.hopCount = 0;
-      if (p.pounceTimer > 0) {
-        p.pounceTimer = Math.max(0, p.pounceTimer - dt);
-        if (p.pounceTimer <= 0) p.isPouncing = false;
+    const active = this.entrants.filter(p=>p.connected);
+    if (active.length) {
+      for (const p of active) this.updatePlayer(p,dt);
+      const live = active.filter(p=>p.inMatch);
+      this.arena.step(dt,live,[...this.collectibles.values()],()=>this.randomIslandPosition());
+      for (const p of live) {
+        if (!p.inMatch || p.hazardCooldown || p.napTimer || p.freezeTimer || p.unconsciousTimer || p.superpowerTimer) continue;
+        for (const h of this.arena.hazards) {
+          if (p.y >= (h.mine ? 1.8 : 1.4) || Math.hypot(p.x-h.x,p.z-h.z) >= (h.mine ? 1.85 : 1.45)) continue;
+          if (h.mine) p.score = Math.max(0,p.score - 15);
+          p.hazardCooldown = .65;
+          this.onArenaEvent({type:h.mine ? 'mine' : 'swept', id:p.id, angle:Math.atan2(p.x-h.x,p.z-h.z)});
+          break;
+        }
       }
-      if (p.napTimer > 0) p.napTimer = Math.max(0, p.napTimer - dt);
-      if (p.unconsciousTimer > 0) p.unconsciousTimer = Math.max(0, p.unconsciousTimer - dt);
-      if (p.freezeTimer > 0) p.freezeTimer = Math.max(0, p.freezeTimer - dt);
-      if (p.superpowerTimer > 0) p.superpowerTimer = Math.max(0, p.superpowerTimer - dt);
+      this.remaining = Math.max(0,this.remaining-dt);
+      if (this.remaining < 1e-8) this.finishRound();
     }
-    this.updateBots(dt);
     this.broadcastSnapshot();
-  }
-
-  async advanceToNextRoundForPlayer(p, early = false) {
-    if (!p || !p.inMatch || p.currentRound >= 3) return false;
-
-    if (early && !this.areAllMissionsDone(p)) return false;
-
-    p.currentRound += 1;
-
-    p.roundTimeLeft =
-        100 + (Math.max(1, Number(p.level) || 1) - 1) * 10;
-
-    p.roundBoopsReceived = 0;
-    p.roundFreezeCount = 0;
-    p.idleSeconds = 0;
-    p.freezeTimer = 0;
-    p.unconsciousTimer = 0;
-    p.napTimer = 0;
-    p.superpowerTimer = 0;
-    p.superpowerUsedThisRound = false;
-
-    p.missions = this.createMissionsForRound(
-        p.currentRound,
-        p.level || 1
-    );
-
-    this.io.to(p.socketId).emit('match:round_advanced', {
-        round: p.currentRound,
-        level: p.level,
-        roundTimeLeft: p.roundTimeLeft
-    });
-
-    return true;
-}
-
-  async advanceRoundForPlayer(p, isEarlyFinish = false) {
-    if (!p.inMatch) return;
-    p.playing = false;
-    p.inMatch = false;
-    await db.setMatchStatus(p.id, { inActiveMatch: false, pendingDisconnectPenalty: false });
-    const clearBonus = (isEarlyFinish ? 250 : 0) + 400 + p.currentRound * 150;
-    const updated = await db.applyServerGameplayDelta(p.id, {
-      pointsDelta: clearBonus,
-      levelDelta: 1,
-      eventType: isEarlyFinish ? 'level_clear_early_goals' : 'level_clear_3_rounds'
-    });
-    if (updated) p.level = updated.level;
-    this.io.to(p.socketId).emit('match:level_cleared', {
-      level: updated?.level,
-      walletPoints: updated?.walletPoints,
-      winnerName: p.name
-    });
   }
 
   broadcastSnapshot() {
@@ -378,7 +391,8 @@ class GameRoom {
     for (const p of this.players.values()) {
       if (!p.connected) continue;
       playersPayload.push({
-        id: p.id, name: p.name, breed: p.breed, outfit: p.outfit, hat: p.hat,
+        id: p.id, name: p.name, playing:p.inMatch, breed: p.breed,
+        superpowerTimer:p.superpowerTimer, pounceTimer:p.pounceTimer, outfit: p.outfit, hat: p.hat,
         useCustomColors: p.useCustomColors, customEyeLeft: p.customEyeLeft, customEyeRight: p.customEyeRight,
         x: p.x, y: p.y, z: p.z, rotY: p.rotY, score: p.score,
         isPouncing: p.isPouncing, isLoafing: p.isLoafing,
@@ -396,6 +410,9 @@ class GameRoom {
         superpowerTimer: b.superpowerTimer, pounceTimer: b.pounceTimer,
         isPouncing: b.isPouncing, unconsciousTimer: Number((b.unconsciousTimer || 0).toFixed(1))
       });
+    }
+    for (const p of this.entrants) {
+      if (p.connected) this.io.to(p.socketId).emit('match:state',this.matchState(p));
     }
     this.io.to(this.roomId).emit('world:snapshot', {
       t: Date.now(), roomId: this.roomId, region: this.region,
@@ -441,16 +458,18 @@ export class RoomManager {
     }
   }
 
-  findAvailableRoom(region, userId) {
+  findAvailableRoom(region, userId, level = null) {
     const cleanRegion = VALID_REGIONS.includes(region) ? region : 'global';
     for (const room of this.rooms.values()) {
       if (room.players.has(userId)) {
-        if (room.region === cleanRegion) return room;
+        const p = room.players.get(userId);
+        if (p.inMatch || (room.region === cleanRegion && (level === null || room.canEnter(level)))) return room;
+        clearTimeout(p.disconnectTimer);
         room.players.delete(userId);
       }
     }
     for (const room of this.rooms.values()) {
-      if (room.region === cleanRegion && room.hasCapacityFor(userId)) return room;
+      if (room.region === cleanRegion && room.hasCapacityFor(userId) && (level === null || room.canEnter(level))) return room;
     }
     const newIndex = this.rooms.size + 1;
     const newRoomId = `${cleanRegion}_arena_${newIndex}`;
@@ -465,10 +484,9 @@ export class RoomManager {
       if (p && p.socketId === socketId) {
         p.connected = false;
         p.disconnectTimer = setTimeout(async () => {
-          if (p.inMatch) {
-            await db.applyServerGameplayDelta(userId, { levelDelta: -1, eventType: 'midgame_disconnect_penalty' });
-            await db.setMatchStatus(userId, { inActiveMatch: false, pendingDisconnectPenalty: true });
-          }
+          if (p.connected || p.socketId !== socketId) return;
+          if (p.inMatch) await room.endPlayer(p,'disconnect');
+          if (p.connected || p.socketId !== socketId) return;
           room.players.delete(userId);
           this.io.to(room.roomId).emit('player:left', { id: userId });
         }, this.reconnectGraceMs);

@@ -47,7 +47,11 @@ export async function createEdenServer() {
   const allowedOrigin = process.env.PUBLIC_ORIGIN || true;
   app.use(cors({ origin: allowedOrigin, credentials: true }));
   app.use(express.json({ limit: '32kb' }));
-  app.use(sessionMiddleware);
+  // Static assets and health probes should never create guest accounts.
+  app.use((req,res,next) => {
+    if (!req.path.startsWith('/api/') || req.path === '/api/health') return next();
+    return sessionMiddleware(req,res,next);
+  });
 
   const io = new SocketIOServer(httpServer, {
     cors: { origin: allowedOrigin, credentials: true },
@@ -179,143 +183,72 @@ export async function createEdenServer() {
     }
   });
 
-  io.on('connection', async (socket) => {
+  io.on('connection', async socket => {
     const userId = socket.userId;
-    const profile = await db.getFullProfileByUserId(userId);
-    if (!profile) {
-      socket.disconnect(true);
-      return;
-    }
-
-    let currentRoom = roomManager.findAvailableRoom(profile.serverRegion, userId);
-    socket.join(currentRoom.roomId);
-    currentRoom.addOrReconnectPlayer(userId, socket.id, profile);
-
-    socket.emit('room:joined', {
-      roomId: currentRoom.roomId,
-      region: currentRoom.region,
-      playerId: userId,
-      profile,
-      collectibles: Array.from(currentRoom.collectibles.values())
-    });
-
-    currentRoom.broadcastSnapshot();
-
-    socket.on('player:move', (payload) => {
-      if (!payload || typeof payload !== 'object') return;
-      currentRoom.handlePlayerMove(userId, payload);
-    });
-
-    socket.on('player:action', (action) => {
-      if (!action || typeof action !== 'object') return;
-      currentRoom.handlePlayerAction(userId, action);
-    });
-
-    socket.on('match:start', async () => {
-  const p = await currentRoom.startMatchForPlayer(userId);
-
-  console.log('[MATCH START]', {
-    userId,
-    playerFound: !!p,
-    inMatch: p?.inMatch,
-    level: p?.level,
-    currentRound: p?.currentRound
-  });
-});
-
-    socket.on('match:quit_midgame', async () => {
-  const p = currentRoom.players.get(userId);
-
-  console.log('[MIDGAME QUIT] Event received:', {
-    userId,
-    playerFound: !!p,
-    inMatch: p?.inMatch,
-    level: p?.level,
-    currentRound: p?.currentRound
-  });
-
-  if (p && p.inMatch) {
-    console.warn('[MIDGAME QUIT] Applying level penalty.');
-    p.inMatch = false;
-
-    const updated = await db.applyServerGameplayDelta(userId, {
-      levelDelta: -1,
-      eventType: 'midgame_quit_penalty'
-    });
-
-    await db.setMatchStatus(userId, {
-      inActiveMatch: false,
-      pendingDisconnectPenalty: false
-    });
-
-    if (updated) p.level = updated.level;
-  }
-});
-
-    socket.on('match:round_advance', async (payload = {}) => {
-    const p = currentRoom.players.get(userId);
-
-    if (!p || !p.inMatch || p.currentRound >= 3) return;
-
-    const early = payload.early === true;
-
-    if (early && !currentRoom.areAllMissionsDone(p)) {
-        console.warn(
-            '[ROUND ADVANCE] Early advance rejected: missions incomplete.'
-        );
-        return;
-    }
-
-    await currentRoom.advanceToNextRoundForPlayer(p, early);
-});
-
-socket.on('match:complete', async () => {
-  const p = currentRoom.players.get(userId);
-
-  console.log('[MATCH COMPLETE] Event received:', {
-    userId,
-    playerFound: !!p,
-    inMatch: p?.inMatch,
-    level: p?.level,
-    currentRound: p?.currentRound
-  });
-
-  if (p && p.inMatch && p.currentRound >= 3) {
-    console.log('[MATCH COMPLETE] Advancing player to next level...');
-    await currentRoom.advanceRoundForPlayer(p, false);
-    } else {
-        console.warn(
-            '[MATCH COMPLETE] Cannot advance: match inactive or Round 3 not completed.',
-            {
-                playerFound: !!p,
-                inMatch: p?.inMatch,
-                currentRound: p?.currentRound
-            }
-        );
-    }
-});
-
-    socket.on('room:switch_region', async (payload) => {
-      const nextRegion = payload?.region;
-      if (!nextRegion || typeof nextRegion !== 'string') return;
-      const updatedProfile = await db.updateAppearanceAndSettings(userId, { serverRegion: nextRegion });
-      socket.leave(currentRoom.roomId);
-      currentRoom.players.delete(userId);
-      currentRoom = roomManager.findAvailableRoom(updatedProfile.serverRegion, userId);
-      socket.join(currentRoom.roomId);
-      currentRoom.addOrReconnectPlayer(userId, socket.id, updatedProfile);
+    let room;
+    const current = () => {
+      const p = room?.players.get(userId);
+      return p?.socketId === socket.id ? p : null;
+    };
+    async function join(profile, level = null) {
+      if (!socket.connected || !profile) return;
+      const next = roomManager.findAvailableRoom(profile.serverRegion,userId,level);
+      if (room && room !== next) socket.leave(room.roomId);
+      room = next;
+      socket.join(room.roomId);
+      const p = room.addOrReconnectPlayer(userId,socket.id,profile);
       socket.emit('room:joined', {
-        roomId: currentRoom.roomId,
-        region: currentRoom.region,
-        playerId: userId,
-        profile: updatedProfile,
-        collectibles: Array.from(currentRoom.collectibles.values())
+        roomId:room.roomId, region:room.region, playerId:userId, profile,
+        collectibles:[...room.collectibles.values()],
+        match:p.inMatch ? room.matchState(p) : null
       });
+      room.broadcastSnapshot();
+    }
+    socket.on('player:move', payload => {
+      if (current() && payload && typeof payload === 'object') room.handlePlayerMove(userId,payload);
     });
+    socket.on('player:action', action => {
+      if (current()) room.handlePlayerAction(userId,action);
+    });
+    socket.on('match:round_advance', payload => {
+      if (payload?.early === true) room.requestEarly(current(),payload.round);
+    });
+    socket.on('match:quit_midgame', () => room?.endPlayer(current(),'quit'));
+    socket.on('disconnect', () => roomManager.handleDisconnect(userId,socket.id));
 
-    socket.on('disconnect', () => {
-      roomManager.handleDisconnect(userId, socket.id);
+    // Don't let a second start, region change or reconnect race pending rewards.
+    let queued = Promise.resolve();
+    function enqueue(task) {
+      queued = queued.then(task).catch(err => {
+        console.error('[room]',err);
+        socket.emit('match:error','Could not load the match. Please reconnect.');
+      });
+    }
+    enqueue(async () => {
+      for (const r of roomManager.rooms.values()) await r.players.get(userId)?.saved;
+      const profile = await db.getFullProfileByUserId(userId);
+      // A process restart can end a room while the persisted account survives.
+      // Clear the stale flag without charging a player for a server restart.
+      if (profile.inActiveMatch && ![...roomManager.rooms.values()].some(r=>r.players.get(userId)?.inMatch)) {
+        await db.setMatchStatus(userId,{inActiveMatch:false});
+        profile.inActiveMatch = false;
+      }
+      await join(profile);
     });
+    socket.on('match:start', () => enqueue(async () => {
+      const p = current();
+      if (!p || p.inMatch) return;
+      await p.saved;
+      if (!current() || !socket.connected) return;
+      if (!room.canEnter(p.level)) await join(await db.getFullProfileByUserId(userId),p.level);
+      if (current() && socket.connected) await room.startMatchForPlayer(userId);
+    }));
+    socket.on('room:switch_region', payload => enqueue(async () => {
+      const p = current();
+      if (!p || p.inMatch || typeof payload?.region !== 'string') return;
+      await p.saved;
+      await join(await db.updateAppearanceAndSettings(userId,{serverRegion:payload.region}));
+    }));
   });
 
   return { app, httpServer, io, roomManager };

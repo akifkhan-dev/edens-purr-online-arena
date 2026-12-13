@@ -10,7 +10,7 @@
     "migrate": "node src/db/migrate.js",
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
-    "test": "node --test tests/security-and-multiplayer.test.mjs"
+    "test": "node --test tests/security-and-multiplayer.test.mjs tests/bot-arena.test.mjs tests/match-flow.test.mjs"
   },
   "engines": {
     "node": ">=20.0.0"
