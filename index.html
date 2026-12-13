@@ -1054,6 +1054,7 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
+        import { BotArena, arenaLayout } from "./bot-arena.js";
         import { EdensPurrMultiplayerBridge } from "./multiplayer-bridge.js";
 
         // ============================================================================
@@ -2346,14 +2347,6 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
         }
 
         // Rebuilds Level Biome Theme, Trees, Bounce Pads, Mines & Sweepers for the Current Level & Round!
-        function createArenaRandom(seed) {
-            let state = seed >>> 0;
-
-            return function () {
-                state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-                return state / 4294967296;
-            };
-        }
         function rebuildArenaObstacles() {
             while (obstaclesGroup.children.length > 0) {
                 obstaclesGroup.remove(obstaclesGroup.children[0]);
@@ -2363,12 +2356,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
             sweeperBeams.length = 0;
 
             const biome = getBiomeForLevel(playerProfile.level);
-            const arenaSeed =
-                ((playerProfile.level || 1) * 1000) +
-                ((currentRound || 1) * 100) +
-                17;
-
-            const arenaRandom = createArenaRandom(arenaSeed);
+            const layout = arenaLayout(playerProfile.level, currentRound);
 
             // Apply Biome Sky, Fog & Island Colors
             document.body.style.background = `linear-gradient(180deg, ${biome.skyTop} 0%, ${biome.skyBot} 100%)`;
@@ -2391,12 +2379,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
 
             // 2. Spawn 12 Bouncy Pads arranged by Level Layout
             for (let i = 0; i < 12; i++) {
-                const angle = (i / 12) * Math.PI * 2;
-                const dist = (biome.layout === 'frost' || biome.layout === 'nebula')
-                    ? (i % 3 === 0 ? 18 : i % 3 === 1 ? 42 : 66)
-                    : (i % 2 === 0 ? 24 : 56);
-                const x = Math.cos(angle) * dist;
-                const z = Math.sin(angle) * dist;
+                const {x,z} = layout.pads[i];
                 const shroom = createBouncyMushroom(biome.treeColors[i % biome.treeColors.length]);
                 shroom.position.set(x, 0, z);
                 obstaclesGroup.add(shroom);
@@ -2404,8 +2387,8 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
             }
 
             // 3. Level-Scaled Spiky Mines
-            const mineCount = 10 + (playerProfile.level - 1) * 4 + (currentRound - 1) * 5;
-            const sweeperCount = Math.min(7, 2 + Math.floor(playerProfile.level / 2) + (currentRound - 1));
+            const mineCount = layout.mines.length;
+            const sweeperCount = layout.beams.length;
 
             for (let i = 0; i < mineCount; i++) {
                 const mineGroup = new THREE.Group();
@@ -2434,26 +2417,17 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
                 warnRing.position.y = -0.75;
                 mineGroup.add(warnRing);
 
-                const angle = (i / mineCount) * Math.PI * 2 + arenaRandom() * 0.3;
-                const dist = 12 + arenaRandom() * (ISLAND_RADIUS - 22);
-                mineGroup.position.set(Math.cos(angle) * dist, 0.85, Math.sin(angle) * dist);
+                const mine = layout.mines[i];
+                mineGroup.position.set(mine.baseX, .85, mine.baseZ);
                 obstaclesGroup.add(mineGroup);
-
-                boopMines.push({
-                    mesh: mineGroup,
-                    baseX: mineGroup.position.x,
-                    baseZ: mineGroup.position.z,
-                    phase: arenaRandom() * Math.PI * 2,
-                    patrolRadius: 2.0 + currentRound * 1.4 + playerProfile.level * 0.5
-                });
+                boopMines.push({mesh:mineGroup, ...mine});
             }
 
             // 4. Level-Scaled Sweeper Obstacles
             for (let i = 0; i < sweeperCount; i++) {
                 const pivot = new THREE.Group();
-                const angle = (i / sweeperCount) * Math.PI * 2;
-                const dist = 24 + (i % 3) * 22;
-                pivot.position.set(Math.cos(angle) * dist, 0.75, Math.sin(angle) * dist);
+                const beam = layout.beams[i];
+                pivot.position.set(beam.x, .75, beam.z);
 
                 const post = new THREE.Mesh(
                     new THREE.CylinderGeometry(0.9, 1.1, 2.2, 16),
@@ -2461,7 +2435,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
                 );
                 pivot.add(post);
 
-                const barLen = 13 + currentRound * 1.5;
+                const barLen = beam.length;
                 const bar = new THREE.Mesh(
                     new THREE.CylinderGeometry(0.45, 0.45, barLen, 14),
                     new THREE.MeshLambertMaterial({ color: biome.sweeperColor })
@@ -2471,11 +2445,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
                 pivot.add(bar);
 
                 obstaclesGroup.add(pivot);
-                sweeperBeams.push({
-                    pivot,
-                    length: barLen,
-                    speed: (1.4 + currentRound * 0.45 + playerProfile.level * 0.18) * (i % 2 === 0 ? 1 : -1)
-                });
+                sweeperBeams.push({pivot, length:barLen, speed:beam.speed});
             }
 
             const diffEl = document.getElementById('hud-difficulty-info');
@@ -3966,7 +3936,10 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
                 this.velocity.y = 6.8;
 
                 spawnBurstParticles(this.position, 0xff8fab, 12);
-                if (this.isLocal) audio.playBoop();
+                if (this.isLocal) {
+                    audio.playBoop();
+                    multiplayerBridge?.sendAction('pounce');
+                }
                 return true;
             }
 
@@ -4088,8 +4061,12 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
     		this.rotationY += rotationDiff * followFactor;
 	    	this.velocity.set(0, 0, 0);
 		}
-                // Physics & Pedestal Showcase Mode
-                if (!gameStarted && this.isLocal) {
+                // BotArena owns bot physics. Only interpolate the pose here.
+                if (this.isBot) {
+                    if (this.botPosition) this.position.lerp(this.botPosition, 1 - Math.exp(-21 * dt));
+                    const delta = this.targetRotationY - this.rotationY;
+                    this.rotationY += Math.atan2(Math.sin(delta),Math.cos(delta)) * Math.min(1, dt * 14);
+                } else if (!gameStarted && this.isLocal) {
                     // Pose Local Cat on Center Pedestal during Main Menu & Spotlight Preview!
                     this.position.set(0, 0.82, 0);
                     this.rotationY += dt * (spotlightPreviewActive ? 0.65 : 0.85);
@@ -4140,7 +4117,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
 
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
-                const superScale = (this.isLocal && superpowerActiveTimer > 0) ? 1.55 : 1.0;
+                const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
                 const speed = Math.hypot(this.velocity.x, this.velocity.z);
 
                 if (this.unconsciousTimer > 0) {
@@ -4250,7 +4227,7 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
             mesh.position.set(Math.cos(angle) * r, 0.8, Math.sin(angle) * r);
             collectibleGroup.add(mesh);
 
-            collectibles.push({ mesh, type, value, baseY: 0.8, phase: Math.random() * Math.PI * 2 });
+            collectibles.push({ id: `col_${collectibles.length}`, mesh, type, value, baseY: 0.8, phase: Math.random() * Math.PI * 2 });
         }
 
         for (let i = 0; i < 55; i++) {
@@ -4326,42 +4303,179 @@ let roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
             const bot = new FluffyCatCharacter(`bot_${idx}`, bp.name, bp.breed, bp.outfit, bp.hat, false, true);
             const a = (idx / BOT_PROFILES.length) * Math.PI * 2;
             bot.position.set(Math.cos(a) * 28, 0, Math.sin(a) * 28);
-            bot.score = Math.floor(15 + Math.random() * 45);
-            bot.aiTarget = new THREE.Vector3();
-            bot.aiTimer = 0;
             botPlayers.push(bot);
         });
 
-        function updateBotAI(bot, dt) {
-            if (!gameStarted || bot.unconsciousTimer > 0 || bot.napTimer > 0 || bot.freezeTimer > 0) return;
+        const botById = new Map(botPlayers.map(b => [b.id, b]));
+        const orbById = new Map(collectibles.map(c => [c.id, c]));
+        let sharedBots = false;
+        let arenaTime = 0;
+        let practice = new BotArena(BOT_PROFILES, handleArenaEvent);
+        const human = { id: 'local' };
+        const localOrbs = collectibles.map(({id,type,value}) => ({id,type,value}));
 
-            bot.aiTimer -= dt;
-            if (bot.aiTimer <= 0) {
-                bot.aiTimer = 1.0 + Math.random() * 1.4;
-                let bestPos = null;
-                let minDist = 999;
-                collectibles.forEach(c => {
-                    const d = bot.position.distanceTo(c.mesh.position);
-                    if (d < minDist) {
-                        minDist = d;
-                        bestPos = c.mesh.position;
+        function resetBotRound(round) {
+            arenaTime = 0;
+            human.hitDelay = 6;
+            human.challengeDelay = 0;
+            if (round === 1) {
+                practice = new BotArena(BOT_PROFILES, handleArenaEvent);
+                for (const b of botPlayers) {
+                    b.score = 0;
+                    b.velocity.set(0,0,0);
+                    b.boopTimestamps = [];
+                    b.purrWaveTimer = b.animeMeowAnimTimer = 0;
+                    b.emoteEl.classList.add('hidden');
+                }
+            }
+            practice.setRound(playerProfile.level, round, getRoundDurationForLevel(playerProfile.level));
+            applyBots(practice.bots, false);
+        }
+
+        function applyBots(states, smooth) {
+            for (const state of states) {
+                const b = botById.get(state.id);
+                if (!b) continue;
+                if (!b.botPosition) b.botPosition = new THREE.Vector3();
+                b.botPosition.set(state.x,state.y,state.z);
+                if (!smooth || b.position.distanceTo(b.botPosition) > 10) b.position.copy(b.botPosition);
+                b.targetRotationY = state.rotY;
+                b.velocity.set(state.vx || 0,0,state.vz || 0);
+                b.score = state.score;
+                b.pounceTimer = state.pounceTimer;
+                b.isPouncing = state.isPouncing;
+                b.loafTimer = state.loafTimer;
+                b.isLoafing = state.loafTimer > 0;
+                b.napTimer = state.napTimer;
+                b.napPropGroup.visible = state.napTimer > 0;
+                b.unconsciousTimer = state.unconsciousTimer;
+                b.stunStarsGroup.visible = state.unconsciousTimer > 0;
+                b.superpowerTimer = state.superpowerTimer;
+            }
+        }
+
+        function randomRespawn() {
+            const a = Math.random() * 2 * Math.PI;
+            const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
+            return {x: Math.cos(a)*r, z: Math.sin(a)*r};
+        }
+
+        function updatePractice(dt) {
+            Object.assign(human, {
+                x: localPlayer.position.x, z: localPlayer.position.z, score: localPlayer.score,
+                napTimer: localPlayer.napTimer, freezeTimer: localPlayer.freezeTimer,
+                unconsciousTimer: localPlayer.unconsciousTimer, isPouncing: localPlayer.isPouncing,
+                pounceTimer: localPlayer.pounceTimer, superpowerTimer: superpowerActiveTimer,
+                friends: playerProfile.friends
+            });
+            for (const o of localOrbs) {
+                const pos = orbById.get(o.id).mesh.position;
+                o.x = pos.x;
+                o.z = pos.z;
+            }
+            practice.step(dt,[human],localOrbs,randomRespawn);
+            for (const o of localOrbs) {
+                const pos = orbById.get(o.id).mesh.position;
+                pos.x = o.x;
+                pos.z = o.z;
+            }
+            applyBots(practice.bots, false);
+        }
+
+        function arenaCat(id) {
+            if (id === 'local' || id === multiplayerBridge?.playerId) return localPlayer;
+            return botById.get(id) || remotePlayers.get(id);
+        }
+
+        function handleArenaEvent(event) {
+            const cat = arenaCat(event.id);
+            const active = gameStarted && !winnerCutsceneActive;
+            if (event.type === 'pickup') {
+                const orb = orbById.get(event.orb);
+                if (!orb) return;
+                if (active) spawnBurstParticles(orb.mesh.position, 0xffd166, 6);
+                orb.mesh.position.set(event.x, .8, event.z);
+                if (!active || !cat) return;
+                cat.score += event.points;
+                if (cat.isLocal) {
+                    playerProfile.walletPoints += Math.ceil(event.points * .5);
+                    audio.playCollect(2);
+                    progressMission('yarn',1);
+                }
+                if (cat.isLocal || cat.position.distanceTo(localPlayer.position) < 18) {
+                    spawnFloatingPopup(cat.position, '+' + event.points + (orb.type === 'star' ? ' STAR!' : ' YARN!'), 'text-amber-500');
+                }
+                updateHUDScore();
+                return;
+            }
+            if (!active || !cat) return;
+            switch (event.type) {
+                case 'boop': {
+                    const victim = arenaCat(event.victim);
+                    if (!victim) break;
+                    cat.isPouncing = false;
+                    cat.pounceTimer = 0;
+                    if (event.friendly) {
+                        cat.score += 15;
+                        victim.score += 15;
+                        if (cat.isLocal || victim.isLocal) {
+                            audio.playCollect(4);
+                            spawnFloatingPopup(localPlayer.position, '🤝 SQUAD HIGH-PAW +15!', 'text-emerald-600');
+                        }
+                    } else {
+                        cat.score += 35;
+                        spawnBurstParticles(victim.position, 0xff2a6d, 10);
+                        if (cat.isLocal) {
+                            recordPlayerBoop(victim, event.knockout);
+                        } else if (victim.isLocal) {
+                            victim.velocity.set(Math.sin(event.angle)*26, 8.5, Math.cos(event.angle)*26);
+                            receiveBoop();
+                        } else if (victim.position.distanceTo(localPlayer.position) < 22) {
+                            spawnFloatingPopup(victim.position, '💥 BOOP! +35', 'text-pink-600');
+                        }
                     }
-                });
-                if (bestPos) bot.aiTarget.copy(bestPos);
-
-                if (Math.random() < 0.2) bot.triggerHop();
-                if (Math.random() < 0.25 + currentRound * 0.06) bot.triggerPounce();
+                    updateHUDScore();
+                    break;
+                }
+                case 'ready': cat.showEmote('🐾 Ready…'); break;
+                case 'pounce':
+                    cat.emoteEl.classList.add('hidden');
+                    spawnBurstParticles(cat.position,0xff8fab,6);
+                    break;
+                case 'nap': cat.showEmote('💤 Power nap'); break;
+                case 'omega': cat.showEmote('⚡ OMEGA!'); break;
+                case 'purr': cat.purrWaveTimer = 1.2; cat.showEmote('💗 Purrrr~'); break;
+                case 'meow': cat.triggerAnimeMeowVisual(); break;
+                case 'loaf': cat.showEmote('🍞 Cozy loaf'); break;
+                case 'cheer': cat.showEmote('🌸 Go squad!'); break;
+                case 'mine': case 'swept': spawnBurstParticles(cat.position,0xff758f,6); break;
             }
+        }
 
-            const dx = bot.aiTarget.x - bot.position.x;
-            const dz = bot.aiTarget.z - bot.position.z;
-            const dist = Math.hypot(dx, dz);
-            if (dist > 0.6) {
-                const spd = 8.0 + currentRound * 1.0 + playerProfile.level * 0.35;
-                bot.velocity.x += (dx / dist) * spd * dt * 5;
-                bot.velocity.z += (dz / dist) * spd * dt * 5;
-                bot.targetRotationY = Math.atan2(dx, dz);
+        function recordPlayerBoop(victim, knockout) {
+            if (knockout) {
+                playerProfile.totalKOs++;
+                playerProfile.walletPoints += 80;
+                showViralClipMoment('💫 KNOCKOUT! ' + victim.name + ' IS UNCONSCIOUS FOR 15s!');
+                saveLocalProfile();
             }
+            playerProfile.walletPoints += 25;
+            const now = Date.now();
+            localBoopWindow = localBoopWindow.filter(t => now - t < 15000);
+            localBoopWindow.push(now);
+            document.getElementById('hud-frenzy-count').textContent = Math.min(5, localBoopWindow.length) + ' / 5';
+            audio.playBoop();
+            spawnFloatingPopup(victim.position, '💥 BOOP! +35', 'text-pink-600');
+            progressMission('boop',1);
+            updateHUDScore();
+        }
+
+        function receiveBoop() {
+            roundBoopsReceived++;
+            audio.playBoop();
+            spawnFloatingPopup(localPlayer.position, '💔 BOOPED! (' + roundBoopsReceived + '/3)', 'text-rose-600');
+            updateHubStatsUI();
+            if (roundBoopsReceived >= 3) triggerEliminationGameOver('boop');
         }
 
         // ============================================================================
@@ -5159,7 +5273,19 @@ onLevelCleared(result) {
     saveLocalProfile();
     updateHubStatsUI();
 },
+                onArenaEvent: handleArenaEvent,
                 onConnectionStatusChange(isConnected) {
+                    if (!isConnected) {
+                        sharedBots = false;
+                        // Continue at the last shared positions if the socket drops.
+                        practice.roundTime = arenaTime;
+                        for (const state of practice.bots) {
+                            const bot = botById.get(state.id);
+                            Object.assign(state, {x:bot.position.x, y:bot.position.y, z:bot.position.z,
+                                score:bot.score, rotY:bot.rotationY, unconsciousTimer:bot.unconsciousTimer,
+                                napTimer:bot.napTimer, superpowerTimer:bot.superpowerTimer || 0});
+                        }
+                    }
                     const pill = document.getElementById('multiplayer-connection-pill');
                     if (!pill) return;
                     pill.textContent = isConnected ? '🟢 Online Multiplayer Live' : '🟠 Reconnecting to Arena...';
@@ -5196,11 +5322,22 @@ onLevelCleared(result) {
                         y: Number(localPlayer.position.y.toFixed(2)),
                         z: Number(localPlayer.position.z.toFixed(2)),
                         rotY: Number(localPlayer.rotationY.toFixed(3)),
+                        playing: gameStarted && !winnerCutsceneActive,
+                        round: currentRound,
                         isLoafing: Boolean(localPlayer.isLoafing)
                     };
                 },
 
                 onWorldSnapshot(snapshot, myPlayerId) {
+                    sharedBots = Number.isFinite(snapshot.arenaTime) && Array.isArray(snapshot.bots);
+                    if (sharedBots && gameStarted && !winnerCutsceneActive) {
+                        arenaTime = snapshot.arenaTime;
+                        applyBots(snapshot.bots, true);
+                        for (const [id,x,z] of snapshot.magnets || []) {
+                            orbById.get(id)?.mesh.position.set(x,.8,z);
+                        }
+                        updateSuperpowerButtonUI();
+                    }
                     const seenIds = new Set();
                     (snapshot.players || []).forEach(pData => {
                         if (!pData) return;
@@ -5417,6 +5554,7 @@ if (pData.id === myPlayerId) {
             if (superpowerUsedThisRound || superpowerActiveTimer > 0 || !isLocalTopScorer()) return;
             superpowerUsedThisRound = true;
             superpowerActiveTimer = 10.0;
+            multiplayerBridge?.sendAction('superpower');
             audio.init();
             audio.playVictoryFanfare();
             localPlayer.showEmote('⚡ OMEGA STARLIGHT SUPERPOWER (10s)!');
@@ -5574,6 +5712,7 @@ if (multiplayerBridge && multiplayerBridge.connected) {
 
         function startRound(roundNum) {
             currentRound = roundNum;
+            resetBotRound(roundNum);
             roundTimeLeft = getRoundDurationForLevel(playerProfile.level);
             superpowerUsedThisRound = false;
             superpowerActiveTimer = 0;
@@ -5941,12 +6080,6 @@ if (multiplayerBridge && multiplayerBridge.connected) {
             localPlayer.score = 0;
             localPlayer.position.set(0, 0, 8);
             localPlayer.velocity.set(0, 0, 0);
-            botPlayers.forEach((b, idx) => {
-                b.score = Math.floor(10 + Math.random() * 25);
-                const a = (idx / botPlayers.length) * Math.PI * 2;
-                b.position.set(Math.cos(a) * 28, 0, Math.sin(a) * 28);
-            });
-
             document.getElementById('title-modal').classList.add('hidden');
             document.getElementById('hud-overlay').classList.remove('hidden');
 
@@ -6033,13 +6166,6 @@ if (multiplayerBridge && multiplayerBridge.connected) {
                 // 2. Top-Scorer Superpower Timer
                 if (superpowerActiveTimer > 0) {
                     superpowerActiveTimer = Math.max(0, superpowerActiveTimer - dt);
-                    // Magnetize nearby yarn toward local cat!
-                    collectibles.forEach(c => {
-                        const d = localPlayer.position.distanceTo(c.mesh.position);
-                        if (d < 16) {
-                            c.mesh.position.lerp(localPlayer.position, dt * 6);
-                        }
-                    });
                     updateSuperpowerButtonUI();
                 }
 
@@ -6122,7 +6248,8 @@ if (multiplayerBridge && multiplayerBridge.connected) {
                 }
 
                 // 4. Update Mines & Rotating Sweepers Hazards
-                const nowSec = performance.now() * 0.001;
+                arenaTime += dt;
+                const nowSec = arenaTime;
                 boopMines.forEach(m => {
                     m.mesh.position.x = m.baseX + Math.cos(nowSec * 1.6 + m.phase) * m.patrolRadius;
                     m.mesh.position.z = m.baseZ + Math.sin(nowSec * 1.6 + m.phase) * m.patrolRadius;
@@ -6143,7 +6270,7 @@ if (multiplayerBridge && multiplayerBridge.connected) {
                 });
 
                 sweeperBeams.forEach(sw => {
-                    sw.pivot.rotation.y += sw.speed * dt;
+                    sw.pivot.rotation.y = sw.speed * arenaTime;
                     // Check collision along rotating beam segment
                     const beamAngle = -sw.pivot.rotation.y;
                     const cosA = Math.cos(beamAngle);
@@ -6163,53 +6290,16 @@ if (multiplayerBridge && multiplayerBridge.connected) {
                     }
                 });
 
-                // 5. Collectibles Pickup
-                const allCats = multiplayerBridge?.connected
-   	 	? [localPlayer]
-    		: [localPlayer, ...botPlayers];
-                collectibles.forEach(c => {
-                    if (c.pendingRespawn) return;
+                // The room, or the same offline simulation, resolves each
+                // pickup and bot contact once. Human pairs stay in the PvP loop.
+                for (const c of collectibles) {
                     c.mesh.rotation.y += dt * 2.2;
-                    c.mesh.position.y = c.baseY + Math.sin(nowSec * 3 + c.phase) * 0.25;
+                    c.mesh.position.y = c.baseY + Math.sin(nowSec * 3 + c.phase) * .25;
+                }
+                if (!sharedBots && !winnerCutsceneActive) updatePractice(dt);
+                if (!gameStarted) return;
 
-                    allCats.forEach(cat => {
-                        if (cat.unconsciousTimer > 0 || cat.freezeTimer > 0) return;
-                        const d = Math.hypot(cat.position.x - c.mesh.position.x, cat.position.z - c.mesh.position.z);
-                        if (d < 1.85) {
-                            const pts = (cat.isLocal && superpowerActiveTimer > 0) ? c.value * 2 : c.value;
-                            cat.score += pts;
-                            spawnBurstParticles(c.mesh.position, 0xffd166, 10);
-
-                            // Respawn collectible elsewhere on the 95-unit island
-                                                        if (multiplayerBridge?.connected && c.id) {
-                                c.pendingRespawn = true;
-                                multiplayerBridge.sendAction(
-                                    'collectible-pickup',
-                                    { collectibleId: c.id }
-                                );
-                            } else {
-                                const angle = Math.random() * Math.PI * 2;
-                                const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
-                                c.mesh.position.set(
-                                    Math.cos(angle) * r,
-                                    0.8,
-                                    Math.sin(angle) * r
-                                );
-                            }
-
-                            if (cat.isLocal) {
-                                playerProfile.walletPoints += Math.ceil(pts * 0.5);
-                                audio.playCollect(2);
-                                spawnFloatingPopup(cat.position, `+${pts} YARN!`, 'text-amber-500');
-                                progressMission('yarn', 1);
-                                updateHUDScore();
-                            }
-                        }
-                    });
-                });
-
-                // 6. Belly-Boop Collisions, Power Nap Immunity, 5-Boop Stun & 3-Boop Round Elimination!
-                const activeCats = [localPlayer, ...botPlayers, ...Array.from(remotePlayers.values())];
+                const activeCats = [localPlayer, ...remotePlayers.values()];
                 for (let i = 0; i < activeCats.length; i++) {
                     for (let j = i + 1; j < activeCats.length; j++) {
                         const c1 = activeCats[i];
@@ -6254,7 +6344,8 @@ if (multiplayerBridge && multiplayerBridge.connected) {
                                 victim.boopTimestamps = victim.boopTimestamps.filter(t => nowMs - t < 15000);
                                 victim.boopTimestamps.push(nowMs);
 
-                                if (victim.boopTimestamps.length >= 5 && victim.unconsciousTimer <= 0) {
+                                const knockout = victim.boopTimestamps.length >= 5 && victim.unconsciousTimer <= 0;
+                                if (knockout) {
                                     victim.boopTimestamps = [];
                                     victim.triggerUnconsciousStun(attacker.name);
 				// Tell the server when the local player lands the knockout.
@@ -6267,40 +6358,14 @@ if (multiplayerBridge && multiplayerBridge.connected) {
 			        multiplayerBridge.sendAction('knockout', { targetId });
 			    	}
 				}
-                                    if (attacker.isLocal) {
-                                        playerProfile.totalKOs++;
-                                        playerProfile.walletPoints += 80;
-                                        showViralClipMoment(`💫 KNOCKOUT! ${victim.name} IS UNCONSCIOUS FOR 15s!`);
-                                        saveLocalProfile();
-                                    }
                                 }
-
-                                // If Local Player is the Attacker
                                 if (attacker.isLocal) {
-                                    playerProfile.walletPoints += 25;
-                                    localBoopWindow = localBoopWindow.filter(t => nowMs - t < 15000);
-                                    localBoopWindow.push(nowMs);
-                                    document.getElementById('hud-frenzy-count').textContent = `${Math.min(5, localBoopWindow.length)} / 5`;
-
-                                    audio.playBoop();
                                     spawnBurstParticles(victim.position, 0xff2a6d, 16);
-                                    spawnFloatingPopup(victim.position, '💥 BOOP! +35', 'text-pink-600');
-                                    progressMission('boop', 1);
-                                    updateHUDScore();
+                                    recordPlayerBoop(victim, knockout);
                                 }
-
-                                // If Local Player is the VICTIM -> Increment 3-Boop Round Elimination Counter!
                                 if (victim.isLocal) {
-                                    roundBoopsReceived++;
-                                    audio.playBoop();
-                                    spawnFloatingPopup(localPlayer.position, `💔 BOOPED! (${roundBoopsReceived}/3)`, 'text-rose-600');
-                                    updateHubStatsUI();
-
-                                    if (roundBoopsReceived >= 3) {
-                                        // 3 Boops in a single round = Immediate Game Over!
-                                        triggerEliminationGameOver('boop');
-                                        return;
-                                    }
+                                    receiveBoop();
+                                    if (!gameStarted) return;
                                 }
                             }
                         }
@@ -6310,10 +6375,7 @@ if (multiplayerBridge && multiplayerBridge.connected) {
 
             // Update Local, Bots & Remote Cats
             localPlayer.update(dt);
-            botPlayers.forEach(bot => {
-                updateBotAI(bot, dt);
-                bot.update(dt);
-            });
+            botPlayers.forEach(bot => bot.update(dt));
             remotePlayers.forEach(rp => rp.update(dt));
 
             // Update Pounce Cooldown UI Fill

@@ -105,6 +105,7 @@ export class EdensPurrMultiplayerBridge {
       }
     });
 
+    this.socket.on('arena:event', event => this.hooks.onArenaEvent?.(event));
     this.socket.on('world:snapshot', (snapshot) => {
       this.hooks.onWorldSnapshot?.(snapshot, this.playerId);
     });

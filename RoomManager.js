@@ -1,3 +1,4 @@
+import { BotArena } from './bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -30,19 +31,31 @@ class GameRoom {
   }
 
   initBots() {
-    this.bots.clear();
-    BOT_PROFILES.forEach((bp, idx) => {
-      const angle = (idx / BOT_PROFILES.length) * Math.PI * 2;
-      const x = Math.cos(angle) * 28;
-      const z = Math.sin(angle) * 28;
-      this.bots.set(bp.id, {
-        id: bp.id, name: bp.name, breed: bp.breed, outfit: bp.outfit, hat: bp.hat,
-        isBot: true, x, y: 0, z, vx: 0, vy: 0, vz: 0, rotY: 0,
-        score: Math.floor(15 + Math.random() * 35),
-        isPouncing: false, pounceTimer: 0, napTimer: 0, unconsciousTimer: 0, freezeTimer: 0,
-        boopTimestamps: [], targetX: x, targetZ: z, aiTimer: 0
-      });
+    this.arena = new BotArena(BOT_PROFILES, event => {
+      const player = this.players.get(event.id);
+      if (player && event.type === 'pickup') this.progressMission(player, 'yarn');
+      if (player && event.type === 'boop' && !event.friendly) this.progressMission(player, 'boop');
+      this.io.to(this.roomId).emit('arena:event', event);
     });
+    this.bots = new Map(this.arena.bots.map(bot => [bot.id, bot]));
+    this.botRound = 0;
+  }
+
+  updateBots(dt) {
+    const active = [...this.players.values()].filter(p => p.connected && p.playing);
+    if (!active.length) {
+      this.botRound = 0;
+      return;
+    }
+    // Players may join mid-round. Do not restart the shared bots for a late join.
+    if (!this.botRound) this.initBots();
+    const round = Math.max(...active.map(p => p.playRound));
+    if (round !== this.botRound) {
+      this.botRound = round;
+      const level = Math.min(100, Math.max(1, active[0].level || 1));
+      this.arena.setRound(level, round, 100 + (level - 1) * 10);
+    }
+    this.arena.step(dt, active, [...this.collectibles.values()], () => this.randomIslandPosition());
   }
 
   randomIslandPosition() {
@@ -141,6 +154,15 @@ class GameRoom {
   async startMatchForPlayer(userId) {
     const p = this.players.get(userId);
     if (!p) return null;
+    if (![...this.players.values()].some(other => other !== p && other.connected && other.playing)) {
+      this.botRound = 0;
+    }
+    p.hitDelay = 6;
+    p.isPouncing = false;
+    p.pounceTimer = p.pounceCooldown = 0;
+    p.playing = true;
+    p.playRound = 1;
+    p.challengeDelay = 0;
     p.inMatch = true;
     p.currentRound = 1;
     p.roundTimeLeft =
@@ -172,6 +194,20 @@ class GameRoom {
     }
     p.movePacketCountWindow++;
     if (p.movePacketCountWindow > 38) return;
+    // Menu visitors and spectators must not attract attacks or take pickups.
+    const playing = payload.playing === true || (payload.playing === undefined && p.inMatch);
+    const round = [1, 2, 3].includes(payload.round) ? payload.round : 1;
+    if (playing && (!p.playing || p.playRound !== round)) {
+      if (!p.playing) p.score = 0;
+      p.hitDelay = 6;
+      p.challengeDelay = 0;
+      p.superpowerUsedThisRound = false;
+      p.superpowerTimer = p.napTimer = p.pounceTimer = p.pounceCooldown = 0;
+      p.isPouncing = false;
+      p.hopCount = 0;
+    }
+    p.playing = playing;
+    p.playRound = round;
     if (p.freezeTimer > 0 || p.unconsciousTimer > 0) return;
 
     const dt = Math.max(0.016, Math.min(0.5, (now - p.lastMovePacketAt) / 1000));
@@ -208,47 +244,11 @@ class GameRoom {
     p.rotY = Number(nextRotY.toFixed(3));
     p.isLoafing = Boolean(payload.isLoafing);
   }
-  handleCollectiblePickup(userId, collectibleId) {
-    const p = this.players.get(userId);
-    if (!p || !p.connected) return;
-
-    const id = String(collectibleId || '');
-    const collectible = this.collectibles.get(id);
-    if (!collectible) return;
-
-    // Only accept pickups near the player's server-known position.
-    const distance = Math.hypot(
-      p.x - collectible.x,
-      p.z - collectible.z
-    );
-
-    if (distance > 4.0) return;
-
-    // Choose one new position on the shared island.
-    const pos = this.randomIslandPosition();
-    collectible.x = pos.x;
-    collectible.y = 0.8;
-    collectible.z = pos.z;
-
-    // Tell every player in this room about the same respawn.
-    this.io.to(this.roomId).emit('collectible:respawn', {
-      id: collectible.id,
-      type: collectible.type,
-      value: collectible.value,
-      x: collectible.x,
-      y: collectible.y,
-      z: collectible.z
-    });
-  }
   handlePlayerAction(userId, action) {
     const p = this.players.get(userId);
     if (!p || !p.connected || p.freezeTimer > 0 || p.unconsciousTimer > 0) return;
 
     const type = action?.type;
-    if (type === 'collectible-pickup') {
-      this.handleCollectiblePickup(userId, action.collectibleId);
-      return;
-    }
     // Apply a knockout to the target player on the server.
     if (type === 'knockout') {
       const targetId = action.targetId;
@@ -269,6 +269,7 @@ class GameRoom {
     if (type === 'freeze') {
       p.freezeTimer = 10.0;
     } else if (type === 'hop') {
+      if (p.napTimer > 0) return;
       p.hopCount++;
       p.hopResetTimer = 3.2;
       this.progressMission(p, 'social', 1);
@@ -278,9 +279,10 @@ class GameRoom {
       }
       this.io.to(this.roomId).emit('player:action', { id: p.id, type: 'hop', napTimer: p.napTimer });
     } else if (type === 'pounce') {
-      if (p.napTimer > 0) return;
+      if (!p.playing || p.napTimer > 0 || p.pounceCooldown > 0) return;
       p.isPouncing = true;
-      p.pounceTimer = 0.45;
+      p.pounceTimer = .38;
+      p.pounceCooldown = p.superpowerTimer > 0 ? .45 : 1.15;
       this.io.to(this.roomId).emit('player:action', { id: p.id, type: 'pounce' });
     } else if (type === 'purr' || type === 'meow' || type === 'emote') {
       this.progressMission(p, 'social', 1);
@@ -295,7 +297,7 @@ class GameRoom {
   }
 
   isTopScorer(userId) {
-    const all = [...this.players.values(), ...this.bots.values()];
+    const all = [...this.players.values()].filter(p => p.connected && p.playing).concat(this.arena.bots);
     all.sort((a, b) => b.score - a.score);
     return all[0]?.id === userId && all[0].score > 0;
   }
@@ -303,6 +305,9 @@ class GameRoom {
   async tick(dt) {
     for (const p of this.players.values()) {
       if (!p.connected) continue;
+      p.pounceCooldown = Math.max(0, (p.pounceCooldown || 0) - dt);
+      p.hopResetTimer = Math.max(0, (p.hopResetTimer || 0) - dt);
+      if (!p.hopResetTimer) p.hopCount = 0;
       if (p.pounceTimer > 0) {
         p.pounceTimer = Math.max(0, p.pounceTimer - dt);
         if (p.pounceTimer <= 0) p.isPouncing = false;
@@ -312,6 +317,7 @@ class GameRoom {
       if (p.freezeTimer > 0) p.freezeTimer = Math.max(0, p.freezeTimer - dt);
       if (p.superpowerTimer > 0) p.superpowerTimer = Math.max(0, p.superpowerTimer - dt);
     }
+    this.updateBots(dt);
     this.broadcastSnapshot();
   }
 
@@ -350,6 +356,7 @@ class GameRoom {
 
   async advanceRoundForPlayer(p, isEarlyFinish = false) {
     if (!p.inMatch) return;
+    p.playing = false;
     p.inMatch = false;
     await db.setMatchStatus(p.id, { inActiveMatch: false, pendingDisconnectPenalty: false });
     const clearBonus = (isEarlyFinish ? 250 : 0) + 400 + p.currentRound * 150;
@@ -385,12 +392,17 @@ class GameRoom {
       botsPayload.push({
         id: b.id, name: b.name, breed: b.breed, outfit: b.outfit, hat: b.hat,
         isBot: true, x: b.x, y: b.y, z: b.z, rotY: b.rotY, score: b.score,
+        vx: b.vx, vz: b.vz, napTimer: b.napTimer, loafTimer: b.loafTimer,
+        superpowerTimer: b.superpowerTimer, pounceTimer: b.pounceTimer,
         isPouncing: b.isPouncing, unconsciousTimer: Number((b.unconsciousTimer || 0).toFixed(1))
       });
     }
     this.io.to(this.roomId).emit('world:snapshot', {
       t: Date.now(), roomId: this.roomId, region: this.region,
-      players: playersPayload, bots: botsPayload
+      players: playersPayload, bots: botsPayload,
+      arenaTime: this.arena.roundTime,
+      // Only moving magnet pickups need position updates between respawns.
+      magnets: [...this.collectibles.values()].filter(c => c.pulled).map(c => [c.id,c.x,c.z])
     });
   }
 }
