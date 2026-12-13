@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BotArena, arenaLayout, updateHazards, hazardContact } from '../public/js/bot-arena.js';
+import { ISLAND_RADIUS, BotArena, arenaLayout, updateHazards, hazardContact } from '../public/js/bot-arena.js';
 import { analog, movement, trackDrag } from '../public/js/arena-input.js';
 
 function setup(n = 2, random = () => .5) {
@@ -157,7 +157,7 @@ test('obstacle paths never overlap the spawn, pads, boundary or another patrol',
         const x=h.x??h.baseX, z=h.z??h.baseZ;
         const r=h.length ? h.length+1.45 : h.patrolRadius+1.85;
         if(h.speed) assert.ok(Math.abs(h.speed)*h.length < 29);
-        assert.ok(Math.hypot(x,z)+r<90);
+        assert.ok(Math.hypot(x,z)+r<ISLAND_RADIUS-5);
         for(const q of reserved) assert.ok(Math.hypot(x-q.x,z-q.z)>r+q.r);
         reserved.push({x,z,r});
       }
@@ -257,4 +257,71 @@ test('a second touch cannot steal or release a drag, and interrupted input reset
   reset();
   assert.equal(el.id,null);
   assert.equal(value,0);
+});
+
+import {PICKUP_COUNT,LIMIT} from '../public/js/bot-arena.js';
+import {PHYSICS_CONSTANTS} from '../src/config/catalog.js';
+import {catalogue,constrainToCottage,gather,install,newWorld,readWorld,sites} from '../public/js/explore.js';
+
+test('exploration rewards use their own wallet, replace pickups and persist across loads',()=>{
+  const world=newWorld('Home'),other=newWorld('Lake');
+  assert.equal(world.drops.length,PICKUP_COUNT);
+  assert.ok(world.drops.every(p=>Math.hypot(p.x,p.z)<LIMIT));
+  const here={x:0,y:0,z:14};
+  assert.equal(gather(world,here)[0].points,35);
+  assert.equal(gather(world,here).length,0);
+  assert.equal(gather(world,{...here,z:10})[0].points,20);
+  assert.equal(world.orbs,1);
+  assert.equal(world.yarn,1);
+  assert.equal(world.points,55);
+  assert.equal(other.points,0);
+  assert.ok(install(world,'deck'));
+  world.player.z=10;
+  assert.deepEqual(readWorld(JSON.stringify(world)),world);
+  assert.equal(world.points,15);
+  assert.throws(()=>readWorld('{"version":1}'));
+  assert.throws(()=>readWorld(JSON.stringify({...world,player:{...world.player,x:200}})));
+});
+
+test('gates are reachable and first visits only pay once, even after reloading',()=>{
+  assert.equal(ISLAND_RADIUS,PHYSICS_CONSTANTS.ISLAND_RADIUS);
+  assert.equal(LIMIT,PHYSICS_CONSTANTS.BOUNDARY_LIMIT);
+  let w=newWorld('Trip');
+  w.drops=w.drops.map(()=>({x:10,z:10}));
+  for(const site of sites) {
+    assert.ok(Math.hypot(site.x,site.z)<LIMIT);
+    const pos={...site,y:0};
+    assert.equal(gather(w,pos)[0].points,100);
+    w=readWorld(JSON.stringify(w));
+    assert.deepEqual(gather(w,pos),[]);
+  }
+  assert.equal(w.points,400);
+  assert.equal(w.visited.length,4);
+});
+
+test('building enforces costs and prerequisites and storage never charges twice',()=>{
+  const w=newWorld('Cottage');
+  assert.equal(install(w,'deck'),false);
+  w.points=catalogue.reduce((sum,item)=>sum+item.cost,0);
+  assert.equal(install(w,'roof'),false);
+  for(const {id} of catalogue) assert.ok(install(w,id));
+  assert.equal(w.points,0);
+  assert.equal(install(w,'deck'),false);
+  assert.ok(install(w,'bed'));
+  assert.deepEqual(readWorld(JSON.stringify(w)).hidden,['bed']);
+  assert.ok(install(w,'bed'));
+  assert.equal(w.hidden.length,0);
+  assert.equal(w.points,0);
+});
+
+test('the cottage entrance stays open and the walls stop movement',()=>{
+  const p={x:0,z:-4};
+  constrainToCottage(p);
+  assert.deepEqual(p,{x:0,z:-4});
+  p.x=4.65;
+  constrainToCottage(p);
+  assert.ok(p.x<4.65);
+  p.x=0;p.z=-9.77;
+  constrainToCottage(p);
+  assert.ok(p.z>-9.77);
 });

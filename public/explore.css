@@ -1,0 +1,49 @@
+#open-worlds,#open-builder {background:#146d65;color:white;border-color:#146d65}
+#open-worlds:hover,#open-builder:hover {background:#094c56}
+.eden-window,#wander {color:#51364b;background:#fffaf4f5;box-shadow:0 8px 35px #52204830;border:2px solid white;border-radius:24px}
+.eden-window {width:min(94vw,540px);max-height:90dvh;margin:auto;padding:22px;overflow:auto}
+.eden-window::backdrop {background:#291a3859}
+.eden-window h2 {font-size:21px;font-weight:900}
+.eden-window p,.eden-window small,#wander small {font-size:12px;display:block;color:#785467;font-weight:600}
+.eden-window p {margin:8px 0 14px}
+.eden-window form:first-child {float:right}
+.eden-window form:first-child button {background:#fae2e8;color:#93285e;border-radius:50%;width:35px;height:35px;font-size:22px}
+.world-row {display:flex;align-items:center;gap:8px;border:1px solid #f5d9d7;background:white;border-radius:15px;margin:10px 0;padding:10px;font-size:14px;overflow-wrap:anywhere}
+.world-row .quiet {color:#ad2254;font-size:12px;padding:6px}
+.world-row div,.world-row input {flex:1;min-width:0}
+.world-row input {border-radius:12px;background:#fff4ed;padding:10px}
+#builder {margin:auto 3vw auto auto;width:min(40vw,400px);padding:16px}
+#builder::backdrop {background:transparent}
+#builder .club-nav button {font-size:11px;padding:7px 5px}
+#builder form:last-child button {width:100%}
+#shop-total {color:#146d65}
+body.roaming #match-top,body.roaming #btn-superpower {display:none!important}
+body.roaming #hud-overlay {justify-content:flex-end}
+body.roaming #game-controls {margin-top:auto}
+#wander {position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:35;width:max-content;max-width:96vw;display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:6px;padding:10px;font-size:13px;text-align:center}
+#wander button {background:#fbe2e3;font-weight:800;border-radius:15px;padding:10px}
+#wander #open-builder {background:#146d65}
+#wander #guide {background:#fff0c7}
+#save-status {flex-basis:100%}
+.world-stats {padding:0 10px}
+body:has(#builder[open]) :is(#wander,#hud-overlay,#world-labels-container) {visibility:hidden}
+@media(max-aspect-ratio:1/1) {
+ #builder {margin:auto auto 0;width:98vw;max-height:52dvh;border-radius:22px 22px 0 0}
+ #builder p {display:none}
+ #builder nav {margin-top:8px}
+}
+@media(max-width:640px),(max-height:520px) {
+ #wander {font-size:11px;top:5px;gap:4px;padding:6px;border-radius:17px}
+ #wander button {padding:8px}
+ .world-stats {padding:0 4px}
+ #wander small {font-size:10px}
+ .world-row {padding:7px;font-size:13px}
+ .eden-window {padding:14px}
+ .world-row .club-action {padding:9px}
+}
+#wander #guide::before {content:'';display:inline-block;width:13px;height:15px;margin:0 6px -3px 0;background:#925514;clip-path:polygon(50% 0,100% 100%,50% 78%,0 100%);transform:rotate(var(--bearing,0rad))}
+@media(max-aspect-ratio:1/1) {
+ #builder .world-row {margin:6px 0;padding:5px 9px}
+ #builder .club-action {padding:8px 10px}
+ #builder {padding:12px 14px max(10px,env(safe-area-inset-bottom))}
+}

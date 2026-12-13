@@ -415,6 +415,7 @@
         }
     </style>
     <link rel="stylesheet" href="./club.css">
+    <link rel="stylesheet" href="./explore.css">
 </head>
 <body>
 
@@ -725,6 +726,35 @@
     <!-- ===================================================================== -->
     <!-- MAIN MENU SCREEN (Cute & Minimalist Redesign) -->
     <!-- ===================================================================== -->
+    <dialog id="worlds" class="eden-window" aria-labelledby="world-title">
+      <form method="dialog"><button aria-label="Close saves">×</button></form>
+      <h2 id="world-title">Explore · Saved games</h2>
+      <p>Roam at your own pace with your equipped cat. Collect orbs and yarn, discover four gates and build a cottage. Each world has its own house points.</p>
+      <div id="save-list"></div>
+      <small>Solo · Autosaves in this browser every 5 seconds. Clearing site data removes these saves.</small>
+    </dialog>
+    <div id="wander" hidden>
+      <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
+      <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
+      <button id="go-home">Go home</button>
+      <button id="open-builder">Cat house</button>
+      <button id="save-world">Save</button>
+      <button id="leave-world">Save &amp; exit</button>
+      <small id="save-status" role="status"></small>
+    </div>
+    <dialog id="builder" class="eden-window" aria-label="Cat house shop">
+      <form method="dialog"><button aria-label="Close builder">×</button></form>
+      <h2>Cat house</h2>
+      <strong id="shop-total"></strong>
+      <p>Build on your plot. Store and place owned decorations for free.</p>
+      <nav class="club-nav">
+        <button data-section="Structure">Structure</button>
+        <button data-section="Furniture">Furniture</button>
+        <button data-section="Garden">Garden</button>
+      </nav>
+      <div id="house-items"></div>
+      <form method="dialog"><button class="club-action">Keep exploring</button></form>
+    </dialog>
     <dialog id="club" aria-labelledby="club-title">
         <section>
             <header><h2 id="club-title"></h2><span id="club-balance"></span><button id="club-close" aria-label="Close">×</button></header>
@@ -834,6 +864,7 @@
             </div>
 
             <nav class="club-nav" aria-label="Player menu">
+                <button id="open-worlds">Explore &amp; build</button>
                 <button data-club="daily">Daily <span id="daily-ready"></span></button>
                 <button data-club="collection">Coats &amp; extras</button>
                 <button data-club="history">History</button>
@@ -1193,7 +1224,9 @@
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
         import { movement, analog, trackDrag } from "./js/arena-input.js";
-        import { BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
+        import { initExplore } from "./js/explore.js";
+        import { cottage, gates, meadow, mushroom, sweeper } from "./js/island-art.js";
+        import { ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
 
@@ -2012,7 +2045,7 @@
         // ============================================================================
         const SAVE_STORAGE_KEY = typeof window.io === 'function' ? 'edens_purr_online_v4' : 'edens_purr_saved_profile_v3';
         const MIDGAME_FLAG_KEY = 'activeMatchInProgress';
-        const ISLAND_RADIUS = 95;
+
 
         let gameStarted = false;
         let party=null, spectating=false, activeLevel=1;
@@ -2212,7 +2245,7 @@
 }
 
         function progressMission(id, amount = 1) {
-            if (sharedBots) return;
+            if (explore.active || sharedBots) return;
             let newlyCompleted = false;
             activeMissions.forEach(m => {
                 if (m.id === id && !m.done) {
@@ -2309,7 +2342,7 @@
         dirLight.castShadow = true;
         const shadowSize = smallDevice ? 1024 : 2048;
         dirLight.shadow.mapSize.set(shadowSize,shadowSize);
-        const d = 95;
+        const d = 128;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
@@ -2365,7 +2398,7 @@
         let islandMesh, plazaMesh, rimMesh;
 
         function buildGiantEdenIsland() {
-            // 1. Main 95-Unit Sky Island
+            // 1. Main sky island
             islandMesh = new THREE.Mesh(
                 new THREE.CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS * 0.84, 8, 64),
                 new THREE.MeshLambertMaterial({ color: 0xb7f0d4 })
@@ -2470,32 +2503,14 @@
                     { x: 0.5, y: 4.4, z: 1.5, r: 1.7 }
                 ].forEach((p, idx) => {
                     const m = new THREE.Mesh(
-                        new THREE.IcosahedronGeometry(p.r, 1),
-                        new THREE.MeshLambertMaterial({ color: colors[idx % colors.length] })
+                        new THREE.SphereGeometry(p.r, 12, 9),
+                        new THREE.MeshLambertMaterial({ color: new THREE.Color(colors[idx % colors.length]).multiplyScalar(.57) })
                     );
                     m.position.set(p.x, p.y, p.z);
                     group.add(m);
                 });
             }
             group.scale.setScalar(scale);
-            return group;
-        }
-
-        function createBouncyMushroom(capColor) {
-            const group = new THREE.Group();
-            const stem = new THREE.Mesh(
-                new THREE.CylinderGeometry(0.7, 0.9, 1.4, 14),
-                new THREE.MeshLambertMaterial({ color: 0xfff8eb })
-            );
-            stem.position.y = 0.7;
-            group.add(stem);
-
-            const cap = new THREE.Mesh(
-                new THREE.SphereGeometry(2.0, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.55),
-                new THREE.MeshLambertMaterial({ color: capColor })
-            );
-            cap.position.y = 0.95;
-            group.add(cap);
             return group;
         }
 
@@ -2540,10 +2555,16 @@
             const biomeBadge = document.getElementById('hud-biome-badge');
             if (biomeBadge) biomeBadge.textContent = biome.badge;
 
+            obstaclesGroup.add(meadow(THREE,ISLAND_RADIUS,biome.treeColors));
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
-            for (let i = 0; i < 16; i++) {
-                const angle = (i / 16) * Math.PI * 2 + (arenaLevel() * 0.2);
-                const dist = i % 2 === 0 ? 38 : 74;
+            for (let i = 0; i < 30; i++) {
+                const angle = (i / 30) * Math.PI * 2 + (arenaLevel() * 0.2);
+                const dist = [42,76,112][i%3];
+                const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
+                const near=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
+                if(layout.pads.some(p=>near(p.x,p.z,6)) ||
+                   layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
+                   layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + (i % 3) * 0.22);
                 prop.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
                 obstaclesGroup.add(prop);
@@ -2552,26 +2573,36 @@
             // 2. Spawn 12 Bouncy Pads arranged by Level Layout
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
-                const shroom = createBouncyMushroom(biome.treeColors[i % biome.treeColors.length]);
+                const shroom = mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
                 shroom.position.set(x, 0, z);
                 obstaclesGroup.add(shroom);
                 bouncyMushrooms.push({ mesh: shroom, x, z, radius: 2.5, bounceScale: 1.0 });
             }
 
             // 3. Level-Scaled Spiky Mines
+            if(explore.active) return;
             const mineCount = layout.mines.length;
             const sweeperCount = layout.beams.length;
 
             for (let i = 0; i < mineCount; i++) {
                 const mineGroup = new THREE.Group();
                 const core = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.95, 14, 14),
+                    new THREE.SphereGeometry(.92,20,16),
                     new THREE.MeshStandardMaterial({ color: 0x240046, emissive: biome.mineColor, emissiveIntensity: 0.6 })
                 );
                 mineGroup.add(core);
+                const fuse=new THREE.Mesh(new THREE.TorusGeometry(.56,.089,8,24),
+                    new THREE.MeshStandardMaterial({color:0xffb637}));
+                fuse.rotation.x=Math.PI/2;
+                fuse.position.y=.76;
+                mineGroup.add(fuse);
+                const cap=new THREE.Mesh(new THREE.SphereGeometry(.37,12,8),new THREE.MeshBasicMaterial({color:0xff4869}));
+                cap.position.y=.89;
+                cap.scale.y=.68;
+                mineGroup.add(cap);
 
-                const spikeGeo = new THREE.ConeGeometry(0.24, 0.7, 8);
-                const spikeMat = new THREE.MeshBasicMaterial({ color: biome.mineColor });
+                const spikeGeo = new THREE.OctahedronGeometry(.37,0);
+                const spikeMat = new THREE.MeshStandardMaterial({ color: biome.mineColor, roughness:.45 });
                 const spikes = new THREE.InstancedMesh(spikeGeo,spikeMat,8);
                 const transform = new THREE.Object3D();
                 for (let s = 0; s < 8; s++) {
@@ -2584,40 +2615,24 @@
                 mineGroup.add(spikes);
 
                 const warnRing = new THREE.Mesh(
-                    new THREE.RingGeometry(1.65, 1.85, 24),
+                    new THREE.RingGeometry(1.72, 1.85, 48),
                     new THREE.MeshBasicMaterial({ color: biome.mineColor, side: THREE.DoubleSide })
                 );
                 warnRing.rotation.x = Math.PI / 2;
-                warnRing.position.y = -0.75;
+                warnRing.position.y = -.89;
                 mineGroup.add(warnRing);
 
                 const mine = layout.mines[i];
-                mineGroup.position.set(mine.baseX, .85, mine.baseZ);
+                mineGroup.position.set(mine.baseX, .95, mine.baseZ);
                 obstaclesGroup.add(mineGroup);
                 boopMines.push({mesh:mineGroup, ...mine});
             }
 
             // 4. Level-Scaled Sweeper Obstacles
             for (let i = 0; i < sweeperCount; i++) {
-                const pivot = new THREE.Group();
-                const beam = layout.beams[i];
-                pivot.position.set(beam.x, .75, beam.z);
-
-                const post = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.9, 1.1, 2.2, 16),
-                    new THREE.MeshLambertMaterial({ color: 0xffbe0b })
-                );
-                pivot.add(post);
-
-                const barLen = beam.length;
-                const bar = new THREE.Mesh(
-                    new THREE.CylinderGeometry(0.45, 0.45, barLen, 14),
-                    new THREE.MeshBasicMaterial({ color: biome.sweeperColor })
-                );
-                bar.rotation.z = Math.PI / 2;
-                bar.position.x = barLen / 2;
-                pivot.add(bar);
-
+                const beam=layout.beams[i];
+                const pivot=sweeper(THREE,beam,biome.sweeperColor);
+                const barLen=beam.length;
                 obstaclesGroup.add(pivot);
                 sweeperBeams.push({pivot, length:barLen, speed:beam.speed});
             }
@@ -3080,15 +3095,15 @@
             const key = `${isPlume ? 'plume' : 'std'}_${isCurled ? 'curl' : 'up'}`;
             if (tailCurveGeoCache[key]) return tailCurveGeoCache[key];
 
-            // Smooth S-curved CatmullRomCurve3 starting at origin (0,0,0) attachment point
-            const curvePoints = (isCurled
-                ? [[0,0,0],[.25,.06,-.43],[.88,.14,-.65],[1.38,.25,-.55],[1.52,.525,-.38],[1.39,.715,-.21]]
-                : [[0,0,0],[.23,.13,-.40],[.80,.38,-.72],[1.32,.54,-.71],[1.47,.815,-.51],[1.32,1.005,-.32]]
-            ).map(p => new THREE.Vector3(...p));
+            // A relaxed hook rising behind the haunch, shorter on sitting cats.
+            const curvePoints=(isCurled
+                ? [[0,0,0],[.035,.03,-.35],[.19,.14,-.68],[.51,.39,-.86],[.77,.74,-.86],[.78,1.04,-.81],[.63,1.19,-.76]]
+                : [[0,0,0],[.015,.055,-.32],[.105,.21,-.62],[.27,.56,-.83],[.39,1.02,-.88],[.36,1.40,-.81],[.17,1.58,-.72],[-.015,1.55,-.68]]
+            ).map(p=>new THREE.Vector3(...p));
 
             const curve = new THREE.CatmullRomCurve3(curvePoints);
-            const baseRadius = isPlume ? 0.26 : 0.165;
-            const tubeGeo = new THREE.TubeGeometry(curve, 28, baseRadius, 16, false);
+            const baseRadius = isPlume ? .215 : .133;
+            const tubeGeo = new THREE.TubeGeometry(curve, 36, baseRadius, 14, false);
 
             // Sculpt organic thickness profile along the curve (snug base -> plush middle -> softly rounded tip)
             const pos = tubeGeo.attributes.position;
@@ -3102,12 +3117,23 @@
                 curve.getPointAt(Math.min(1, Math.max(0, u)), centerPt);
 
                 const offset = v.clone().sub(centerPt);
-                const swell = isPlume ? .70 + .47 * Math.sin(u * Math.PI) : .90 + .10 * Math.sin(u * Math.PI);
-                const cap = Math.max(0, (u - .91) / .09);
+                const swell = (isPlume ? .86 + .35*Math.sin(u*Math.PI) : 1.13 + .07*Math.sin(u*Math.PI))*(1-.26*u);
+                const cap = Math.max(0, (u - .92) / .08);
                 v.copy(centerPt).addScaledVector(offset, swell * Math.sqrt(Math.max(0, 1 - cap * cap)));
                 pos.setXYZ(i, v.x, v.y, v.z);
             }
             tubeGeo.computeVertexNormals();
+            // Two flexible poses share the same anchored root and coat UVs.
+            tubeGeo.morphAttributes.position=[-1,1].map(side=>{
+                const pose=pos.clone();
+                for(let i=0;i<pose.count;i++){
+                    const u=uv.getX(i), bend=u*u*(3-2*u);
+                    pose.setX(i,pos.getX(i)+side*bend*.46);
+                    pose.setY(i,pos.getY(i)-bend*.12);
+                    pose.setZ(i,pos.getZ(i)-bend*.09);
+                }
+                return pose;
+            });
 
             tailCurveGeoCache[key] = { tubeGeo, curve };
             return tailCurveGeoCache[key];
@@ -3565,7 +3591,10 @@
                 this.tailGroup.position.set(0, sitting ? .68 : .94 + offset, sitting ? -.52 : -.92);
                 const plume = !!(cfg.cloudUltraFluff || cfg.nebulaGalaxyLion);
                 const {tubeGeo} = getCurvedTailTubeGeometry(plume, sitting || cfg.stockyBuild);
-                add(this.tailGroup, tubeGeo, coat('tail')).castShadow = true;
+                const tailFur=coat('tail');
+                tailFur.morphTargets=true;
+                this.tailMesh=add(this.tailGroup,tubeGeo,tailFur);
+                this.tailMesh.castShadow=true;
                 this.visualGroup.add(this.tailGroup);
 
                 this.outfitMesh = this.buildRichOutfitMesh(this.outfitKey, offset);
@@ -4172,7 +4201,7 @@
                 if (this.position.y > .35 || this.velocity.y > 0) return false;
 
                 this.velocity.y = 11.2;
-                this.hopCount++;
+                if (!explore.active) this.hopCount++;
                 this.hopResetTimer = 3.2;
 
                 if (this.isLocal) {
@@ -4182,7 +4211,7 @@
 
     		// Send each successful local hop to the multiplayer server.
     		if (multiplayerBridge?.connected) {
-        	multiplayerBridge.sendAction('hop');
+        	if (!explore.active) multiplayerBridge.sendAction('hop');
     		}
 	   }
 
@@ -4253,7 +4282,7 @@
                 spawnBurstParticles(this.position, 0xff8fab, 12);
                 if (this.isLocal) {
                     audio.playDash();
-                    multiplayerBridge?.sendAction('pounce');
+                    if (!explore.active) multiplayerBridge?.sendAction('pounce');
                 }
                 return true;
             }
@@ -4264,7 +4293,7 @@
                 if (this.pounceTimer > 0) {
                     this.pounceTimer -= dt;
                     if (this.pounceTimer <= 0) {
-                        if (this.isLocal && this.isPouncing && !sharedBots && playable()) announce('Missed!', 'miss', 500);
+                        if (this.isLocal && this.isPouncing && !explore.active && !sharedBots && playable()) announce('Missed!', 'miss', 500);
                         this.isPouncing = false;
                     }
                 }
@@ -4469,7 +4498,11 @@
                 });
                 this.headGroup.rotation.z = walking ? -.48 * this.visualGroup.rotation.z : 0;
                 if (this.tailGroup) {
-                    this.tailGroup.rotation.y = Math.sin(this.animTime * .48) * .32;
+                    this.tailTime=(this.tailTime||0)+dt*(walking ? 3.68 : 1.84);
+                    const sway=Math.sin(this.tailTime);
+                    this.tailMesh.morphTargetInfluences[0]=Math.max(0,-sway);
+                    this.tailMesh.morphTargetInfluences[1]=Math.max(0,sway);
+                    this.tailGroup.rotation.x+=((this.isPouncing ? -.54 : -.08+.06*Math.sin(this.animTime*.32))-this.tailGroup.rotation.x)*Math.min(1,dt*12);
                 }
 
             }
@@ -4479,13 +4512,13 @@
                     catBounds.center.copy(this.position);
                     catBounds.center.y += 1.8;
                     catBounds.radius = this.superpowerTimer > 0 ? 7 : 4;
-                    this.root.visible = gameStarted && viewFrustum.intersectsSphere(catBounds);
+                    this.root.visible = gameStarted && !explore.active && viewFrustum.intersectsSphere(catBounds);
                 }
                 if (!this.labelEl) return;
                 const head = projectedHead.copy(this.position);
                 head.y += this.isLocal ? 4.1 : 3.25;
                 head.project(camera);
-                const visible = gameStarted && this.root.visible && head.z <= 1 && head.z >= -1 &&
+                const visible = gameStarted && !explore.active && this.root.visible && head.z <= 1 && head.z >= -1 &&
                     Math.abs(head.x) < 1.08 && Math.abs(head.y) < 1.12;
                 if (this.labelShown !== visible) {
                     this.labelEl.style.opacity = visible ? '1' : '0';
@@ -4512,28 +4545,35 @@
         const collectibleGroup = new THREE.Group();
         scene.add(collectibleGroup);
 
-        function spawnCollectible(type = 'yarn') {
-            let mesh;
-            let value = 20;
-            if (type === 'yarn') {
-                mesh = new THREE.Group();
-                const core = new THREE.Mesh(
-                    new THREE.SphereGeometry(0.56, 14, 14),
-                    new THREE.MeshStandardMaterial({ color: 0xffd166, roughness: 0.3, metalness: 0.25 })
-                );
-                const thread = new THREE.Mesh(
-                    new THREE.TorusGeometry(0.45, 0.13, 8, 18),
-                    new THREE.MeshLambertMaterial({ color: 0xff9f1c })
-                );
-                thread.rotation.x = 0.8;
-                mesh.add(core, thread);
-            } else {
-                mesh = new THREE.Mesh(
-                    new THREE.OctahedronGeometry(0.6, 0),
-                    new THREE.MeshStandardMaterial({ color: 0xff2a6d, emissive: 0xff8fab, emissiveIntensity: 0.4 })
-                );
-                value = 35;
+        const pickupSphere=new THREE.SphereGeometry(.57,18,14);
+        function yarnMap() {
+            const canvas=document.createElement('canvas');
+            canvas.width=256;canvas.height=128;
+            const ctx=canvas.getContext('2d');
+            ctx.fillStyle='#dc671e';ctx.fillRect(0,0,256,128);
+            ctx.lineWidth=4;
+            for(let row=-6;row<30;row++) {
+                ctx.beginPath();
+                for(let x=0;x<=256;x+=2) ctx.lineTo(x,row*6+19*Math.sin(x*Math.PI/64));
+                ctx.strokeStyle=row%3?'#ffb342':'#ffdc78';
+                ctx.stroke();
             }
+            const map=new THREE.CanvasTexture(canvas);
+            map.wrapS=THREE.RepeatWrapping;
+            return map;
+        }
+        const yarnMaterial=new THREE.MeshStandardMaterial({map:yarnMap(),roughness:.88});
+        const orbMaterial=new THREE.MeshPhongMaterial({color:0xe92972,emissive:0x67113d,shininess:48});
+        const orbitGeo=new THREE.TorusGeometry(.72,.046,6,24);
+        const orbitMat=new THREE.MeshBasicMaterial({color:0xffdf81});
+        function spawnCollectible(type = 'yarn') {
+            const mesh=new THREE.Mesh(pickupSphere,type==='yarn'?yarnMaterial:orbMaterial);
+            const value=type==='yarn'?20:35;
+            if(type==='star') {
+                const orbit=new THREE.Mesh(orbitGeo,orbitMat);
+                orbit.rotation.x=1.17;
+                mesh.add(orbit);
+            } else mesh.rotation.z=.52;
 
             const angle = Math.random() * Math.PI * 2;
             const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
@@ -4543,7 +4583,7 @@
             collectibles.push({ id: `col_${collectibles.length}`, mesh, type, value, baseY: 0.8, phase: Math.random() * Math.PI * 2 });
         }
 
-        for (let i = 0; i < 55; i++) {
+        for (let i = 0; i < PICKUP_COUNT; i++) {
             spawnCollectible(i % 4 === 0 ? 'star' : 'yarn');
         }
 
@@ -4577,9 +4617,10 @@
         }
 
         function drawSparks() {
+            if(explore.building) {sparks.visible=false;return;}
             let n = 0;
             for (const pt of particles) {
-                if (pt.life <= 0) continue;
+                if (pt.life <= 0 || pt.pos.distanceToSquared(localPlayer.position)>30*30) continue;
                 sparkMatrix.makeScale(pt.life,pt.life,pt.life).setPosition(pt.pos);
                 sparks.setMatrixAt(n,sparkMatrix);
                 sparks.setColorAt(n++,pt.color);
@@ -4644,13 +4685,13 @@
             const cat = localPlayer;
             const remaining = cat.pounceCooldown;
             const ready = remaining <= 0 && !cat.freezeTimer && !cat.napTimer && !cat.unconsciousTimer;
-            aim.visible = gameStarted && !spectating && ready && !winnerCutsceneActive && !cat.isPouncing;
+            aim.visible = gameStarted && !explore.active && !spectating && ready && !winnerCutsceneActive && !cat.isPouncing;
             if (aim.visible) {
                 aim.rotation.y = cat.targetRotationY;
                 const reach = superpowerActiveTimer > 0 ? 9 : 6;
                 aim.position.set(cat.position.x+Math.sin(aim.rotation.y)*reach, 1.62, cat.position.z+Math.cos(aim.rotation.y)*reach);
             }
-            const label = remaining > 0 ? (Math.ceil(remaining*10)/10).toFixed(1)+'s' : 'BOOP!';
+            const label = remaining > 0 ? (Math.ceil(remaining*10)/10).toFixed(1)+'s' : explore.active ? 'DASH' : 'BOOP!';
             if (boopLabel.textContent !== label) boopLabel.textContent = label;
             if (boopButton.dataset.ready !== String(ready)) boopButton.dataset.ready = String(ready);
             if (remaining > 0 || cooldownFill.style.transform !== 'scaleY(0)') {
@@ -4828,6 +4869,95 @@
             const info='R'+currentRound+'/3 · '+Math.floor(secs/60)+':'+String(secs%60).padStart(2,'0')+' · '+cat.score+' pts';
             if (name.textContent!==title) name.textContent=title;
             if (status.textContent!==info) status.textContent=info;
+        }
+
+        let homeModel,landmarks;
+        function refreshHome(state) {
+            if(homeModel) {
+                scene.remove(homeModel);
+                disposeCatVisualGroup(homeModel);
+            }
+            homeModel=cottage(THREE,state);
+            scene.add(homeModel);
+        }
+        function setExplorerPose({x,z,yaw,pitch,heading}) {
+            localPlayer.position.set(x,0,z);
+            localPlayer.rotationY=localPlayer.targetRotationY=heading;
+            localPlayer.velocity.set(0,0,0);
+            camYaw=yaw;
+            camPitch=pitch;
+        }
+        const explore=initExplore({
+            clear:clearControls,
+            allowed() {
+                if(party) {club.error('Leave the private room before exploring.');return false;}
+                return !gameStarted && !startPending;
+            },
+            position:()=>({x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
+            view:()=>setExplorerPose({x:0,z:7,yaw:0,pitch:.42,heading:Math.PI}),
+            enter(state) {
+                audio.init();
+                clearControls();
+                club.close();
+                gameStarted=true;
+                sharedBots=false;
+                activeLevel=1;
+                currentRound=1;
+                arenaTime=superpowerActiveTimer=0;
+                localPlayer.score=0;
+                localPlayer.auraRing.visible=false;
+                previewOutfitId=playerProfile.selectedOutfit;
+                applyAppearanceToLocalCat();
+                setExplorerPose(state.player);
+                document.body.classList.add('roaming');
+                document.getElementById('title-modal').classList.add('hidden');
+                document.getElementById('hud-overlay').classList.remove('hidden');
+                rebuildArenaObstacles();
+                refreshHome(state);
+                landmarks=gates(THREE);
+                scene.add(landmarks);
+                collectibles.forEach((c,i)=>c.mesh.position.set(state.drops[i].x,.8,state.drops[i].z));
+                showViralClipMoment('Follow the arrow or tap it to find a gate. First visits earn 100 points!');
+            },
+            exit() {
+                for(const model of [homeModel,landmarks]) {
+                    scene.remove(model);
+                    disposeCatVisualGroup(model);
+                }
+                homeModel=landmarks=null;
+                localPlayer.auraRing.visible=true;
+                localPlayer.root.visible=true;
+                document.body.classList.remove('roaming');
+                for(const c of collectibles) {
+                    const p=randomRespawn();
+                    c.mesh.position.set(p.x,.8,p.z);
+                }
+                clearControls();
+                localPlayer.isPouncing=false;
+                localPlayer.pounceTimer=localPlayer.hopCount=0;
+                returnToMainMenuFromMatch();
+            },
+            reward(event,drop) {
+                if(drop) collectibles[event.i].mesh.position.set(drop.x,.8,drop.z);
+                audio.playCollect(2);
+                spawnBurstParticles(localPlayer.position,0xffc74d,10);
+                showViralClipMoment(event.name+' +'+event.points+' house pts');
+            },
+            rebuild:refreshHome
+        });
+
+        function updateExplorer(dt) {
+            if(explore.building) return;
+            const input=movement(keys,joyVector,camYaw);
+            if(input.amount && !localPlayer.isPouncing) {
+                localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6;
+                localPlayer.velocity.z+=input.z*input.amount*13.5*dt*6;
+                localPlayer.targetRotationY=Math.atan2(input.x,input.z);
+            }
+            useMoves(dt,true);
+            animateArena(dt);
+            localPlayer.update(dt);
+            explore.tick(dt,localPlayer.position);
         }
 
         function resetBotRound(round) {
@@ -5801,6 +5931,8 @@
         }
 
         function beginMatch(state) {
+            document.getElementById('worlds').close();
+            if(state?.collectibles) multiplayerBridge.hooks.syncServerCollectibles(state.collectibles);
             club.close();
             if (spotlightPreviewActive) window.closeSpotlightPreview();
             activeLevel=state?.level ?? playerProfile.level;
@@ -5939,6 +6071,7 @@
                 onJoined(match,watch,info,now) {
                     club.setClock(now);
                     setParty(info);
+                    if ((watch || match) && explore.active) explore.suspend();
                     if (watch) return startWatching(watch);
                     if (match) {
                         beginMatch(match);
@@ -5966,7 +6099,7 @@
                     updatePlayButtons();
                     showViralClipMoment(message);
                 },
-                onArenaEvent: handleArenaEvent,
+                onArenaEvent: event=>{ if(!explore.active) handleArenaEvent(event); },
                 onConnectionStatusChange(isConnected) {
                     if (!isConnected) {
                         if (!gameStarted) club.refresh();
@@ -5981,6 +6114,7 @@
                 },
 
                 syncServerCollectibles(serverList) {
+                    if (explore.active) return;
                     serverList.forEach((sc, idx) => {
                         const localCol = collectibles[idx];
                         if (localCol) {
@@ -5990,6 +6124,7 @@
                     });
                 },
                 onCollectibleRespawn(colData) {
+                    if (explore.active) return;
                     if (!colData || !colData.id) return;
 
                     const c = collectibles.find(item => item.id === colData.id);
@@ -6019,6 +6154,7 @@
                 },
 
                 onWorldSnapshot(snapshot, myPlayerId) {
+                    if (explore.active) return;
                     if (winnerCutsceneActive) return;
                     // Keep the final arena visible until the confirmed result arrives.
                     if (spectating) {
@@ -6143,6 +6279,7 @@
                 },
 
                 onRemotePlayerAction(act) {
+                    if (explore.active) return;
                     const rp = remotePlayers.get(act.id);
                     if (!rp) return;
                     if (act.type === 'hop') {
@@ -6202,7 +6339,7 @@
             localPlayer.purrWaveTimer = 1.2;
 	// Broadcast the purr animation to the other players.
 	    if (multiplayerBridge?.connected) {
-    	    multiplayerBridge.sendAction('purr');
+    	    if (!explore.active) multiplayerBridge.sendAction('purr');
 	}
             localPlayer.showEmote('💖 Gorogoro~ PURRRRRR! 🎶');
             spawnBurstParticles(localPlayer.position, 0xff4d79, 16);
@@ -6215,7 +6352,7 @@
             audio.init();
             audio.playBreedMeow(localPlayer.breedKey);
             localPlayer.triggerAnimeMeowVisual();
-            multiplayerBridge?.sendAction('meow');
+            if (!explore.active) multiplayerBridge?.sendAction('meow');
             const cfg = CAT_BREEDS[localPlayer.breedKey] || CAT_BREEDS.smokey;
             spawnFloatingPopup(localPlayer.position, `😺 ${cfg.animeMeowText}`, 'text-amber-600');
             progressMission('social', 1);
@@ -6238,7 +6375,7 @@
 
         // Notify other players.
         if (multiplayerBridge?.connected) {
-            multiplayerBridge.sendAction('emote', { emoteIndex: 2 });
+            if (!explore.active) multiplayerBridge.sendAction('emote', { emoteIndex: 2 });
         }
     } else if (index === 3) {
         // SQUAD CHEER: preserve the existing local visual.
@@ -6248,7 +6385,7 @@
 
         // Notify other players.
         if (multiplayerBridge?.connected) {
-            multiplayerBridge.sendAction('emote', { emoteIndex: 3 });
+            if (!explore.active) multiplayerBridge.sendAction('emote', { emoteIndex: 3 });
         }
     } else {
         return;
@@ -6258,7 +6395,7 @@
 };
 
         function activateTopScorerSuperpower() {
-            if (superpowerUsedThisRound || superpowerActiveTimer > 0 || !isLocalTopScorer()) return;
+            if (explore.active || superpowerUsedThisRound || superpowerActiveTimer > 0 || !isLocalTopScorer()) return;
             superpowerUsedThisRound = true;
             superpowerActiveTimer = 10.0;
             multiplayerBridge?.sendAction('superpower');
@@ -6479,7 +6616,7 @@
         }
 
         document.getElementById('btn-advance-early')?.addEventListener('click', () => {
-            if (spectating || !gameStarted || winnerCutsceneActive || !activeMissions.length || !activeMissions.every(m => m.done)) return;
+            if (explore.active || spectating || !gameStarted || winnerCutsceneActive || !activeMissions.length || !activeMissions.every(m => m.done)) return;
             if (sharedBots) multiplayerBridge.requestEarly(currentRound);
             else advanceRoundOrWinMatch(true);
         });
@@ -6533,7 +6670,7 @@
         // Mid-Game Quit to Main Menu Button (Applies the 1-Level Mid-Game Quit Penalty!)
         document.getElementById('btn-quit-midgame')?.addEventListener('click', () => {
             audio.init();
-            if (spectating || !gameStarted || winnerCutsceneActive) return;
+            if (explore.active || spectating || !gameStarted || winnerCutsceneActive) return;
             if (sharedBots) {
                 if (multiplayerBridge.connected) multiplayerBridge.notifyMidgameQuit();
                 else showViralClipMoment('Reconnecting to the arena…');
@@ -6555,7 +6692,7 @@
         const knob = document.getElementById('joystick-knob');
         let joyVector = {x:0,y:0};
         let camYaw = 0, camPitch = .48, previousX, previousY;
-        const playable = () => gameStarted && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
+        const playable = () => gameStarted && !explore.building && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
         const stopStick = trackDrag(stick, playable, (e, first) => {
             if (first) audio.init();
             const rect = stick.getBoundingClientRect();
@@ -6844,7 +6981,10 @@
                 pt.vel.y -= 14*dt;
             }
 
-            if (spectating) {
+            if (explore.active) {
+                updateExplorer(dt);
+                return;
+            } else if (spectating) {
                 watchRound(dt);
             } else if (gameStarted) {
                 // 1. Round Countdown Timer
@@ -6988,12 +7128,17 @@
                     camera.position.lerp(showcaseCamPos, dt * 6);
                     camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
+            } else if (explore.building) {
+                const wide=camera.aspect>1;
+                const distance=wide?Math.max(23,44/camera.aspect):Math.max(29,24/camera.aspect);
+                camera.position.set(0,4+distance*.33,-7+distance);
+                camera.lookAt(wide?distance*camera.aspect*.18:0,wide?3:3-distance*.23,-7);
             } else if (spectating) {
                 const pos=focusCat().position;
                 camera.position.lerp(new THREE.Vector3(pos.x,pos.y+10,pos.z+15),Math.min(1,dt*7));
                 camera.lookAt(pos.x,pos.y+1,pos.z);
             } else {
-                const camDist = 17.5;
+                const camDist = explore.active ? Math.max(19,12/camera.aspect) : 17.5;
                 const camHeight = 11.5 * Math.sin(camPitch) + 3.5;
                 const horizDist = camDist * Math.cos(camPitch);
                 const desiredCamPos = new THREE.Vector3(
@@ -7002,9 +7147,20 @@
                     localPlayer.position.z + Math.cos(camYaw) * horizDist
                 );
                 camera.position.lerp(desiredCamPos, Math.min(1, dt * 8));
-                camera.lookAt(localPlayer.position.x, localPlayer.position.y + 1.5, localPlayer.position.z);
+                camera.lookAt(localPlayer.position.x, localPlayer.position.y + (explore.active ? 3.18 : 1.5), localPlayer.position.z);
             }
 
+            if (homeModel) {
+                localPlayer.root.visible=!explore.building;
+                // Cut away the shell only when the view crosses the house.
+                const p=localPlayer.position;
+                const t=Math.max(0,Math.min(1,((p.x)*(p.x-camera.position.x)+(p.z+7)*(p.z-camera.position.z))/
+                    Math.max(.001,(p.x-camera.position.x)**2+(p.z-camera.position.z)**2)));
+                const inside=Math.abs(p.x)<5.7 && Math.abs(p.z+7)<4;
+                const blocked=Math.abs(p.x+(camera.position.x-p.x)*t)<5.8 &&
+                    Math.abs(p.z+(camera.position.z-p.z)*t+7)<4 && t>0 && t<1;
+                homeModel.userData.shell.visible=explore.building || !(inside || blocked);
+            }
             camera.updateMatrixWorld();
             viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
             localPlayer.updateVisibility();

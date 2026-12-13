@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
-import { BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
+import { PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -24,7 +24,7 @@ class GameRoom {
 
   initCollectibles() {
     this.collectibles.clear();
-    for (let i = 0; i < 55; i++) {
+    for (let i = 0; i < PICKUP_COUNT; i++) {
       const id = `col_${i}`;
       const type = i % 4 === 0 ? 'star' : 'yarn';
       const value = type === 'star' ? 35 : 20;
@@ -185,7 +185,7 @@ class GameRoom {
     const spawn = spots.find(s=>others.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>=4)) || spots[0];
     Object.assign(p, { inMatch:true, score:0, ...spawn,y:0,rotY:Math.PI,vx:0,vy:0,vz:0 });
     this.resetForRound(p);
-    this.io.to(p.socketId).emit('match:state', this.matchState(p));
+    this.io.to(p.socketId).emit('match:state', {...this.matchState(p),collectibles:[...this.collectibles.values()]});
     return this.save(p,{inActiveMatch:true,pendingDisconnectPenalty:false});
   }
 

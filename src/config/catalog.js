@@ -1,6 +1,7 @@
+import {ISLAND_RADIUS, LIMIT} from '../../public/js/bot-arena.js';
 export const PHYSICS_CONSTANTS = Object.freeze({
-  ISLAND_RADIUS: 95,
-  BOUNDARY_LIMIT: 92.8,
+  ISLAND_RADIUS,
+  BOUNDARY_LIMIT: LIMIT,
   BASE_MOVE_SPEED: 13.5,
   SUPER_MOVE_SPEED: 19.5,
   POUNCE_DASH_SPEED: 27,

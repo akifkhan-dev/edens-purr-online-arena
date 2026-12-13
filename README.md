@@ -24,6 +24,14 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 - After elimination, choose **Spectate** to follow a remaining cat. Switch with the on-screen arrows or left and right keys. Exit or press Escape to leave. Spectators cannot score. At the end of round three, the podium shows the three highest scoring finalists and stays up until you select **Back to lobby**.
 - Static practice saves daily goals, unlocks and history on that browser. Private rooms and global rankings require the online server.
 
+## Explore & build
+
+Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. This is a solo game with your equipped cat, no countdown, opponents, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
+
+- Collect pink orbs for 35 house points and yarn balls for 20. Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
+- Open **Cat house** anywhere to preview your plot and spend points. Start with the floor, walls and roof. Fixtures install in preset locations. Store furniture and garden items and put them back for free. **Go home** returns you to the cottage.
+- Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
+
 ## Playing
 
 - Use WASD, the arrow keys or the joystick to move. Drag the arena to turn the camera. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.

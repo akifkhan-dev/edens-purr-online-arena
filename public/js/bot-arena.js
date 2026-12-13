@@ -1,3 +1,6 @@
+export const ISLAND_RADIUS=128;
+export const PICKUP_COUNT=96;
+export const LIMIT=ISLAND_RADIUS-2.2;
 // Shared by the offline arena and the room server. No rendering or wall clock
 // dependencies, so an online room makes one set of decisions for all viewers.
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -17,14 +20,14 @@ export function arenaLayout(level, round) {
   const tier = Math.min(10, Math.max(0, level-1));
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * 2 * Math.PI;
-    const r = [1, 3].includes((level - 1) % 5) ? [18,42,66][i % 3] : [24,56][i % 2];
+    const r = [1, 3].includes((level - 1) % 5) ? [25,62,97][i % 3] : [32,86][i % 2];
     pads.push({x:Math.cos(a)*r, z:Math.sin(a)*r});
   }
   const reserved = [{x:0,z:0,r:14}, ...pads.map(p=>({...p,r:3.5}))];
   function place(r) {
     for (let i=0; i<180; i++) {
       const a = random()*Math.PI*2;
-      const radius = 15+r + random()*(74-2*r);
+      const radius = 15+r + random()*(ISLAND_RADIUS-21-2*r);
       const p = {x:Math.cos(a)*radius, z:Math.sin(a)*radius, r};
       if (reserved.some(q => distance(p,q) < r + q.r + 1)) continue;
       reserved.push(p);
@@ -277,9 +280,9 @@ export class BotArena {
     b.y = Math.max(0, b.y + b.vy * dt);
     b.vy = b.y > 0 ? b.vy - 25 * dt : 0;
     const radius = Math.hypot(b.x,b.z);
-    if (radius > 92.8) {
-      b.x *= 92.8 / radius;
-      b.z *= 92.8 / radius;
+    if (radius > LIMIT) {
+      b.x *= LIMIT / radius;
+      b.z *= LIMIT / radius;
       b.vx = b.vz = 0;
       b.think = 0;
     }

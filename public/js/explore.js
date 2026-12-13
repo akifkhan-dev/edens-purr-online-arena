@@ -1,0 +1,263 @@
+import {ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
+
+export const sites=[
+  {name:'Moon gate',x:0,z:-100,color:0xc23853},
+  {name:'Honey hills',x:100,z:0,color:0xf59a24},
+  {name:'Lavender grove',x:-100,z:0,color:0x8156be},
+  {name:'Lagoon arch',x:0,z:100,color:0x159e99}
+];
+
+// Shell pieces remain installed. Furnishings can be put away and restored for free.
+export const catalogue=[
+  ['deck','Honey oak floor',40,'','Structure'],
+  ['walls','Cottage walls',80,'deck','Structure'],
+  ['roof','Rose tiled roof',110,'walls','Structure'],
+  ['window','Sunburst window',65,'walls','Structure'],
+  ['bed','Cloud cat bed',60,'deck','Furniture'],
+  ['pole','Sisal climbing post',75,'deck','Furniture'],
+  ['bowls','Fish supper',50,'deck','Furniture'],
+  ['mat','Blossom rug',70,'deck','Furniture'],
+  ['path','Stepping stones',50,'','Garden'],
+  ['pots','Daisy planters',90,'','Garden'],
+  ['fence','Picket fence',120,'','Garden'],
+  ['lamps','Firefly lanterns',150,'','Garden']
+].map(([id,name,cost,needs,section])=>({id,name,cost,needs,section}));
+
+export function install(state,id) {
+  const item=catalogue.find(i=>i.id===id);
+  if (!item) return false;
+  if (state.owned.includes(id)) {
+    if (item.section==='Structure') return false;
+    if (state.hidden.includes(id)) state.hidden=state.hidden.filter(i=>i!==id);
+    else state.hidden.push(id);
+  } else {
+    if (state.points<item.cost || (item.needs && !state.owned.includes(item.needs))) return false;
+    state.points-=item.cost;
+    state.owned.push(id);
+  }
+  return true;
+}
+
+export function scatter(others,player,random=Math.random) {
+  for (let i=0;i<80;i++) {
+    const a=random()*Math.PI*2;
+    const r=17+random()*(ISLAND_RADIUS-23);
+    const x=Math.cos(a)*r, z=Math.sin(a)*r;
+    if (Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
+    return {x,z};
+  }
+  return {x:0,z:19};
+}
+export function newWorld(name) {
+  const drops=[{x:0,z:14},{x:0,z:10},{x:2,z:6},{x:-3,z:2},{x:5,z:-2},{x:-6,z:-5}];
+  const player={x:0,z:18,yaw:0,pitch:.48,heading:Math.PI};
+  while (drops.length<PICKUP_COUNT) drops.push(scatter(drops,player));
+  return {version:1,name,points:0,yarn:0,orbs:0,owned:[],hidden:[],visited:[],drops,player};
+}
+export function readWorld(value) {
+  const w=JSON.parse(value);
+  if (w?.version!==1 || !Number.isSafeInteger(w.points) || w.points<0 ||
+      ![w.owned,w.hidden,w.visited,w.drops].every(Array.isArray) ||
+      !w.player || ![w.player.heading,w.player.pitch,w.player.yaw].every(Number.isFinite) ||
+      ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
+  w.drops.length=Math.min(PICKUP_COUNT,w.drops.length);
+  while(w.drops.length<PICKUP_COUNT) w.drops.push(scatter(w.drops,w.player));
+  return w;
+}
+export function gather(w,position) {
+  const rewards=[];
+  if (position.y>2.4) return rewards;
+  for (let i=0;i<w.drops.length;i++) {
+    const p=w.drops[i];
+    if ((p.x-position.x)**2+(p.z-position.z)**2>1.85**2) continue;
+    const orb=i%4===0, points=orb?35:20;
+    w[orb?'orbs':'yarn']++;
+    w.points+=points;
+    w.drops[i]=scatter(w.drops,position);
+    rewards.push({i,points,name:orb?'Orb':'Yarn'});
+  }
+  for (const site of sites) {
+    if (Math.hypot(site.x-position.x,site.z-position.z)>6 || w.visited.includes(site.name)) continue;
+    w.visited.push(site.name);
+    w.points+=100;
+    rewards.push({points:100,name:site.name});
+  }
+  return rewards;
+}
+
+export function constrainToCottage(pos) {
+  // Expand each plank by the radius of a cat and resolve the shallowest overlap.
+  for (const [cx,cz,halfX,halfZ] of walls) {
+    const x=pos.x-cx,z=pos.z-cz;
+    const dx=halfX-Math.abs(x),dz=halfZ-Math.abs(z);
+    if(dx<=0 || dz<=0)continue;
+    if(dx<dz) pos.x=cx+(x<0?-halfX:halfX);
+    else pos.z=cz+(z<0?-halfZ:halfZ);
+  }
+}
+const walls=[[0,-10.15,5.84,.83],[-5,-7,.83,3.94],[5,-7,.83,3.94]];
+
+const el=id=>document.getElementById(id);
+function node(tag,text,cls='') {
+  const n=document.createElement(tag);
+  n.className=cls;
+  n.textContent=text;
+  return n;
+}
+function button(label,click) {
+  const n=node('button',label,'club-action');
+  n.onclick=click;
+  return n;
+}
+export function initExplore({enter,exit,view,position,rebuild,reward,clear,allowed}) {
+  const slots=el('worlds'),shop=el('builder'),hud=el('wander'),list=el('save-list');
+  let state=null,key,elapsed=0,guide=0,guideTime=0,section='Structure',lastWrite;
+  function save() {
+    if (!state) return false;
+    const status=el('save-status');
+    try {
+      const raw=localStorage.getItem(key);
+      if (raw!==lastWrite) throw Error('changed');
+      state.player=position();
+      state.time=Date.now();
+      const next=JSON.stringify(state);
+      localStorage.setItem(key,next);
+      lastWrite=next;
+      elapsed=0;
+      status.textContent='Saved · '+new Date().toLocaleTimeString();
+      return true;
+    } catch (err) {
+      status.textContent=err.message==='changed'?'Save changed in another tab':'Cannot save · Check browser storage';
+      return false;
+    }
+  }
+  function balance() {
+    el('house-total').textContent=state.points+' house pts';
+    el('house-counts').textContent=state.orbs+' orbs · '+state.yarn+' yarn · '+state.visited.length+'/4 gates';
+    el('shop-total').textContent=state.points+' pts';
+  }
+  function load(slot,data,raw) {
+    if (state || !allowed()) return;
+    try {
+      if(localStorage.getItem(slot)!==raw) return showSlots();
+    } catch {return showSlots();}
+    state=data; key=slot; lastWrite=raw; guide=guideTime=0; section="Structure";
+    slots.close();
+    enter(state);
+    hud.hidden=false;
+    balance();
+    save();
+  }
+  function showSlots() {
+    if (!allowed()) return;
+    list.replaceChildren();
+    for(let i=1;i<=3;i++) {
+      const slot='eden.explore.v1.'+i;
+      const row=node('div','','world-row');
+      list.append(row);
+      let raw,world;
+      try {raw=localStorage.getItem(slot);}
+      catch {row.textContent='Allow site storage to use save slots.';break;}
+      if (raw!==null) {
+        try {world=readWorld(raw);} catch {}
+        const info=node('div','');
+        info.append(node('strong',i+' · '+(world?.name||'Unreadable save')));
+        if (world) {
+          info.append(node('small',world.points+' pts · '+world.owned.length+' items · '+new Date(world.time).toLocaleString()));
+          row.append(info,button('Load',()=>load(slot,world,raw)));
+        } else row.append(info);
+        const remove=button('Delete',()=>{
+          if (confirm('Permanently delete save '+i+' and its house?') && localStorage.getItem(slot)===raw) {
+            localStorage.removeItem(slot);
+            showSlots();
+          }
+        });
+        remove.className='quiet';
+        row.append(remove);
+      } else {
+        const input=node('input','');
+        input.placeholder='Meadow '+i;
+        input.maxLength=24;
+        input.setAttribute('aria-label','Name save '+i);
+        row.append(input,button('New game',()=>load(slot,newWorld(input.value.trim()||input.placeholder),null)));
+      }
+    }
+    if (!slots.open) slots.showModal();
+  }
+  function shopPage() {
+    balance();
+    const items=el('house-items');
+    items.replaceChildren();
+    for (const tab of shop.querySelectorAll('[data-section]')) tab.setAttribute('aria-pressed',String(section===tab.dataset.section));
+    for (const item of catalogue.filter(i=>i.section===section)) {
+      const owned=state.owned.includes(item.id), fixed=item.section==='Structure';
+      const need=item.needs && !state.owned.includes(item.needs);
+      const name=node('div','');
+      name.append(node('strong',item.name),node('small',need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
+      const buy=button(owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
+        if (!install(state,item.id)) return;
+        rebuild(state);
+        save();
+        shopPage();
+      });
+      buy.dataset.build=item.id;
+      buy.disabled=owned?fixed:need||item.cost>state.points;
+      const row=node('div','','world-row');
+      row.append(name,buy);
+      items.append(row);
+    }
+  }
+  function build() {
+    if(!state) return;
+    clear();
+    shopPage();
+    shop.showModal();
+  }
+  for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{section=tab.dataset.section;shopPage();};
+  el('open-worlds').onclick=showSlots;
+  el('open-builder').onclick=build;
+  el('save-world').onclick=save;
+  el('go-home').onclick=()=>{clear();view();save();};
+  el('leave-world').onclick=()=>{
+    if (!save() && !confirm('Leave without saving your latest changes?')) return;
+    hud.hidden=true;
+    state=null;
+    exit();
+  };
+  el('guide').onclick=()=>{guide=(guide+1)%(sites.length+1);};
+  window.addEventListener('pagehide',save);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+  return {
+    suspend() {
+      save();
+      shop.close();
+      hud.hidden=true;
+      state=null;
+      exit();
+    },
+    get active(){return !!state;},
+    get building(){return shop.open;},
+    tick(dt,pos) {
+      if (!state || shop.open) return;
+      // Keep the doorway open. A solid back and two sides stop the cat from
+      // walking through walls, including on a dash.
+      if(state.owned.includes('walls')) constrainToCottage(pos);
+      const results=gather(state,pos);
+      for(const event of results) reward(event,state.drops[event.i]);
+      elapsed+=dt;
+      if (results.length) balance();
+      if (results.length || elapsed>=5) {elapsed=0;save();}
+      guideTime-=dt;
+      if(guideTime>0 && !results.length) return;
+      guideTime=.1;
+      const nearest=guide?sites[guide-1]:state.drops.reduce((a,b)=>
+        (a.x-pos.x)**2+(a.z-pos.z)**2<(b.x-pos.x)**2+(b.z-pos.z)**2?a:b);
+      const destination=nearest.name||'Pickup';
+      const dx=nearest.x-pos.x,dz=nearest.z-pos.z;
+      const a=Math.atan2(dx,-dz)-position().yaw;
+      el('guide').style.setProperty('--bearing',a+'rad');
+      const text=destination+' · '+Math.round(Math.hypot(dx,dz))+' m'+(state.visited.includes(destination)?' ✓':'');
+      if(el('guide').textContent!==text) el('guide').textContent=text;
+    }
+  };
+}
