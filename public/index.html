@@ -307,6 +307,112 @@
                 min-height: 50px;
             }
         }
+        #joystick-zone { background:rgba(255,251,251,.64); box-shadow:inset 0 0 0 2px #fff9,0 3px 12px #7a2e5726; }
+        #joystick-knob { box-shadow:0 4px 8px #9a27444d; }
+        #match-top svg { width:18px; height:18px; fill:none; stroke:currentColor; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+        #match-player > div:first-child > div:first-child { flex:1; }
+        #match-player > div:first-child > div:first-child > div:last-child { width:100%; }
+        #match-player > div:first-child > div:first-child > div:last-child > div { justify-content:space-between; }
+        #match-player > div:first-child > div:first-child > div:last-child > div:first-child { justify-content:flex-start; }
+        #game-canvas, #game-controls { touch-action: none; }
+        #joystick-zone, #move-buttons { flex-shrink: 0; }
+        #toggle-scores { display:none; }
+        #boop-feedback {
+            pointer-events:none; position:fixed; z-index:32; top:34%; left:50%;
+            padding:6px 15px; transform:translateX(-50%); border-radius:30px;
+            color:white; font-size:clamp(13px,1.6vw,21px); font-weight:800;
+            max-width:90vw; text-align:center; text-shadow:0 1px 2px #48173140;
+            background:#be225e; box-shadow:0 3px 0 #5d163744,0 5px 18px #70375a35;
+            border:2px solid white;
+        }
+        #boop-feedback:empty { display:none }
+        body:has(#boop-feedback:not(:empty)) #viral-moment-banner { visibility:hidden; }
+        #boop-feedback[data-kind="danger"] { background:#ab321d }
+        #boop-feedback[data-kind="friend"] { background:#057962 }
+        #boop-feedback[data-kind="miss"] { background:#625873 }
+        #pounce-cooldown-fill { height:100%; transform-origin:bottom; transform:scaleY(0); }
+        #btn-pounce > span { position:relative }
+        #btn-pounce[data-ready="true"] { box-shadow:0 0 0 3px #ffc674, 0 4px 10px #dc507960; }
+        @media (max-width:1250px), (max-height:600px) {
+            #match-top { display:grid; grid-template-columns:1fr auto auto; align-items:start; gap:5px; }
+            #match-clock { order:0; width:auto; }
+            #match-clock > div:first-child { padding:5px 9px; gap:8px; }
+            #match-scores { display:none; position:absolute; top:62px; right:10px; max-width:96vw; z-index:4; }
+            #match-scores.expanded { display:flex; }
+            #match-scores > div { background:#fffafaef; }
+            #toggle-scores { display:block; padding:10px; font-size:12px; font-weight:700; border-radius:18px; pointer-events:auto; }
+            #viral-moment-banner { position:absolute; top:20%; max-width:88vw; left:50%; transform:translateX(-50%); text-align:center; }
+            #match-player { width:max-content; gap:3px; }
+            #match-player > div:first-child > div:first-child { padding:4px 8px; }
+            #match-player > div:nth-child(2) { padding:3px 6px; gap:6px; }
+            #game-controls { padding-bottom:env(safe-area-inset-bottom,0); }
+            #social-actions { padding:5px; gap:4px; }
+            #social-actions button { padding:0; width:40px; height:40px; justify-content:center; font-size:18px; }
+            #social-actions button > span:not(:first-child) { display:none; }
+            #hud-overlay .cozy-glass { backdrop-filter:none; -webkit-backdrop-filter:none; }
+        }
+        @media (max-width:810px), (max-height:600px) {
+            #hud-overlay { padding:7px; }
+            #match-top { grid-template-columns:1fr auto; }
+            #match-clock { grid-column:1 / -1; grid-row:2; margin:0; align-items:flex-start; pointer-events:none; }
+            #match-clock > div:first-child { padding:3px 9px; }
+            #match-clock > div:first-child > div:first-child { display:flex; align-items:center; gap:5px; padding-right:6px; }
+            #hud-round-timer { font-size:15px; }
+            #hud-round-label, #hud-idle-warning { font-size:10px; letter-spacing:0; }
+            #hud-biome-badge, #hud-difficulty-info, #hud-cat-avatar, #hud-team-badge { display:none; }
+            #match-player { width:100%; min-width:0; }
+            #match-player > div:first-child { gap:4px; }
+            #match-player > div:first-child > div:first-child { min-width:0; }
+            #match-player > div:first-child > div:last-child { flex-direction:row; gap:3px; }
+            #match-player button { padding:8px; }
+            #hud-player-name { max-width:105px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+            #match-player > div:nth-child(2) { width:max-content; max-width:100%; }
+            #match-player > div:nth-child(2) span { font-size:9px; }
+            #match-player > div:nth-child(2) > div { padding:0; border:0; gap:2px; }
+            #match-player [title^="Booped"] { font-size:0; padding:0 2px; }
+            #hud-boop-lives { font-size:10px; white-space:nowrap; }
+            #match-scores { top:52px; max-height:70vh; overflow-y:auto; }
+            #match-scores > div { width:min(48vw,210px); padding:7px; }
+            #match-scores #missions-list > div { flex-wrap:wrap; padding:2px; }
+            #match-scores #missions-list .truncate { white-space:normal; }
+            #joystick-zone { width:94px; height:94px; }
+            #move-buttons { gap:7px; }
+            #move-buttons button { width:54px; height:54px; padding:0; }
+            #move-buttons #btn-pounce { width:70px; height:70px; }
+            #move-buttons button > span:last-child { display:none; }
+            #social-actions { align-self:flex-end; }
+            #viral-moment-banner { top:25%; font-size:11px; }
+        }
+        @media (max-width:560px) {
+            #social-actions { position:absolute; bottom:calc(106px + env(safe-area-inset-bottom,0px)); right:10px; }
+            #match-player > div:first-child > div:last-child { flex-direction:column; }
+            #match-player button { padding:3px 9px; }
+            #match-top { gap:2px; }
+            #match-player > div:nth-child(2) { grid-column:1/-1; width:calc(100vw - 14px); max-width:none; }
+            #toggle-scores { padding:9px 7px; }
+            #hud-idle-warning { line-height:1.1; }
+            #match-clock > div:first-child > div:first-child { flex-shrink:0; }
+            #boop-feedback { top:36%; width:max-content; }
+            #match-player button { min-width:34px; min-height:28px; justify-content:center; }
+            #match-player #hud-wallet-points { font-size:11px; }
+            #match-player > div:first-child > div:first-child > div:last-child > div { gap:4px; }
+            #match-player > div:first-child > div:first-child > div:last-child > div > div { white-space:nowrap; }
+            #match-player > div:nth-child(2) > div { background:transparent; }
+            #match-player > div:nth-child(2) { flex-wrap:nowrap; }
+            #hud-round-label { font-size:9px; }
+            #match-scores { flex-direction:column; top:50px; }
+            #match-scores > div { width:215px; }
+        }
+        @media (max-height:500px) and (min-width:561px) {
+            #match-top { grid-template-columns:auto 1fr auto; }
+            #match-clock { grid-row:1; grid-column:2; align-items:center; }
+            #match-clock > div:first-child { flex-direction:column; gap:1px; }
+            #match-clock > div:first-child > div:first-child { border:0; }
+            #boop-feedback { top:28%; padding:4px 12px; }
+            #viral-moment-banner:not(.hidden) { top:18%; white-space:nowrap; }
+            #match-player { width:auto; }
+            #viral-moment-banner { top:20%; }
+        }
     </style>
 </head>
 <body>
@@ -434,13 +540,14 @@
     <!-- ===================================================================== -->
     <!-- MAIN IN-GAME HUD OVERLAY -->
     <!-- ===================================================================== -->
+    <div id="boop-feedback" role="status" aria-live="polite"></div>
     <div id="hud-overlay" class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4 hidden">
         
         <!-- TOP ROW -->
-        <div class="flex flex-wrap items-start justify-between gap-2 w-full">
+        <div id="match-top" class="flex flex-wrap items-start justify-between gap-2 w-full">
             
             <!-- Left: Player Profile, 3-Boop Lives, Freeze Strikes, Stamina & Quick Menu -->
-            <div class="flex flex-col gap-2 pointer-events-auto">
+            <div id="match-player" class="flex flex-col gap-2 pointer-events-auto">
                 <div class="flex items-center gap-2">
                     <div class="cozy-glass rounded-3xl px-3.5 py-2 flex items-center gap-2.5">
                         <div id="hud-cat-avatar" class="w-11 h-11 rounded-2xl bg-gradient-to-br from-pink-200 to-amber-100 flex items-center justify-center text-2xl shadow-inner border-2 border-white">
@@ -468,12 +575,12 @@
 
                     <!-- Quit to Main Menu (Warns about mid-game quit penalty!) & Postcard -->
                     <div class="flex flex-col sm:flex-row gap-1.5">
-                        <button id="btn-quit-midgame" class="cozy-glass pill-btn rounded-2xl px-3 py-2 text-rose-700 hover:bg-rose-100 flex items-center gap-1 font-extrabold text-xs" title="Quit to Main Menu (Warning: Mid-game quit drops 1 Level!)">
-                            <i class="ph-fill ph-sign-out text-base"></i>
+                        <button id="btn-quit-midgame" aria-label="Quit match" class="cozy-glass pill-btn rounded-2xl px-3 py-2 text-rose-700 hover:bg-rose-100 flex items-center gap-1 font-extrabold text-xs" title="Quit to Main Menu (Warning: Mid-game quit drops 1 Level!)">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>
                             <span class="hidden lg:inline">Main Menu</span>
                         </button>
-                        <button id="btn-snap-postcard" class="cozy-glass pill-btn rounded-2xl p-2 text-[#5c4338] hover:text-pink-600 flex items-center justify-center" title="Snap Souvenir Postcard">
-                            <i class="ph-fill ph-camera text-base text-rose-500"></i>
+                        <button id="btn-snap-postcard" aria-label="Take postcard" class="cozy-glass pill-btn rounded-2xl p-2 text-[#5c4338] hover:text-pink-600 flex items-center justify-center" title="Snap Souvenir Postcard">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
                         </button>
                     </div>
                 </div>
@@ -496,7 +603,7 @@
             </div>
 
             <!-- Center: 3-Round Match Timer, Biome Name & Obstacles -->
-            <div class="flex flex-col items-center pointer-events-auto mx-auto order-3 lg:order-2 w-full lg:w-auto">
+            <div id="match-clock" class="flex flex-col items-center pointer-events-auto mx-auto order-3 lg:order-2 w-full lg:w-auto">
                 <div class="cozy-glass rounded-3xl px-5 py-2 flex items-center gap-4 border-2 border-pink-300 shadow-lg">
                     <div class="text-center border-r border-pink-200 pr-3">
                         <div id="hud-round-label" class="text-[11px] font-extrabold uppercase tracking-wider text-pink-600">ROUND 1 OF 3</div>
@@ -520,19 +627,20 @@
                 </div>
             </div>
 
+            <button type="button" id="toggle-scores" aria-label="Round goals and leaderboard" class="cozy-glass" aria-controls="match-scores" aria-expanded="false">Goals<br>&amp; ranks</button>
             <!-- Right: Missions Tracker + Live Leaderboard -->
-            <div class="flex items-start gap-2 pointer-events-auto order-2 lg:order-3">
+            <div id="match-scores" class="flex items-start gap-2 pointer-events-auto order-2 lg:order-3">
                 <div class="cozy-glass rounded-3xl p-2.5 w-48 sm:w-56 border-2 border-amber-200">
                     <div class="flex items-center justify-between border-b border-amber-200/80 pb-1 mb-1.5">
                         <div class="flex items-center gap-1 text-[11px] font-extrabold text-amber-900">
                             <i class="ph-fill ph-flag-banner text-amber-500 text-sm"></i>
-                            <span>EARLY LEVEL GOALS</span>
+                            <span>ROUND GOALS</span>
                         </div>
                         <span id="missions-done-badge" class="text-[10px] font-extrabold px-1.5 py-0.2 bg-amber-200 text-amber-900 rounded-full">0/3</span>
                     </div>
                     <div id="missions-list" class="space-y-1 text-[11px]"></div>
                     <button id="btn-advance-early" class="hidden mt-2 w-full pill-btn py-1.5 rounded-xl bg-gradient-to-r from-emerald-400 to-teal-500 text-white font-extrabold text-xs shadow-md animate-bounce">
-                        🎉 GOALS DONE! FINISH LEVEL ➔
+                        🎉 Finish round early
                     </button>
                 </div>
 
@@ -552,36 +660,36 @@
         </div>
 
         <!-- BOTTOM ROW: Joystick, Purr/Anime Meow/Emote Bar & Superpower / Boop Buttons -->
-        <div class="flex items-end justify-between w-full gap-2 pb-0.5">
+        <div id="game-controls" class="flex items-end justify-between w-full gap-2 pb-0.5">
             
             <!-- Left: Virtual Joystick -->
-            <div id="joystick-zone" class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full cozy-glass border-2 border-pink-200 flex items-center justify-center pointer-events-auto touch-none">
+            <div id="joystick-zone" title="Move with WASD or arrow keys. Drag to turn the camera. Press R to reset." class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full cozy-glass border-2 border-pink-200 flex items-center justify-center pointer-events-auto touch-none">
                 <div class="text-[9px] font-bold text-pink-400 uppercase tracking-wider pointer-events-none">Move</div>
                 <div id="joystick-knob" class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-pink-400 to-rose-400 shadow-md border-2 border-white flex items-center justify-center text-white pointer-events-none">
-                    <i class="ph-fill ph-paw-print text-base"></i>
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="2.4"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.4"/><path d="M5 18Q5 15 10 11Q12 9 14 11Q19 15 19 18Q19 22 14 20Q12 19 10 20Q5 22 5 18"/></svg>
                 </div>
             </div>
 
             <!-- Center: Dedicated Loud PURR, Anime Breed MEOW & Emote Buttons -->
-            <div class="cozy-glass rounded-full px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto shadow-lg">
-                <button id="btn-action-purr" class="pill-btn bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
+            <div id="social-actions" class="cozy-glass rounded-full px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto shadow-lg">
+                <button id="btn-action-purr" aria-label="Purr" class="pill-btn bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
                     <span>💖</span>
                     <span>PURR!</span>
                     <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[P]</span>
                 </button>
 
-                <button id="btn-action-meow" class="pill-btn bg-gradient-to-r from-amber-400 to-orange-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
+                <button id="btn-action-meow" aria-label="Meow" class="pill-btn bg-gradient-to-r from-amber-400 to-orange-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
                     <span>😺</span>
                     <span>ANIME MEOW!</span>
                     <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[M]</span>
                 </button>
 
-                <button onclick="window.triggerPlayerEmote(2)" class="pill-btn bg-purple-100 hover:bg-purple-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
+                <button aria-label="Loaf" onclick="window.triggerPlayerEmote(2)" class="pill-btn bg-purple-100 hover:bg-purple-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
                     <span>🍞</span>
                     <span class="hidden md:inline">Loaf</span>
                     <span class="text-[9px] text-purple-600">[3]</span>
                 </button>
-                <button onclick="window.triggerPlayerEmote(3)" class="pill-btn bg-emerald-100 hover:bg-emerald-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
+                <button aria-label="Squad cheer" onclick="window.triggerPlayerEmote(3)" class="pill-btn bg-emerald-100 hover:bg-emerald-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
                     <span>🌸</span>
                     <span class="hidden md:inline">Squad Cheer</span>
                     <span class="text-[9px] text-emerald-600">[4]</span>
@@ -589,23 +697,23 @@
             </div>
 
             <!-- Right: Top Scorer Superpower, Hop & Belly-Boop Buttons -->
-            <div class="flex items-center gap-2 pointer-events-auto">
+            <div id="move-buttons" class="flex items-center gap-2 pointer-events-auto">
                 <button id="btn-superpower" disabled class="pill-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-amber-400 text-white font-extrabold text-[10px] sm:text-xs flex flex-col items-center justify-center border-3 border-white shadow-xl opacity-40 cursor-not-allowed">
                     <i class="ph-fill ph-lightning text-xl sm:text-2xl"></i>
                     <span id="superpower-label">OMEGA</span>
                     <span class="text-[9px]">[Q] 10s</span>
                 </button>
 
-                <button id="btn-hop" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
+                <button id="btn-hop" aria-label="Hop (E or Shift)" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
                     <i class="ph-fill ph-arrow-fat-lines-up text-lg sm:text-xl"></i>
                     <span>HOP</span>
                     <span class="text-[8px] opacity-75">[E / Shift]</span>
                 </button>
 
-                <button id="btn-pounce" class="pill-btn w-18 h-18 sm:w-22 sm:h-22 px-4 py-4 rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border-4 border-white shadow-xl relative overflow-hidden">
-                    <div id="pounce-cooldown-fill" class="absolute bottom-0 left-0 right-0 bg-black/25 h-0 transition-all"></div>
+                <button id="btn-pounce" aria-label="Boop (Space)" class="pill-btn w-18 h-18 sm:w-22 sm:h-22 px-4 py-4 rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border-4 border-white shadow-xl relative overflow-hidden">
+                    <div id="pounce-cooldown-fill" class="absolute bottom-0 left-0 right-0 bg-black/25"></div>
                     <i class="ph-fill ph-shooting-star text-xl sm:text-2xl"></i>
-                    <span>BOOP!</span>
+                    <span id="boop-label">BOOP!</span>
                     <span class="text-[9px] opacity-90">[SPACE]</span>
                 </button>
             </div>
@@ -1054,7 +1162,8 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
-        import { BotArena, arenaLayout } from "./js/bot-arena.js";
+        import { movement, analog, trackDrag } from "./js/arena-input.js";
+        import { BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
 
@@ -1429,16 +1538,30 @@
                 });
             }
 
-            playBoop() {
-                this.vibrate([50]);
+            playDash() {
+                if (!this.sfxEnabled || !this.ctx) return;
+                const at = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.frequency.setValueAtTime(360,at);
+                osc.frequency.exponentialRampToValueAtTime(120,at+.1);
+                gain.gain.setValueAtTime(.085*this.sfxVolume,at);
+                gain.gain.exponentialRampToValueAtTime(.001,at+.1);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(at);
+                osc.stop(at+.11);
+            }
+
+            playBoop(received = false) {
+                this.vibrate(received ? [40,40,65] : [35]);
                 if (!this.sfxEnabled || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 const osc = this.ctx.createOscillator();
                 const gain = this.ctx.createGain();
                 osc.type = 'sine';
                 osc.frequency.setValueAtTime(190, now);
-                osc.frequency.exponentialRampToValueAtTime(660, now + 0.11);
-                osc.frequency.exponentialRampToValueAtTime(260, now + 0.24);
+                osc.frequency.exponentialRampToValueAtTime(received ? 130 : 660, now + 0.11);
+                osc.frequency.exponentialRampToValueAtTime(received ? 75 : 260, now + 0.24);
                 gain.gain.setValueAtTime(this.sfxVolume * 0.26, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
                 osc.connect(gain);
@@ -2082,6 +2205,8 @@
             if (!listEl) return;
 
             const doneCount = activeMissions.filter(m => m.done).length;
+            const toggle = document.getElementById('toggle-scores');
+            toggle.innerHTML = doneCount === activeMissions.length ? 'Finish<br>early' : 'Goals<br>' + doneCount + '/3';
             badgeEl.textContent = `${doneCount}/${activeMissions.length}`;
 
             listEl.innerHTML = activeMissions.map(m => `
@@ -2105,10 +2230,31 @@
         const renderer = new THREE.WebGLRenderer({
             canvas,
             antialias: true,
-            preserveDrawingBuffer: true
+            preserveDrawingBuffer: false
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        const smallDevice = matchMedia('(pointer:coarse)').matches || navigator.deviceMemory <= 4;
+        const maxRatio = Math.min(window.devicePixelRatio || 1, smallDevice ? 1.35 : 1.75);
+        renderer.setPixelRatio(maxRatio);
+        // Keep simulation at 60 Hz. Only adjust the 3D drawing buffer after
+        // sustained slow frames, with a longer recovery window to avoid flicker.
+        let sampleTime = 0, samples = 0, fastWindows = 0;
+        function adaptResolution(dt) {
+            if (dt <= 0 || dt > .25 || document.hidden) return;
+            sampleTime += dt;
+            samples++;
+            if (sampleTime < 2) return;
+            const fps = samples / sampleTime;
+            sampleTime = samples = 0;
+            fastWindows = fps > 53 ? fastWindows+1 : 0;
+            const ratio = renderer.getPixelRatio();
+            const floor = Math.min(.8, maxRatio);
+            if (fps < 33 && ratio > floor) renderer.setPixelRatio(Math.max(floor,ratio-.2));
+            else if (fastWindows >= 3 && ratio < maxRatio) {
+                renderer.setPixelRatio(Math.min(maxRatio,ratio+.1));
+                fastWindows = 0;
+            }
+        }
         renderer.shadowMap.enabled = true;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -2129,8 +2275,8 @@
         const dirLight = new THREE.DirectionalLight(0xfff0d4, 0.88);
         dirLight.position.set(45, 75, 40);
         dirLight.castShadow = true;
-        dirLight.shadow.mapSize.width = 2048;
-        dirLight.shadow.mapSize.height = 2048;
+        const shadowSize = smallDevice ? 1024 : 2048;
+        dirLight.shadow.mapSize.set(shadowSize,shadowSize);
         const d = 95;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
@@ -2200,7 +2346,7 @@
                 new THREE.CylinderGeometry(25, 26, 0.28, 48),
                 new THREE.MeshLambertMaterial({ color: 0xffe3ec })
             );
-            plazaMesh.position.y = 0.05;
+            plazaMesh.position.y = -.132;
             plazaMesh.receiveShadow = true;
             worldGroup.add(plazaMesh);
 
@@ -2214,6 +2360,7 @@
 
             // 2. Center Cat Sanctuary Pedestal (Doubles as the 3D Main Menu Showcase Stage!)
             const shrineGroup = new THREE.Group();
+            shrineGroup.name = "menu-pedestal";
             const base = new THREE.Mesh(
                 new THREE.CylinderGeometry(4.2, 4.9, 0.8, 28),
                 new THREE.MeshStandardMaterial({ color: 0xfff5e4, roughness: 0.3, metalness: 0.2 })
@@ -2352,9 +2499,11 @@
             // Apply Biome Sky, Fog & Island Colors
             document.body.style.background = `linear-gradient(180deg, ${biome.skyTop} 0%, ${biome.skyBot} 100%)`;
             scene.fog.color.setHex(biome.fogColor);
-            if (islandMesh) islandMesh.material.color.setHex(biome.groundColor);
-            if (plazaMesh) plazaMesh.material.color.setHex(biome.plazaColor);
-            if (rimMesh) rimMesh.material.color.setHex(biome.rimColor);
+            renderer.setClearColor(biome.skyTop);
+            worldGroup.getObjectByName('menu-pedestal').visible = !gameStarted;
+            if (islandMesh) islandMesh.material.color.setHex(biome.groundColor).multiplyScalar(.55);
+            if (plazaMesh) plazaMesh.material.color.setHex(biome.plazaColor).multiplyScalar(.55);
+            if (rimMesh) rimMesh.material.color.setHex(biome.rimColor).multiplyScalar(.55);
 
             const biomeBadge = document.getElementById('hud-biome-badge');
             if (biomeBadge) biomeBadge.textContent = biome.badge;
@@ -2391,17 +2540,19 @@
 
                 const spikeGeo = new THREE.ConeGeometry(0.24, 0.7, 8);
                 const spikeMat = new THREE.MeshBasicMaterial({ color: biome.mineColor });
+                const spikes = new THREE.InstancedMesh(spikeGeo,spikeMat,8);
+                const transform = new THREE.Object3D();
                 for (let s = 0; s < 8; s++) {
-                    const a = (s / 8) * Math.PI * 2;
-                    const spike = new THREE.Mesh(spikeGeo, spikeMat);
-                    spike.position.set(Math.cos(a) * 0.95, 0, Math.sin(a) * 0.95);
-                    spike.rotation.z = -Math.PI / 2;
-                    spike.rotation.y = -a;
-                    mineGroup.add(spike);
+                    const a = s * Math.PI/4;
+                    transform.position.set(Math.cos(a)*.95,0,Math.sin(a)*.95);
+                    transform.rotation.set(0,-a,-Math.PI/2);
+                    transform.updateMatrix();
+                    spikes.setMatrixAt(s,transform.matrix);
                 }
+                mineGroup.add(spikes);
 
                 const warnRing = new THREE.Mesh(
-                    new THREE.RingGeometry(1.3, 1.55, 24),
+                    new THREE.RingGeometry(1.65, 1.85, 24),
                     new THREE.MeshBasicMaterial({ color: biome.mineColor, side: THREE.DoubleSide })
                 );
                 warnRing.rotation.x = Math.PI / 2;
@@ -2429,7 +2580,7 @@
                 const barLen = beam.length;
                 const bar = new THREE.Mesh(
                     new THREE.CylinderGeometry(0.45, 0.45, barLen, 14),
-                    new THREE.MeshLambertMaterial({ color: biome.sweeperColor })
+                    new THREE.MeshBasicMaterial({ color: biome.sweeperColor })
                 );
                 bar.rotation.z = Math.PI / 2;
                 bar.position.x = barLen / 2;
@@ -2805,6 +2956,7 @@
             Object.values(tailCurveGeoCache).forEach(entry => shared.add(entry.tubeGeo));
             const materials = new Set(), geometries = new Set();
             group.traverse(node => {
+                if (node.isInstancedMesh) node.dispose();
                 if (node.geometry && !shared.has(node.geometry)) geometries.add(node.geometry);
                 if (node.material) {
                     for (const mat of [].concat(node.material)) materials.add(mat);
@@ -2949,6 +3101,11 @@
             sharedSoftFurTuftGeo = geo;
             return geo;
         }
+
+        const projectedHead = new THREE.Vector3();
+        const viewFrustum = new THREE.Frustum();
+        const viewMatrix = new THREE.Matrix4();
+        const catBounds = new THREE.Sphere(new THREE.Vector3(),4);
 
         class FluffyCatCharacter {
             constructor(id, name, breedKey = 'smokey', outfitKey = 'none', hatKey = 'crown', isLocal = false, isBot = false) {
@@ -3812,6 +3969,7 @@
                 const container = document.getElementById('world-labels-container');
                 this.labelEl = document.createElement('div');
                 this.labelEl.className = 'world-label flex flex-col items-center';
+                this.labelEl.style.left = this.labelEl.style.top = '0';
                 this.labelEl.innerHTML = `
                     <div class="status-pill hidden mb-1 px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-extrabold text-[11px] shadow-md border border-white"></div>
                     <div class="emote-bubble hidden mb-1 px-3 py-1 rounded-2xl bg-white/95 text-[#5c4338] font-extrabold text-xs shadow-md border-2 border-pink-300 animate-bounce"></div>
@@ -3846,7 +4004,7 @@
 
             triggerHop() {
                 if (this.unconsciousTimer > 0 || this.napTimer > 0 || this.freezeTimer > 0) return false;
-                if (this.position.y > 0.35) return false;
+                if (this.position.y > .35 || this.velocity.y > 0) return false;
 
                 this.velocity.y = 11.2;
                 this.hopCount++;
@@ -3920,6 +4078,8 @@
                 this.pounceTimer = 0.38;
                 this.pounceCooldown = (this.isLocal && superpowerActiveTimer > 0) ? 0.45 : 1.15;
 
+                this.dashCooldown = this.pounceCooldown;
+                this.rotationY = this.targetRotationY;
                 const dashSpeed = (this.isLocal && superpowerActiveTimer > 0) ? 42 : 27;
                 this.velocity.x = Math.sin(this.rotationY) * dashSpeed;
                 this.velocity.z = Math.cos(this.rotationY) * dashSpeed;
@@ -3927,7 +4087,7 @@
 
                 spawnBurstParticles(this.position, 0xff8fab, 12);
                 if (this.isLocal) {
-                    audio.playBoop();
+                    audio.playDash();
                     multiplayerBridge?.sendAction('pounce');
                 }
                 return true;
@@ -3938,7 +4098,10 @@
                 if (this.pounceCooldown > 0) this.pounceCooldown = Math.max(0, this.pounceCooldown - dt);
                 if (this.pounceTimer > 0) {
                     this.pounceTimer -= dt;
-                    if (this.pounceTimer <= 0) this.isPouncing = false;
+                    if (this.pounceTimer <= 0) {
+                        if (this.isLocal && this.isPouncing && !sharedBots && playable()) announce('Missed!', 'miss', 500);
+                        this.isPouncing = false;
+                    }
                 }
                 if (this.loafTimer > 0) {
                     this.loafTimer -= dt;
@@ -4038,21 +4201,14 @@
                 } else if (this.freezeTimer <= 0 && this.statusEl) {
                     this.statusEl.classList.add('hidden');
                 }
-		// Multiplayer: smoothly move remote cats toward server positions.
-		if (!this.isLocal && !this.isBot && this.networkTargetPos) {
-    		const followFactor = 1 - Math.exp(-12 * dt);
-
-    		this.position.lerp(this.networkTargetPos, followFactor);
-
-    		let rotationDiff = this.targetRotationY - this.rotationY;
-    		while (rotationDiff < -Math.PI) rotationDiff += Math.PI * 2;
-    		while (rotationDiff > Math.PI) rotationDiff -= Math.PI * 2;
-
-    		this.rotationY += rotationDiff * followFactor;
-	    	this.velocity.set(0, 0, 0);
-		}
-                // BotArena owns bot physics. Only interpolate the pose here.
-                if (this.isBot) {
+                // Other cats follow snapshots without a second physics pass.
+                if (!this.isLocal && !this.isBot && this.networkTargetPos) {
+                    const follow = 1 - Math.exp(-12*dt);
+                    this.position.lerp(this.networkTargetPos,follow);
+                    const turn = this.targetRotationY - this.rotationY;
+                    this.rotationY += Math.atan2(Math.sin(turn),Math.cos(turn))*follow;
+                    this.velocity.set(0,0,0);
+                } else if (this.isBot) {
                     if (this.botPosition) this.position.lerp(this.botPosition, 1 - Math.exp(-21 * dt));
                     const delta = this.targetRotationY - this.rotationY;
                     this.rotationY += Math.atan2(Math.sin(delta),Math.cos(delta)) * Math.min(1, dt * 14);
@@ -4108,7 +4264,7 @@
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
-                const speed = Math.hypot(this.velocity.x, this.velocity.z);
+                const speed = this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z);
 
                 if (this.unconsciousTimer > 0) {
                     this.visualGroup.rotation.z = Math.PI * 0.42;
@@ -4151,28 +4307,30 @@
                     this.tailGroup.rotation.y = Math.sin(this.animTime * .48) * .32;
                 }
 
-                this.updateDOMLabelPosition();
             }
 
-            updateDOMLabelPosition() {
+            updateVisibility() {
+                if (!this.isLocal) {
+                    catBounds.center.copy(this.position);
+                    catBounds.center.y += 1.8;
+                    catBounds.radius = this.superpowerTimer > 0 ? 7 : 4;
+                    this.root.visible = gameStarted && viewFrustum.intersectsSphere(catBounds);
+                }
                 if (!this.labelEl) return;
-                if (!gameStarted) {
-                    this.labelEl.style.opacity = '0';
-                    return;
+                const head = projectedHead.copy(this.position);
+                head.y += this.isLocal ? 4.1 : 3.25;
+                head.project(camera);
+                const visible = gameStarted && this.root.visible && head.z <= 1 && head.z >= -1 &&
+                    Math.abs(head.x) < 1.08 && Math.abs(head.y) < 1.12;
+                if (this.labelShown !== visible) {
+                    this.labelEl.style.opacity = visible ? '1' : '0';
+                    this.labelShown = visible;
                 }
-                const headPos = this.position.clone();
-                headPos.y += 3.25;
-                headPos.project(camera);
-
-                if (headPos.z > 1) {
-                    this.labelEl.style.opacity = '0';
-                    return;
+                if (visible) {
+                    const x = Math.round((head.x+1)*innerWidth*.5);
+                    const y = Math.round((1-head.y)*innerHeight*.5);
+                    this.labelEl.style.transform = `translate3d(${x}px,${y}px,0) translate(-50%,-100%)`;
                 }
-                const x = (headPos.x * 0.5 + 0.5) * window.innerWidth;
-                const y = (-(headPos.y * 0.5) + 0.5) * window.innerHeight;
-                this.labelEl.style.opacity = '1';
-                this.labelEl.style.left = `${x}px`;
-                this.labelEl.style.top = `${y}px`;
             }
 
             destroy() {
@@ -4224,22 +4382,114 @@
             spawnCollectible(i % 4 === 0 ? 'star' : 'yarn');
         }
 
-        const particles = [];
+        // All sparkles share one draw call. Recycle the oldest at capacity.
+        const maxParticles = 112;
+        const particles = Array.from({length:maxParticles}, () => ({
+            pos:new THREE.Vector3(), vel:new THREE.Vector3(), color:new THREE.Color(), life:0
+        }));
+        const sparks = new THREE.InstancedMesh(new THREE.OctahedronGeometry(.24,0),
+            new THREE.MeshBasicMaterial(), maxParticles);
+        sparks.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        sparks.frustumCulled = false;
+        sparks.count = 0;
+        sparks.visible = false;
+        scene.add(sparks);
+        const sparkMatrix = new THREE.Matrix4();
+        let nextParticle = 0;
         function spawnBurstParticles(origin, colorHex = 0xff8fab, count = 12) {
-            const geo = new THREE.OctahedronGeometry(0.24, 0);
-            const mat = new THREE.MeshBasicMaterial({ color: colorHex });
-            for (let i = 0; i < count; i++) {
-                const m = new THREE.Mesh(geo, mat);
-                m.position.copy(origin);
-                m.position.y += 0.9;
-                scene.add(m);
-                const angle = Math.random() * Math.PI * 2;
-                const spd = 3 + Math.random() * 7;
-                particles.push({
-                    mesh: m,
-                    vel: new THREE.Vector3(Math.cos(angle) * spd, 4 + Math.random() * 6, Math.sin(angle) * spd),
-                    life: 0.65 + Math.random() * 0.35
-                });
+            if (gameStarted && !winnerCutsceneActive && origin.distanceToSquared(localPlayer.position) > 45*45) return;
+            for (let i=0;i<count;i++) {
+                const pt = particles[nextParticle];
+                nextParticle = (nextParticle+1)%maxParticles;
+                pt.pos.copy(origin);
+                pt.pos.y += .9;
+                const angle = Math.random()*Math.PI*2;
+                const speed = 3 + Math.random()*7;
+                pt.vel.set(Math.cos(angle)*speed,4+Math.random()*6,Math.sin(angle)*speed);
+                pt.life = .65 + Math.random()*.35;
+                pt.color.setHex(colorHex);
+            }
+        }
+
+        function drawSparks() {
+            let n = 0;
+            for (const pt of particles) {
+                if (pt.life <= 0) continue;
+                sparkMatrix.makeScale(pt.life,pt.life,pt.life).setPosition(pt.pos);
+                sparks.setMatrixAt(n,sparkMatrix);
+                sparks.setColorAt(n++,pt.color);
+            }
+            sparks.count = n;
+            sparks.visible = n > 0;
+            if (n) sparks.instanceMatrix.needsUpdate = sparks.instanceColor.needsUpdate = true;
+        }
+
+        const lowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const feedback = document.getElementById('boop-feedback');
+        let feedbackTimer, flashTime = 0;
+        function announce(text,kind,ms=890) {
+            clearTimeout(feedbackTimer);
+            feedback.dataset.kind = kind;
+            feedback.textContent = text;
+            feedbackTimer = setTimeout(() => { feedback.textContent = ''; },ms);
+        }
+        const impact = new THREE.Mesh(new THREE.RingGeometry(.78,1,36),
+            new THREE.MeshBasicMaterial({color:0xff6588,transparent:true,depthWrite:false,side:THREE.DoubleSide}));
+        impact.rotation.x = -Math.PI/2;
+        impact.visible = false;
+        scene.add(impact);
+        function confirmContact(cat, victim, friendly, knockout) {
+            if (!cat.isLocal && !victim.isLocal) return;
+            const landed = cat.isLocal;
+            const color = friendly ? 0x34e7ba : landed ? 0xffbe37 : 0xf24d70;
+            flashTime = .32;
+            impact.material.color.setHex(color);
+            impact.position.copy(victim.position);
+            impact.position.y += .18;
+            if (friendly) announce('High-paw! +15 each','friend');
+            else if (landed) announce((knockout ? 'Knockout! ' : 'Booped ') + victim.name + '  +35','hit');
+            else announce(cat.name + ' booped you!','danger');
+        }
+
+        // This chevron uses the same direction as the next pounce.
+        const aimShape = new THREE.Shape();
+        aimShape.moveTo(-.63,0);
+        aimShape.lineTo(0,-.83);
+        aimShape.lineTo(.63,0);
+        aimShape.lineTo(0,-.32);
+        aimShape.closePath();
+        const aim = new THREE.Mesh(new THREE.ShapeGeometry(aimShape),
+            new THREE.MeshBasicMaterial({color:0xff3476,side:THREE.DoubleSide}));
+        aim.geometry.rotateX(-Math.PI/2);
+        const aimEdge = new THREE.Mesh(aim.geometry,new THREE.MeshBasicMaterial({color:0xffffff,side:THREE.DoubleSide}));
+        aimEdge.scale.set(1.3,1,1.32);
+        aimEdge.position.set(0,-.012,-.12);
+        aim.add(aimEdge);
+        scene.add(aim);
+        const cooldownFill = document.getElementById('pounce-cooldown-fill');
+        const boopLabel = document.getElementById('boop-label');
+        const boopButton = document.getElementById('btn-pounce');
+        function drawFeedback(dt) {
+            flashTime = Math.max(0,flashTime-dt);
+            impact.visible = flashTime > 0 && gameStarted;
+            if (impact.visible) {
+                impact.material.opacity = flashTime/.32;
+                impact.scale.setScalar(lowMotion.matches ? 1.8 : 1.1 + (.32-flashTime)*6);
+            }
+            const cat = localPlayer;
+            const remaining = cat.pounceCooldown;
+            const ready = remaining <= 0 && !cat.freezeTimer && !cat.napTimer && !cat.unconsciousTimer;
+            aim.visible = gameStarted && ready && !winnerCutsceneActive && !cat.isPouncing;
+            if (aim.visible) {
+                aim.rotation.y = cat.targetRotationY;
+                const reach = superpowerActiveTimer > 0 ? 9 : 6;
+                aim.position.set(cat.position.x+Math.sin(aim.rotation.y)*reach, 1.62, cat.position.z+Math.cos(aim.rotation.y)*reach);
+            }
+            const label = remaining > 0 ? (Math.ceil(remaining*10)/10).toFixed(1)+'s' : 'BOOP!';
+            if (boopLabel.textContent !== label) boopLabel.textContent = label;
+            if (boopButton.dataset.ready !== String(ready)) boopButton.dataset.ready = String(ready);
+            if (remaining > 0 || cooldownFill.style.transform !== 'scaleY(0)') {
+                cooldownFill.style.transform = 'scaleY('+Math.min(1,remaining/(cat.dashCooldown || 1.15))+')';
             }
         }
 
@@ -4248,7 +4498,7 @@
             const p = worldPos.clone();
             p.y += 2.6;
             p.project(camera);
-            if (p.z > 1) return;
+            if (p.z > 1 || Math.abs(p.x)>1.05 || Math.abs(p.y)>1.05) return;
 
             const x = (p.x * 0.5 + 0.5) * window.innerWidth;
             const y = (-(p.y * 0.5) + 0.5) * window.innerHeight;
@@ -4310,6 +4560,7 @@
         function resetBotRound(round) {
             arenaTime = 0;
             human.hitDelay = 6;
+            human.hazardCooldown = 0;
             human.challengeDelay = 0;
             if (round === 1) {
                 practice = new BotArena(BOT_PROFILES, handleArenaEvent);
@@ -4355,7 +4606,8 @@
 
         function updatePractice(dt) {
             Object.assign(human, {
-                x: localPlayer.position.x, z: localPlayer.position.z, score: localPlayer.score,
+                x: localPlayer.position.x, y: localPlayer.position.y, z: localPlayer.position.z, score: localPlayer.score,
+                vx: localPlayer.velocity.x, vz: localPlayer.velocity.z, rotY:localPlayer.rotationY, name:localPlayer.name,
                 napTimer: localPlayer.napTimer, freezeTimer: localPlayer.freezeTimer,
                 unconsciousTimer: localPlayer.unconsciousTimer, isPouncing: localPlayer.isPouncing,
                 pounceTimer: localPlayer.pounceTimer, superpowerTimer: superpowerActiveTimer,
@@ -4411,6 +4663,7 @@
                     if (!victim) break;
                     cat.isPouncing = false;
                     cat.pounceTimer = 0;
+                    confirmContact(cat,victim,event.friendly,event.knockout);
                     if (event.friendly) {
                         if (!sharedBots) { cat.score += 15; victim.score += 15; }
                         if (cat.isLocal || victim.isLocal) {
@@ -4432,7 +4685,13 @@
                     updateHUDScore();
                     break;
                 }
-                case 'ready': cat.showEmote('🐾 Ready…'); break;
+                case 'miss':
+                    if (cat.isLocal) announce('Missed!', 'miss', 500);
+                    break;
+                case 'ready':
+                    cat.showEmote('🐾 Ready…');
+                    if (arenaCat(event.target)?.isLocal) announce('Dodge! ' + cat.name + ' is pouncing', 'danger', 580);
+                    break;
                 case 'pounce':
                     cat.emoteEl.classList.add('hidden');
                     spawnBurstParticles(cat.position,0xff8fab,6);
@@ -4487,7 +4746,7 @@
 
         function receiveBoop() {
             roundBoopsReceived++;
-            audio.playBoop();
+            audio.playBoop(true);
             spawnFloatingPopup(localPlayer.position, '💔 BOOPED! (' + roundBoopsReceived + '/3)', 'text-rose-600');
             updateHubStatsUI();
             if (!sharedBots && roundBoopsReceived >= 3) triggerEliminationGameOver('boop');
@@ -5265,18 +5524,26 @@
             sharedBots = !!state;
             startPending = false;
             updatePlayButtons();
+            clearControls();
+            scorePanel.classList.remove('expanded');
+            scoreToggle.setAttribute('aria-expanded','false');
+            camYaw = 0;
+            camPitch = .48;
             gameStarted = true;
             setMidGameSessionActive(true);
             localPlayer.score = state?.score ?? 0;
             localPlayer.position.set(state?.x ?? 0, state?.y ?? 0, state?.z ?? 8);
-            localPlayer.rotationY = localPlayer.targetRotationY = state?.rotY ?? 0;
+            localPlayer.rotationY = localPlayer.targetRotationY = state?.rotY ?? Math.PI;
             localPlayer.velocity.set(0,0,0);
             document.getElementById('gameover-modal').classList.add('hidden');
             document.getElementById('gameover-modal').classList.remove('flex');
             document.getElementById('title-modal').classList.add('hidden');
             document.getElementById('hud-overlay').classList.remove('hidden');
             startRound(state?.round ?? 1);
-            if (state) syncMatch(state);
+            if (state) {
+                localPlayer.dashCooldown = state.superpowerTimer > 0 ? .45 : 1.15;
+                syncMatch(state);
+            }
             updateHUDScore();
             updateHopStaminaUI();
         }
@@ -5293,7 +5560,10 @@
             superpowerUsedThisRound = state.usedPower;
             superpowerActiveTimer = state.superpowerTimer;
             localPlayer.hopResetTimer = state.hopResetTimer;
-            localPlayer.pounceCooldown = state.pounceCooldown;
+            // Ignore an old zero in flight while a new local dash is starting.
+            if (state.pounceCooldown > 0 || !localPlayer.isPouncing) {
+                localPlayer.pounceCooldown = state.pounceCooldown;
+            }
             if (localPlayer.hopCount !== state.hopCount) {
                 localPlayer.hopCount = state.hopCount;
                 updateHopStaminaUI();
@@ -5401,6 +5671,7 @@
                 onArenaEvent: handleArenaEvent,
                 onConnectionStatusChange(isConnected) {
                     if (!isConnected) {
+                        clearControls();
                         startPending = false;
                         if (sharedBots && gameStarted) showViralClipMoment('Reconnecting to the arena…');
                     }
@@ -5516,10 +5787,11 @@
 			}
                         rp.name = pData.name || 'OnlineCat';
                         rp.isFriend = playerProfile.friends.includes(rp.name);
-                        if (rp.nameSpan) rp.nameSpan.textContent = rp.name;
+                        if (rp.nameSpan && rp.nameSpan.textContent !== rp.name) rp.nameSpan.textContent = rp.name;
                         if (!rp.networkTargetPos) rp.networkTargetPos = new THREE.Vector3();
                         rp.networkTargetPos.set(pData.x || 0, pData.y || 0, pData.z || 0);
                         rp.targetRotationY = pData.rotY || 0;
+                        rp.networkSpeed = pData.speed ?? 0;
 
 			// Sync the server's freeze timer to the remote cat.
 			rp.freezeTimer = Number(pData.freezeTimer) || 0;
@@ -5695,11 +5967,15 @@
                 .every(c => (!c.isBot && !c.playing) || c.score <= localPlayer.score);
         }
 
+        let lastPowerState;
         function updateSuperpowerButtonUI() {
             const btn = document.getElementById('btn-superpower');
             const label = document.getElementById('superpower-label');
             if (!btn || !label) return;
-
+            const state = superpowerActiveTimer > 0 ? superpowerActiveTimer.toFixed(1) :
+                superpowerUsedThisRound ? 'used' : isLocalTopScorer() ? 'ready' : 'locked';
+            if (state === lastPowerState) return;
+            lastPowerState = state;
             if (superpowerActiveTimer > 0) {
                 btn.disabled = true;
                 btn.classList.add('superpower-ready');
@@ -5727,6 +6003,8 @@
 
         // Return to Main Menu Helper
         function returnToMainMenuFromMatch() {
+            clearControls();
+            feedback.textContent = '';
             gameStarted = false;
             sharedBots = false;
             celebrationTarget = null;
@@ -5834,6 +6112,9 @@
         }
 
         function startRound(roundNum) {
+            bufferedHop = bufferedBoop = 0;
+            flashTime = 0;
+            feedback.textContent = '';
             currentRound = roundNum;
             hazardCooldown = 0;
             localBoopWindow = [];
@@ -5953,112 +6234,93 @@
         // ============================================================================
         // 11. INPUT CONTROLS (KEYBOARD + VIRTUAL JOYSTICK + CAMERA DRAG)
         // ============================================================================
-        const keys = {};
-        window.addEventListener('keydown', (e) => {
+        const keys = Object.create(null);
+        const stick = document.getElementById('joystick-zone');
+        const knob = document.getElementById('joystick-knob');
+        let joyVector = {x:0,y:0};
+        let camYaw = 0, camPitch = .48, previousX, previousY;
+        const playable = () => gameStarted && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
+        const stopStick = trackDrag(stick, playable, (e, first) => {
+            if (first) audio.init();
+            const rect = stick.getBoundingClientRect();
+            const r = rect.width * .36;
+            const x = (e.clientX - rect.left - rect.width/2)/r;
+            const y = (e.clientY - rect.top - rect.height/2)/r;
+            const scale = r / Math.max(1,Math.hypot(x,y));
+            knob.style.transform = `translate(${x*scale}px,${y*scale}px)`;
+            joyVector = analog(x,y);
+        }, () => {
+            joyVector = {x:0, y:0};
+            knob.style.transform = '';
+        });
+        const stopCamera = trackDrag(canvas, () => playable() || spotlightPreviewActive, (e,first) => {
+            if (!first) {
+                camYaw -= (e.clientX - previousX)*.006;
+                camPitch = Math.max(.18,Math.min(1.15,camPitch+(e.clientY-previousY)*.005));
+            }
+            previousX = e.clientX;
+            previousY = e.clientY;
+        }, () => {});
+
+        let bufferedHop = 0, bufferedBoop = 0;
+        function clearControls() {
+            for (const key in keys) delete keys[key];
+            bufferedHop = bufferedBoop = 0;
+            stopStick();
+            stopCamera();
+        }
+        window.addEventListener('blur', clearControls);
+        document.addEventListener('visibilitychange', () => { if (document.hidden) clearControls(); });
+        function queueMove(action) {
+            if (!playable() || localPlayer.napTimer || localPlayer.freezeTimer || localPlayer.unconsciousTimer) return;
+            audio.init();
+            if (action === 'hop') bufferedHop = .15;
+            else bufferedBoop = .15;
+        }
+        function useMoves(dt, canControl) {
+            if (!canControl) {
+                bufferedHop = bufferedBoop = 0;
+                return;
+            }
+            if (bufferedBoop > 0) {
+                bufferedBoop -= dt;
+                if (localPlayer.triggerPounce()) bufferedBoop = 0;
+            }
+            if (bufferedHop > 0) {
+                bufferedHop -= dt;
+                if (localPlayer.triggerHop()) bufferedHop = 0;
+            }
+        }
+        const actions = {
+            Space: () => queueMove('boop'), KeyE: () => queueMove('hop'),
+            ShiftLeft: () => queueMove('hop'), ShiftRight: () => queueMove('hop'),
+            KeyP: triggerDedicatedPurr, Digit1: triggerDedicatedPurr,
+            KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
+            Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
+            KeyQ: activateTopScorerSuperpower,
+            KeyR: () => { camYaw = 0; camPitch = .48; }
+        };
+        window.addEventListener('keydown', e => {
+            if (!playable() || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea,select')) return;
+            if (!actions[e.code] && !/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)) return;
+            e.preventDefault();
+            if (e.repeat || keys[e.code]) return;
             keys[e.code] = true;
-            if (!gameStarted || winnerCutsceneActive || (sharedBots && !multiplayerBridge.connected)) return;
-
-            if (e.code === 'Space') {
-                e.preventDefault();
-                audio.init();
-                localPlayer.triggerPounce();
-            } else if (e.code === 'KeyE' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') {
-                e.preventDefault();
-                audio.init();
-                localPlayer.triggerHop();
-            } else if (e.code === 'KeyP' || e.code === 'Digit1') {
-                triggerDedicatedPurr();
-            } else if (e.code === 'KeyM' || e.code === 'Digit2') {
-                triggerDedicatedMeow();
-            } else if (e.code === 'Digit3') {
-                window.triggerPlayerEmote(2);
-            } else if (e.code === 'Digit4') {
-                window.triggerPlayerEmote(3);
-            } else if (e.code === 'KeyQ') {
-                activateTopScorerSuperpower();
-            }
+            actions[e.code]?.();
         });
-
-        window.addEventListener('keyup', (e) => {
-            keys[e.code] = false;
-        });
-
-        document.getElementById('btn-hop')?.addEventListener('click', () => {
-            if (!gameStarted) return;
-            audio.init();
-            localPlayer.triggerHop();
-        });
-
-        document.getElementById('btn-pounce')?.addEventListener('click', () => {
-            if (!gameStarted) return;
-            audio.init();
-            localPlayer.triggerPounce();
-        });
-
-        // Touch Virtual Joystick
-        const joystickZone = document.getElementById('joystick-zone');
-        const joystickKnob = document.getElementById('joystick-knob');
-        let joyActive = false;
-        let joyVector = { x: 0, y: 0 };
-
-        function handleJoystickMove(clientX, clientY) {
-            if (!joystickZone) return;
-            const rect = joystickZone.getBoundingClientRect();
-            const cx = rect.left + rect.width / 2;
-            const cy = rect.top + rect.height / 2;
-            const maxR = rect.width * 0.36;
-            let dx = clientX - cx;
-            let dy = clientY - cy;
-            const dist = Math.hypot(dx, dy);
-            if (dist > maxR) {
-                dx = (dx / dist) * maxR;
-                dy = (dy / dist) * maxR;
-            }
-            joystickKnob.style.transform = `translate(${dx}px, ${dy}px)`;
-            joyVector.x = dx / maxR;
-            joyVector.y = dy / maxR;
+        window.addEventListener('keyup', e => { delete keys[e.code]; });
+        for (const [id,action] of [['btn-hop','hop'],['btn-pounce','boop']]) {
+            const btn = document.getElementById(id);
+            btn.addEventListener('pointerdown', e => { if (e.button === 0) queueMove(action); });
+            btn.addEventListener('click', e => { if (!e.detail) queueMove(action); });
         }
 
-        function resetJoystick() {
-            joyActive = false;
-            joyVector.x = 0;
-            joyVector.y = 0;
-            if (joystickKnob) joystickKnob.style.transform = `translate(0px, 0px)`;
-        }
-
-        joystickZone?.addEventListener('pointerdown', (e) => {
-            joyActive = true;
-            audio.init();
-            handleJoystickMove(e.clientX, e.clientY);
-        });
-        window.addEventListener('pointermove', (e) => {
-            if (joyActive) handleJoystickMove(e.clientX, e.clientY);
-        });
-        window.addEventListener('pointerup', resetJoystick);
-
-        // Orbit Camera Angle Control via Mouse / Touch Drag on Canvas
-        let camYaw = 0;
-        let camPitch = 0.48;
-        let isDraggingCam = false;
-        let prevMouse = { x: 0, y: 0 };
-
-        canvas.addEventListener('pointerdown', (e) => {
-            isDraggingCam = true;
-            prevMouse.x = e.clientX;
-            prevMouse.y = e.clientY;
-        });
-        window.addEventListener('pointermove', (e) => {
-            if (!isDraggingCam) return;
-            const dx = e.clientX - prevMouse.x;
-            const dy = e.clientY - prevMouse.y;
-            prevMouse.x = e.clientX;
-            prevMouse.y = e.clientY;
-            camYaw -= dx * 0.006;
-            camPitch = Math.max(0.18, Math.min(1.15, camPitch + dy * 0.005));
-        });
-        window.addEventListener('pointerup', () => {
-            isDraggingCam = false;
-        });
+        const scorePanel = document.getElementById('match-scores');
+        const scoreToggle = document.getElementById('toggle-scores');
+        scoreToggle.onclick = () => {
+            const open = scorePanel.classList.toggle('expanded');
+            scoreToggle.setAttribute('aria-expanded', String(open));
+        };
 
         // ============================================================================
         // 12. HUD UPDATES, POSTCARD MAKER & START GAME HANDLER
@@ -6091,13 +6353,18 @@
             }, 3200);
         }
 
+        let leaderboardKey = '';
         function updateLeaderboardUI() {
             const listEl = document.getElementById('leaderboard-list');
             if (!listEl) return;
             const allCats = [localPlayer, ...botPlayers, ...Array.from(remotePlayers.values()).filter(p => p.playing)];
             allCats.sort((a, b) => b.score - a.score);
 
-            listEl.innerHTML = allCats.slice(0, 6).map((c, idx) => {
+            const leaders = allCats.slice(0,6);
+            const key = leaders.map(c => [c.id,c.name,c.score,c.isFriend].join('|')).join('~');
+            if (leaderboardKey === key) return;
+            leaderboardKey = key;
+            listEl.innerHTML = leaders.map((c, idx) => {
                 const medal = idx === 0 ? '👑' : idx === 1 ? '🥈' : idx === 2 ? '🥉' : `${idx + 1}.`;
                 const isMe = c.isLocal;
                 return `
@@ -6181,6 +6448,10 @@
 
         function updateGame(dt) {
             if (gameStarted && sharedBots && !multiplayerBridge.connected && !winnerCutsceneActive) return;
+            if (localBoopWindow.length && Date.now()-localBoopWindow[0] >= 15000) {
+                localBoopWindow = localBoopWindow.filter(t => Date.now()-t < 15000);
+                document.getElementById('hud-frenzy-count').textContent = Math.min(5,localBoopWindow.length) + ' / 5';
+            }
             // Animate floating clouds & falling petals
             floatingClouds.forEach(c => {
                 c.angle += c.speed * dt;
@@ -6203,17 +6474,11 @@
                 }
             });
 
-            // Update Explosion / Sparkle Particles
-            for (let i = particles.length - 1; i >= 0; i--) {
-                const pt = particles[i];
+            for (const pt of particles) {
+                if (pt.life <= 0) continue;
                 pt.life -= dt;
-                pt.mesh.position.addScaledVector(pt.vel, dt);
-                pt.vel.y -= 14 * dt;
-                pt.mesh.scale.setScalar(Math.max(0.01, pt.life));
-                if (pt.life <= 0) {
-                    scene.remove(pt.mesh);
-                    particles.splice(i, 1);
-                }
+                pt.pos.addScaledVector(pt.vel,dt);
+                pt.vel.y -= 14*dt;
             }
 
             // Render 2D Confetti during Winner Cutscene
@@ -6245,7 +6510,8 @@
                 const secs = Math.floor(roundTimeLeft % 60);
                 const timerEl = document.getElementById('hud-round-timer');
                 if (timerEl) {
-                    timerEl.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                    const time = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                    if (timerEl.textContent !== time) timerEl.textContent = time;
                 }
 
                 // 2. Top-Scorer Superpower Timer
@@ -6255,29 +6521,17 @@
                 }
 
                 // 3. Local Player Movement & 10-Second Idle Freeze Penalty Tracker
-                let moveX = joyVector.x;
-                let moveZ = joyVector.y;
-                if (keys['KeyW'] || keys['ArrowUp']) moveZ -= 1;
-                if (keys['KeyS'] || keys['ArrowDown']) moveZ += 1;
-                if (keys['KeyA'] || keys['ArrowLeft']) moveX -= 1;
-                if (keys['KeyD'] || keys['ArrowRight']) moveX += 1;
-
-                const canControl = localPlayer.unconsciousTimer <= 0 && localPlayer.napTimer <= 0 && localPlayer.freezeTimer <= 0;
-                const moveLen = Math.hypot(moveX, moveZ);
-
-                if (canControl && moveLen > 0.05) {
-                    const normX = moveX / moveLen;
-                    const normZ = moveZ / moveLen;
-                    const cosY = Math.cos(camYaw);
-                    const sinY = Math.sin(camYaw);
-                    const worldDirX = normX * cosY + normZ * sinY;
-                    const worldDirZ = normZ * cosY - normX * sinY;
-
-                    const moveSpeed = superpowerActiveTimer > 0 ? 19.5 : 13.5;
-                    localPlayer.velocity.x += worldDirX * moveSpeed * dt * 6;
-                    localPlayer.velocity.z += worldDirZ * moveSpeed * dt * 6;
-                    localPlayer.targetRotationY = Math.atan2(worldDirX, worldDirZ);
+                const input = movement(keys,joyVector,camYaw);
+                const moveLen = input.amount;
+                const canControl = !localPlayer.unconsciousTimer && !localPlayer.napTimer && !localPlayer.freezeTimer;
+                if (canControl && moveLen) {
+                    const speed = superpowerActiveTimer > 0 ? 19.5 : 13.5;
+                    const impulse = speed*moveLen*dt*6;
+                    localPlayer.velocity.x += input.x*impulse;
+                    localPlayer.velocity.z += input.z*impulse;
+                    localPlayer.targetRotationY = Math.atan2(input.x,input.z);
                 }
+                useMoves(dt,canControl);
 
                 // Check if player has moved or stayed idle in one spot for 10 seconds!
                 if (localPlayer.freezeTimer <= 0 && localPlayer.unconsciousTimer <= 0) {
@@ -6294,7 +6548,7 @@
                         lastMovedPosition.copy(localPlayer.position);
                         idleTimer = 0;
                         const warnEl = document.getElementById('hud-idle-warning');
-                        if (warnEl) {
+                        if (warnEl && !warnEl.textContent.includes('Keep moving')) {
                             warnEl.textContent = 'Keep moving! 10s idle = 10s Ice Freeze!';
                             warnEl.className = 'text-[11px] font-bold text-[#8c6d5e] mt-0.5';
                         }
@@ -6302,7 +6556,7 @@
                         idleTimer += dt;
                         const secsLeft = Math.max(0, Math.ceil(10 - idleTimer));
                         const warnEl = document.getElementById('hud-idle-warning');
-                        if (warnEl && idleTimer > 3) {
+                        if (warnEl && idleTimer > 3 && !warnEl.textContent.includes(`in ${secsLeft}s`)) {
                             warnEl.textContent = `⚠️ MOVE NOW! Freezing in ${secsLeft}s!`;
                             warnEl.className = 'text-[11px] font-extrabold text-rose-600 mt-0.5 animate-pulse';
                         }
@@ -6333,7 +6587,7 @@
                     }
                 }
 
-                // 4. Update Mines & Rotating Sweepers Hazards
+                // 4. Animate the same layout used by the shared collision code.
                 arenaTime += dt;
                 hazardCooldown = Math.max(0,hazardCooldown-dt);
                 const nowSec = arenaTime;
@@ -6341,44 +6595,8 @@
                     m.mesh.position.x = m.baseX + Math.cos(nowSec * 1.6 + m.phase) * m.patrolRadius;
                     m.mesh.position.z = m.baseZ + Math.sin(nowSec * 1.6 + m.phase) * m.patrolRadius;
                     m.mesh.rotation.y += dt * 2.5;
-
-                    if (sharedBots || hazardCooldown || !canControl) return;
-                    const d = Math.hypot(localPlayer.position.x - m.mesh.position.x, localPlayer.position.z - m.mesh.position.z);
-                    if (d < 1.85 && localPlayer.position.y < 1.8 && localPlayer.napTimer <= 0 && superpowerActiveTimer <= 0) {
-                        hazardCooldown = .65;
-                        const pushAngle = Math.atan2(localPlayer.position.z - m.mesh.position.z, localPlayer.position.x - m.mesh.position.x);
-                        localPlayer.velocity.x = Math.cos(pushAngle) * 24;
-                        localPlayer.velocity.z = Math.sin(pushAngle) * 24;
-                        localPlayer.velocity.y = 9.5;
-                        localPlayer.score = Math.max(0, localPlayer.score - 15);
-                        audio.playMineBoom();
-                        spawnBurstParticles(m.mesh.position, 0xff006e, 16);
-                        spawnFloatingPopup(localPlayer.position, '💣 MINE BOOM! -15', 'text-rose-600');
-                        updateHUDScore();
-                    }
                 });
-
-                sweeperBeams.forEach(sw => {
-                    sw.pivot.rotation.y = sw.speed * arenaTime;
-                    if (sharedBots || hazardCooldown || !canControl) return;
-                    const beamAngle = -sw.pivot.rotation.y;
-                    const cosA = Math.cos(beamAngle);
-                    const sinA = Math.sin(beamAngle);
-                    for (let step = 1.5; step <= sw.length; step += 2.0) {
-                        const bx = sw.pivot.position.x + cosA * step;
-                        const bz = sw.pivot.position.z + sinA * step;
-                        const d = Math.hypot(localPlayer.position.x - bx, localPlayer.position.z - bz);
-                        if (d < 1.45 && localPlayer.position.y < 1.4 && localPlayer.napTimer <= 0 && superpowerActiveTimer <= 0) {
-                            hazardCooldown = .65;
-                            localPlayer.velocity.y = 10.5;
-                            localPlayer.velocity.x = -sinA * 20;
-                            localPlayer.velocity.z = cosA * 20;
-                            audio.playBoop();
-                            spawnFloatingPopup(localPlayer.position, '🌀 SWEPT!', 'text-amber-600');
-                            break;
-                        }
-                    }
-                });
+                for (const sw of sweeperBeams) sw.pivot.rotation.y = sw.speed*arenaTime;
 
                 // The room, or the same offline simulation, resolves each
                 // pickup and contact once.
@@ -6386,7 +6604,17 @@
                     c.mesh.rotation.y += dt * 2.2;
                     c.mesh.position.y = c.baseY + Math.sin(nowSec * 3 + c.phase) * .25;
                 }
-                if (!sharedBots && !winnerCutsceneActive) updatePractice(dt);
+                if (!sharedBots && !winnerCutsceneActive) {
+                    updatePractice(dt);
+                    human.hazardCooldown = hazardCooldown;
+                    const hit = gameStarted && hazardContact(human,practice.hazards);
+                    if (hit) {
+                        hazardCooldown = HAZARD_RECOVERY;
+                        if (hit.type === 'mine') localPlayer.score = Math.max(0,localPlayer.score-15);
+                        handleArenaEvent(hit);
+                        updateHUDScore();
+                    }
+                }
                 if (!gameStarted) return;
 
 
@@ -6394,18 +6622,16 @@
 
             // Update Local, Bots & Remote Cats
             localPlayer.update(dt);
-            botPlayers.forEach(bot => bot.update(dt));
-            remotePlayers.forEach(rp => rp.update(dt));
-
-            // Update Pounce Cooldown UI Fill
-            const cdFill = document.getElementById('pounce-cooldown-fill');
-            if (cdFill) {
-                const pct = Math.min(100, (localPlayer.pounceCooldown / 1.15) * 100);
-                cdFill.style.height = `${pct}%`;
+            if (gameStarted) {
+                botPlayers.forEach(bot => bot.update(dt));
+                remotePlayers.forEach(rp => rp.update(dt));
             }
+
         }
 
         function renderGame(dt) {
+            drawSparks();
+            drawFeedback(dt);
             // Camera Positioning:
             // - Spotlight 3D Preview: Centered directly on the cat under the 3D spotlight beam (rotatable 360° via mouse/touch drag!)
             // - Main Menu: Left-side 3D Showcase Camera
@@ -6446,6 +6672,11 @@
                 camera.lookAt(localPlayer.position.x, localPlayer.position.y + 1.5, localPlayer.position.z);
             }
 
+            camera.updateMatrixWorld();
+            viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+            localPlayer.updateVisibility();
+            botPlayers.forEach(bot => bot.updateVisibility());
+            remotePlayers.forEach(rp => rp.updateVisibility());
             renderer.render(scene, camera);
         }
 
@@ -6454,6 +6685,7 @@
             requestAnimationFrame(animateLoop);
             const dt = Math.max(0, (now - lastTime) / 1000);
             lastTime = now;
+            adaptResolution(dt);
             simulateFrame(dt, updateGame);
             renderGame(Math.min(dt,.1));
         }

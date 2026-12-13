@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BotArena } from '../public/js/bot-arena.js';
+import { BotArena, arenaLayout, updateHazards, hazardContact } from '../public/js/bot-arena.js';
+import { analog, movement, trackDrag } from '../public/js/arena-input.js';
 
 function setup(n = 2, random = () => .5) {
   const events = [];
@@ -142,4 +143,118 @@ test('a new round keeps earned points and scales protection for longer rounds', 
   b.isPouncing=true;
   arena.boop(b,human);
   assert.ok(human.hitDelay>shortDelay);
+});
+
+test('obstacle paths never overlap the spawn, pads, boundary or another patrol', () => {
+  for (const level of [1,2,3,4,5,6,7,8,9,10,11,12,20,99,999]) {
+    for (let round=1;round<=3;round++) {
+      const layout = arenaLayout(level,round);
+      assert.deepEqual(layout,arenaLayout(level,round));
+      assert.equal(layout.mines.length,8+Math.min(10,level-1)+(round-1)*3);
+      assert.ok(layout.beams.length>=1 && layout.beams.length<=4);
+      const reserved = [...layout.pads.map(p=>({...p,r:3.5})),{x:0,z:0,r:14}];
+      for (const h of [...layout.mines,...layout.beams]) {
+        const x=h.x??h.baseX, z=h.z??h.baseZ;
+        const r=h.length ? h.length+1.45 : h.patrolRadius+1.85;
+        if(h.speed) assert.ok(Math.abs(h.speed)*h.length < 29);
+        assert.ok(Math.hypot(x,z)+r<90);
+        for(const q of reserved) assert.ok(Math.hypot(x-q.x,z-q.z)>r+q.r);
+        reserved.push({x,z,r});
+      }
+    }
+  }
+});
+
+test('continuous sweeper collision respects endpoints, direction, jumping and grace',()=>{
+  const layout={mines:[],beams:[{x:0,z:0,speed:1,length:12}]};
+  const hazards=updateHazards(layout,0,[]);
+  const player={id:'cat',x:12.2,z:0,y:0};
+  const hit=hazardContact(player,hazards);
+  assert.equal(hit.type,'swept');
+  assert.equal(Math.cos(hit.angle),-1);
+  assert.equal(hazardContact({...player,x:14},hazards),undefined);
+  for(const extra of [{y:1.41},{hazardCooldown:.1},{superpowerTimer:1},{freezeTimer:1}]) {
+    assert.equal(hazardContact({...player,...extra},hazards),undefined);
+  }
+  const first=hazards[0];
+  updateHazards(layout,Math.PI/2,hazards);
+  assert.equal(first,hazards[0]);
+  assert.equal(hazardContact({x:0,z:-6,y:0},hazards).type,'swept');
+});
+
+test('bots can abandon a risky star and choose an open route',()=>{
+  const {arena,bots:[b],human}=setup(1);
+  const star={id:'star',x:34,z:0,type:'star'};
+  const yarn={id:'yarn',x:28,z:9,type:'yarn'};
+  arena.hazards=[{mine:true,x:34,z:0}];
+  arena.decide(b,[b,human],[star,yarn]);
+  assert.equal(b.orb,'yarn');
+  arena.hazards=[];
+  Object.assign(human,{x:35,z:0});
+  arena.decide(b,[b,human],[star,yarn]);
+  assert.equal(b.orb,'yarn');
+  human.x=50;
+  arena.decide(b,[b,human],[star,yarn]);
+  assert.equal(b.orb,'star');
+});
+
+test('a bot can sidestep an incoming dash but cannot dodge continuously',()=>{
+  const {arena,bots:[b],human}=setup(1,()=>.2);
+  Object.assign(human,{x:28,z:-6,rotY:0,isPouncing:true});
+  b.think=0;
+  arena.step(.05,[human],[],null);
+  assert.ok(Math.abs(b.vx)>4);
+  assert.ok(b.dodgeCooldown>4);
+  for(let i=0;i<20;i++) arena.step(.05,[human],[],null);
+  assert.equal(b.sidestep,0);
+  assert.ok(b.dodgeCooldown>3);
+});
+
+test('bot aim leads movement but stays locked after the warning, allowing a dodge',()=>{
+  const {arena,bots:[b],human,events}=setup(1,()=>.5);
+  Object.assign(human,{x:28,z:6,vx:20});
+  Object.assign(b,{target:human.id,chase:1,think:1});
+  arena.step(.05,[human],[],null);
+  const aim=b.rotY;
+  assert.ok(aim>0 && aim<.3);
+  assert.equal(events[0].target,human.id);
+  human.x=24;
+  arena.step(.05,[human],[],null);
+  assert.equal(b.rotY,aim);
+  b.isPouncing=true;
+  arena.boop(b,{...human,x:b.x,z:b.z,y:4});
+  assert.equal(b.score,0);
+});
+
+test('analog stick is proportional outside its dead zone, and movement follows camera yaw',()=>{
+  const zero=analog(.09,.05);
+  assert.deepEqual(zero,{x:0,y:0});
+  assert.ok(Math.abs(analog(.565,0).x-.5)<1e-8);
+  assert.equal(analog(2,0).x,1);
+  const forward=movement({KeyW:true},zero,Math.PI/2);
+  assert.ok(Math.abs(forward.z)<1e-8 && forward.x>.999);
+  const right=movement({ArrowRight:true},zero,Math.PI/2);
+  assert.ok(right.z>.999 && Math.abs(right.x)<1e-8);
+  const diagonal=movement({KeyW:true,KeyD:true},zero,.6);
+  assert.equal(diagonal.amount,1);
+  assert.ok(Math.abs(Math.hypot(diagonal.x,diagonal.z)-1)<1e-8);
+});
+
+test('a second touch cannot steal or release a drag, and interrupted input resets',()=>{
+  const handlers={};
+  const el={addEventListener:(type,cb)=>handlers[type]=cb,
+    setPointerCapture(i){this.id=i;},hasPointerCapture(i){return this.id===i;},releasePointerCapture(){this.id=null;}};
+  let value=0;
+  const reset=trackDrag(el,()=>true,e=>value=e.pointerId,()=>value=0);
+  handlers.pointerdown({pointerId:1,button:0});
+  handlers.pointerdown({pointerId:2,button:0});
+  handlers.pointermove({pointerId:2});
+  handlers.pointerup({pointerId:2});
+  assert.equal(value,1);
+  handlers.pointercancel({pointerId:1});
+  assert.equal(value,0);
+  handlers.pointerdown({pointerId:3,button:0});
+  reset();
+  assert.equal(el.id,null);
+  assert.equal(value,0);
 });

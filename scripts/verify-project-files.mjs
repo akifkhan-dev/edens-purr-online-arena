@@ -22,6 +22,7 @@ const REQUIRED_FILES = [
   'public/js/multiplayer-bridge.js',
   'public/js/bot-arena.js',
   'public/js/match-rules.js',
+  'public/js/arena-input.js',
   'tests/match-flow.test.mjs',
   'tests/bot-arena.test.mjs',
   'tests/security-and-multiplayer.test.mjs'

@@ -1,5 +1,5 @@
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
-import { BotArena } from '../../public/js/bot-arena.js';
+import { BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -131,7 +131,12 @@ class GameRoom {
       this.initBots();
       this.beginRound(1);
     }
-    Object.assign(p, { inMatch:true, score:0, x:0,y:0,z:8,rotY:0,vx:0,vy:0,vz:0 });
+    // Start inside the protected plaza, leaving room between human players.
+    const others = this.entrants;
+    const spots = [8,3,-2,-7].flatMap(z=>[0,5,-5,10,-10]
+      .filter(x=>Math.hypot(x,z)<=12).map(x=>({x,z})));
+    const spawn = spots.find(s=>others.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>=4)) || spots[0];
+    Object.assign(p, { inMatch:true, score:0, ...spawn,y:0,rotY:Math.PI,vx:0,vy:0,vz:0 });
     this.resetForRound(p);
     this.io.to(p.socketId).emit('match:state', this.matchState(p));
     return this.save(p,{inActiveMatch:true,pendingDisconnectPenalty:false});
@@ -348,7 +353,10 @@ class GameRoom {
       p[key] = Math.max(0,(p[key] || 0)-dt);
     }
     if (!p.hopResetTimer) p.hopCount = 0;
-    if (!p.pounceTimer) p.isPouncing = false;
+    if (p.isPouncing && !p.pounceTimer) {
+      p.isPouncing = false;
+      this.io.to(p.socketId).emit('arena:event',{type:'miss',id:p.id});
+    }
     if (p.freezeTimer || p.unconsciousTimer || p.napTimer) return;
     if (Math.hypot(p.x-p.lastMovedX,p.z-p.lastMovedZ) > 1.25 || p.isPouncing || p.hopResetTimer) {
       p.lastMovedX = p.x;
@@ -365,25 +373,23 @@ class GameRoom {
   }
 
   async tick(dt) {
+    if (!this.players.size) return;
     const active = this.entrants.filter(p=>p.connected);
     if (active.length) {
       for (const p of active) this.updatePlayer(p,dt);
       const live = active.filter(p=>p.inMatch);
       this.arena.step(dt,live,[...this.collectibles.values()],()=>this.randomIslandPosition());
       for (const p of live) {
-        if (!p.inMatch || p.hazardCooldown || p.napTimer || p.freezeTimer || p.unconsciousTimer || p.superpowerTimer) continue;
-        for (const h of this.arena.hazards) {
-          if (p.y >= (h.mine ? 1.8 : 1.4) || Math.hypot(p.x-h.x,p.z-h.z) >= (h.mine ? 1.85 : 1.45)) continue;
-          if (h.mine) p.score = Math.max(0,p.score - 15);
-          p.hazardCooldown = .65;
-          this.onArenaEvent({type:h.mine ? 'mine' : 'swept', id:p.id, angle:Math.atan2(p.x-h.x,p.z-h.z)});
-          break;
-        }
+        const hit = hazardContact(p,this.arena.hazards);
+        if (!hit) continue;
+        if (hit.type === 'mine') p.score = Math.max(0,p.score - 15);
+        p.hazardCooldown = HAZARD_RECOVERY;
+        this.onArenaEvent(hit);
       }
       this.remaining = Math.max(0,this.remaining-dt);
       if (this.remaining < 1e-8) this.finishRound();
     }
-    this.broadcastSnapshot();
+    if (active.length || this.players.size > 1) this.broadcastSnapshot();
   }
 
   broadcastSnapshot() {
@@ -391,7 +397,7 @@ class GameRoom {
     for (const p of this.players.values()) {
       if (!p.connected) continue;
       playersPayload.push({
-        id: p.id, name: p.name, playing:p.inMatch, breed: p.breed,
+        id: p.id, name: p.name, playing:p.inMatch, breed: p.breed, speed:Math.hypot(p.vx,p.vz),
         superpowerTimer:p.superpowerTimer, pounceTimer:p.pounceTimer, outfit: p.outfit, hat: p.hat,
         useCustomColors: p.useCustomColors, customEyeLeft: p.customEyeLeft, customEyeRight: p.customEyeRight,
         x: p.x, y: p.y, z: p.z, rotY: p.rotY, score: p.score,
@@ -402,7 +408,8 @@ class GameRoom {
       });
     }
     const botsPayload = [];
-    for (const b of this.bots.values()) {
+    const entrants = this.entrants;
+    for (const b of entrants.length ? this.bots.values() : []) {
       botsPayload.push({
         id: b.id, name: b.name, breed: b.breed, outfit: b.outfit, hat: b.hat,
         isBot: true, x: b.x, y: b.y, z: b.z, rotY: b.rotY, score: b.score,
@@ -411,7 +418,7 @@ class GameRoom {
         isPouncing: b.isPouncing, unconsciousTimer: Number((b.unconsciousTimer || 0).toFixed(1))
       });
     }
-    for (const p of this.entrants) {
+    for (const p of entrants) {
       if (p.connected) this.io.to(p.socketId).emit('match:state',this.matchState(p));
     }
     this.io.to(this.roomId).emit('world:snapshot', {

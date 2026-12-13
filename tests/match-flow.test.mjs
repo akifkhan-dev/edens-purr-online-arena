@@ -66,6 +66,7 @@ test('a pickup and human boop score once and lobby visitors cannot earn points',
   const a=await join(), b=await join(), lobby=await join();
   await a.play();await b.play();
   Object.assign(lobby.p,{x:0,z:8,score:99999});
+  assert.ok(Math.hypot(a.p.x-b.p.x,a.p.z-b.p.z)>=4);
   b.p.x=1;
   room.collectibles.set('orb',{id:'orb',x:0,z:8,value:35});
   a.socket.emit('match:complete');
@@ -224,4 +225,27 @@ test('local development saves retain the same session, unlocks and rewards after
   assert.equal(p.name,'Luna');
   assert.equal(p.sfxVolume,23);
   assert.ok(p.unlockedOutfits.includes('com_1'));
+});
+
+test('miss feedback is private, and a mine only charges once during recovery', {timeout:8000}, async t=>{
+  const {join,room}=await game(t);
+  const a=await join(), b=await join();
+  await a.play();await b.play();
+  b.p.x=30;
+  room.arena.layout={pads:[],beams:[],mines:[]};
+  const events=[];
+  b.socket.on('arena:event',e=>events.push(e.type));
+  const miss=once(a.socket,'arena:event');
+  room.handlePlayerAction(a.p.id,{type:'pounce'});
+  for(let i=0;i<7;i++) await room.tick(1/15);
+  assert.equal((await miss)[0].type,'miss');
+  assert.equal(a.p.score,0);
+  const mine=once(b.socket,'arena:event');
+  room.arena.layout.mines.push({baseX:0,baseZ:8,patrolRadius:0,phase:0});
+  a.p.score=80;
+  for(let i=0;i<12;i++) await room.tick(1/15);
+  await mine;
+  assert.deepEqual(events,['mine']);
+  assert.equal(a.p.score,65);
+  assert.equal((await a.profile()).walletPoints,350);
 });

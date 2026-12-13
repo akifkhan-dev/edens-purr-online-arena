@@ -15,6 +15,14 @@ Open [localhost on port 3000](http://localhost:3000). For a multiplayer check, o
 
 The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL and access to the external Three.js, style, font and icon resources.
 
+## Playing
+
+- Use WASD, the arrow keys or the joystick to move. Drag the arena to turn the camera. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
+- Press Space to boop in the direction of the pink arrow. Press E or Shift to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
+- P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
+- A warning means a bot has committed to a pounce. Move sideways or hop clear. A successful boop earns 35 points. A friendly high-paw gives each cat 15 points.
+- The spawn area and bounce pads are clear of mines and sweepers. Later rounds have at most 24 mines and four sweepers. After a hazard hit, players and bots have 0.95 seconds to recover before another hazard can hit them.
+
 ## Match rules
 
 Seven medium bots share the arena with the players. The room decides online pickups, boops, hazards, round changes, eliminations, and rewards. Everyone plays three rounds with a cumulative score. A positive first-place score clears the level and earns 850 extra points. Ties at the top share the win. A bot can win. Finishing early requires every active human to complete their goals and opt in.

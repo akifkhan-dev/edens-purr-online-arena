@@ -5,6 +5,8 @@ const disabled = cat => cat.inMatch === false || cat.napTimer > 0 || cat.freezeT
 const friends = (a,b) => a.friends?.includes(b.name) || b.friends?.includes(a.name);
 const decrement = (cat, key, dt) => { cat[key] = Math.max(0, (cat[key] || 0) - dt); };
 
+// Each footprint reserves the whole swept path. The spawn circle, bounce pads
+// and other hazards stay clear even at the outer edge of the patrol.
 export function arenaLayout(level, round) {
   let seed = level * 1000 + round * 100 + 17;
   function random() {
@@ -12,26 +14,87 @@ export function arenaLayout(level, round) {
     return seed / 4294967296;
   }
   const mines = [], beams = [], pads = [];
-  const count = 10 + (level - 1) * 4 + (round - 1) * 5;
-  for (let i = 0; i < count; i++) {
-    const angle = i / count * 2 * Math.PI + random() * .3;
-    const radius = 12 + random() * 73;
-    mines.push({ baseX: Math.cos(angle) * radius, baseZ: Math.sin(angle) * radius,
-      phase: random() * 2 * Math.PI, patrolRadius: 2 + round * 1.4 + level * .5 });
-  }
-  const sweepers = Math.min(7, 1 + Math.floor(level / 2) + round);
-  for (let i = 0; i < sweepers; i++) {
-    const angle = i / sweepers * 2 * Math.PI, radius = 24 + (i % 3) * 22;
-    beams.push({ x: Math.cos(angle) * radius, z: Math.sin(angle) * radius,
-      length: 13 + round * 1.5, speed: (1.4 + round * .45 + level * .18) * (i % 2 ? -1 : 1) });
-  }
+  const tier = Math.min(10, Math.max(0, level-1));
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * 2 * Math.PI;
-    const radius = [1, 3].includes((level - 1) % 5) ? [18,42,66][i % 3] : [24,56][i % 2];
-    pads.push({x: Math.cos(a) * radius, z: Math.sin(a) * radius});
+    const r = [1, 3].includes((level - 1) % 5) ? [18,42,66][i % 3] : [24,56][i % 2];
+    pads.push({x:Math.cos(a)*r, z:Math.sin(a)*r});
   }
-  return { mines, beams, pads };
+  const reserved = [{x:0,z:0,r:14}, ...pads.map(p=>({...p,r:3.5}))];
+  function place(r) {
+    for (let i=0; i<180; i++) {
+      const a = random()*Math.PI*2;
+      const radius = 15+r + random()*(74-2*r);
+      const p = {x:Math.cos(a)*radius, z:Math.sin(a)*radius, r};
+      if (reserved.some(q => distance(p,q) < r + q.r + 1)) continue;
+      reserved.push(p);
+      return p;
+    }
+  }
+  const length = 10 + round + tier*.15;
+  const speed = 1.05 + round*.16 + tier*.04;
+  for (let i=0; i<1+Math.floor(round/2)+Math.floor(tier/4); i++) {
+    const p = place(length+1.45);
+    if (p) beams.push({x:p.x,z:p.z,length,speed:speed*(i%2 ? -1 : 1)});
+  }
+  const patrolRadius = 2 + round*.4 + tier*.12;
+  for (let i=0; i<8 + tier + (round-1)*3; i++) {
+    const p = place(patrolRadius+1.85);
+    if (p) mines.push({baseX:p.x, baseZ:p.z, phase:random()*2*Math.PI, patrolRadius});
+  }
+  return {mines, beams, pads};
 }
+
+// Reuse the same collision objects on every tick. A beam is one continuous
+// line segment, so contact at either end is consistent with the visible bar.
+export function updateHazards(layout, time, out) {
+  let i = 0;
+  for (const m of layout.mines) {
+    const h = out[i++] ??= {};
+    const a = time*1.6 + m.phase;
+    h.mine = true;
+    h.x = m.baseX + Math.cos(a)*m.patrolRadius;
+    h.z = m.baseZ + Math.sin(a)*m.patrolRadius;
+  }
+  for (const beam of layout.beams) {
+    const h = out[i++] ??= {};
+    const a = -beam.speed*time;
+    h.mine = false;
+    h.x = beam.x;
+    h.z = beam.z;
+    h.length = beam.length;
+    h.dx = Math.cos(a);
+    h.dz = Math.sin(a);
+    h.direction = Math.sign(beam.speed);
+  }
+  out.length = i;
+  return out;
+}
+
+function along(h, x, z) {
+  return Math.min(h.length, Math.max(0, (x-h.x)*h.dx + (z-h.z)*h.dz));
+}
+
+function gapSquared(h, x, z) {
+  if (!h.mine) {
+    const r = along(h,x,z);
+    x -= r*h.dx;
+    z -= r*h.dz;
+  }
+  return (x-h.x)**2 + (z-h.z)**2;
+}
+
+export function hazardContact(cat, hazards) {
+  if (disabled(cat) || cat.superpowerTimer > 0 || cat.hazardCooldown > 0) return;
+  for (const h of hazards) {
+    if (cat.y >= (h.mine ? 1.8 : 1.4) || gapSquared(h,cat.x,cat.z) >= (h.mine ? 1.85**2 : 1.45**2)) continue;
+    const angle = h.mine ? Math.atan2(cat.x-h.x,cat.z-h.z) :
+      Math.atan2(h.direction*h.dz, -h.direction*h.dx);
+    return {type:h.mine ? 'mine' : 'swept',id:cat.id,angle};
+  }
+}
+
+export const HAZARD_RECOVERY = .95;
 
 export class BotArena {
   constructor(profiles, emit, random = Math.random) {
@@ -45,6 +108,7 @@ export class BotArena {
         boopTimestamps: [], hopCount: 0, napTimer: 0, unconsciousTimer: 0, freezeTimer: 0,
         isPouncing: false, pounceTimer: 0, hitDelay: 0, social: 6 + random() * 16 };
     });
+    this.hazards = [];
     this.elapsed = 0;
     this.setRound(1, 1);
   }
@@ -56,7 +120,7 @@ export class BotArena {
     this.roundTime = 0;
     for (const b of this.bots) {
       Object.assign(b, { superpowerTimer: 0, usedPower: false, think: this.random() * .55,
-        attackDelay: 3 + this.random() * 5, charge: 0, target: null, orb: null });
+        hazardCooldown:0, dodgeCooldown:0, sidestep:0, attackDelay: 3 + this.random() * 5, charge: 0, target: null, orb: null });
     }
   }
 
@@ -66,11 +130,18 @@ export class BotArena {
   decide(b, cats, orbs) {
     b.think = .45 + this.random() * .55;
     let best = Infinity;
+    const previous = b.orb;
     b.orb = null;
     for (const orb of orbs) {
-      const contested = this.bots.some(other => other !== b && other.orb === orb.id);
-      const cost = distance(b, orb) * (orb.type === 'star' ? .79 : 1)
-        + (contested ? 7 : 0) + this.random() * 9;
+      const d = distance(b,orb);
+      const value = d * (orb.type === 'star' ? .8 : 1);
+      if (value > best + 2) continue;
+      // Let a closer rival take a contested pickup when a clear route exists.
+      const losingRace = cats.some(c => c !== b && !disabled(c) &&
+        (!c.isBot || c.orb === orb.id) && distance(c,orb)+2 < d && distance(c,orb) < 10);
+      const unsafe = !b.superpowerTimer && this.hazards.some(h => gapSquared(h,orb.x,orb.z) < 12);
+      const cost = value + (losingRace ? 9 : 0) + (unsafe ? 12 : 0)
+        - (orb.id === previous ? 2 : 0) + this.random()*8;
       if (cost < best) { best = cost; b.orb = orb.id; }
     }
     if (!b.usedPower && this.roundTime > 16 && b.score >= 120 &&
@@ -80,15 +151,30 @@ export class BotArena {
       this.emit({type:'omega', id:b.id});
     }
     if (b.attackDelay <= 0 && !b.target && this.random() < .42) {
-      let range = 13;
+      let bestRival = Infinity;
       for (const rival of cats) {
         if (rival === b || disabled(rival) || rival.hitDelay > 0 || rival.challengeDelay > 0 ||
             this.bots.some(other => other.target === rival.id)) continue;
         const d = distance(b, rival);
-        if (d < range) { range = d; b.target = rival.id; b.chase = 2.1; }
+        if (d > 13 || rival.isPouncing || rival.y > 2.5) continue;
+        const priority = d - (rival.score > b.score ? 2 : 0) + (friends(b,rival) ? 3 : 0);
+        if (priority < bestRival) { bestRival = priority; b.target = rival.id; b.chase = 2.1; }
       }
     }
-    if (!b.target && b.social <= 0) {
+    // A dodge is a short commitment made at decision time. Players can
+    // bait it, and the same bot cannot dodge again for several seconds.
+    if (!b.dodgeCooldown && b.y === 0 && !b.charge) {
+      const threat = cats.find(c => c !== b && !friends(c,b) && (c.isPouncing || c.charge > 0)
+        && !disabled(c) && distance(b,c)<8 &&
+        Math.sin(c.rotY)*(b.x-c.x)+Math.cos(c.rotY)*(b.z-c.z) > distance(b,c)*.75);
+      if (threat && this.random() < .38) {
+        b.sidestep = .36;
+        b.dodgeCooldown = 5;
+        b.dodgeAngle = threat.rotY + (this.random() < .5 ? -1 : 1)*Math.PI/2;
+        b.target = null;
+      }
+    }
+    if (!b.target && !b.sidestep && b.social <= 0) {
       const type = ['purr','meow','loaf','cheer'][Math.floor(this.random() * 4)];
       if (type === 'loaf') b.loafTimer = 2.8;
       this.emit({type, id:b.id});
@@ -113,19 +199,28 @@ export class BotArena {
   steer(b, cats, orbs, dt) {
     if (!b.charge && b.think <= 0) this.decide(b,cats,orbs);
     if (b.loafTimer || disabled(b)) { b.vx = b.vz = 0; return; }
-    let target = cats.find(c => c.id === b.target);
+    if (b.sidestep > 0) {
+      b.rotY = b.dodgeAngle;
+      b.vx = b.speed*Math.sin(b.rotY);
+      b.vz = b.speed*Math.cos(b.rotY);
+      return;
+    }
+    let target = b.target && cats.find(c => c.id === b.target);
     if (!target || disabled(target) || target.hitDelay > 0 || b.chase <= 0 || distance(b,target) > 16) {
       if (b.target) b.attackDelay = 2;
       b.target = null;
       b.charge = 0;
       target = null;
     }
-    if (target && !b.charge && distance(b,target) < 7.2 && b.y < .35) {
+    if (target && !b.charge && distance(b,target) < 7.2 && b.y < .35 && !(target.y > 2.5)) {
       if (!target.isBot) target.challengeDelay = this.recovery * .55;
       b.charge = .32 + this.random() * .28;
       b.chase = 1;
-      b.rotY = Math.atan2(target.x - b.x, target.z - b.z) + (this.random() - .5) * .66;
-      this.emit({type:'ready', id:b.id});
+      // Lead a moving rival a little, then lock aim during the visible wind-up.
+      const lead = v => Math.max(-1.6,Math.min(1.6,(v || 0)*.2));
+      b.rotY = Math.atan2(target.x + lead(target.vx) - b.x,
+        target.z + lead(target.vz) - b.z) + (this.random() - .5) * .66;
+      this.emit({type:'ready', id:b.id, target:target.id});
     }
     if (b.charge > 0) {
       b.vx = b.vz = 0;
@@ -147,6 +242,16 @@ export class BotArena {
     if (!goal) { b.vx = b.vz = 0; return; }
     const speed = b.speed * (b.superpowerTimer ? 1.44 : 1);
     b.rotY = Math.atan2(goal.x - b.x, goal.z - b.z);
+    if (!b.superpowerTimer && b.y === 0) {
+      const x = b.x + Math.sin(b.rotY)*3, z = b.z + Math.cos(b.rotY)*3;
+      for (const h of this.hazards) {
+        if (gapSquared(h,x,z) > 9 || gapSquared(h,b.x,b.z) < 5) continue;
+        const side = (h.x-b.x)*Math.cos(b.rotY) - (h.z-b.z)*Math.sin(b.rotY);
+        b.rotY += side > 0 ? -.85 : .85;
+        if (!b.hopReset && this.random() < 1-Math.exp(-3*dt)) this.hop(b);
+        break;
+      }
+    }
     const follow = 1 - Math.exp(-6 * dt);
     b.vx += (speed * Math.sin(b.rotY) - b.vx) * follow;
     b.vz += (speed * Math.cos(b.rotY) - b.vz) * follow;
@@ -154,7 +259,7 @@ export class BotArena {
 
   move(b, cats, orbs, dt) {
     for (const key of ['napTimer','freezeTimer','unconsciousTimer','hopReset','loafTimer',
-      'superpowerTimer','pounceTimer','attackDelay','chase','think','social','knockback']) decrement(b,key,dt);
+      'superpowerTimer','pounceTimer','attackDelay','chase','think','social','knockback','dodgeCooldown','sidestep','hazardCooldown']) decrement(b,key,dt);
     if (!b.hopReset) b.hopCount = 0;
     if (!b.pounceTimer || disabled(b)) b.isPouncing = false;
     if (disabled(b)) {
@@ -180,28 +285,22 @@ export class BotArena {
     }
     if (disabled(b) || b.knockback) return;
     if (b.y === 0 && this.layout.pads.some(p => distance(b,p) < 2.5)) b.vy = 16.5;
-    if (b.superpowerTimer) return;
-    for (const hazard of this.hazards) {
-      const d = distance(b,hazard);
-      if (d < 4 && d > 2.3 && !b.isPouncing && !b.charge && b.y === 0 &&
-          this.random() < 1 - Math.exp(-5 * dt)) this.hop(b);
-      if (d >= (hazard.mine ? 1.85 : 1.45) || b.y >= (hazard.mine ? 1.8 : 1.4) || disabled(b)) continue;
-      const a = Math.atan2(b.z - hazard.z,b.x - hazard.x);
-      b.vx = Math.cos(a) * 23;
-      b.vz = Math.sin(a) * 23;
-      b.vy = 10;
-      b.knockback = .47;
-      b.isPouncing = false;
-      b.charge = 0;
-      if (hazard.mine) b.score = Math.max(0,b.score - 15);
-      this.emit({type:hazard.mine ? 'mine' : 'swept', id:b.id});
-      break;
-    }
+    const hit = hazardContact(b,this.hazards);
+    if (!hit) return;
+    b.vx = Math.sin(hit.angle)*23;
+    b.vz = Math.cos(hit.angle)*23;
+    b.vy = 10;
+    b.knockback = .47;
+    b.hazardCooldown = HAZARD_RECOVERY;
+    b.isPouncing = false;
+    b.charge = 0;
+    if (hit.type === 'mine') b.score = Math.max(0,b.score-15);
+    this.emit(hit);
   }
 
   boop(a, v) {
     if (!a.isPouncing || disabled(a) || disabled(v) || (a.isBot || v.isBot ? v.hitDelay : v.pvpDelay) > 0 ||
-        v.pounceTimer > .1 || distance(a,v) >= 2.15 || a === v) return;
+        v.pounceTimer > .1 || distance(a,v) >= 2.15 || Math.abs((a.y || 0)-(v.y || 0)) > 2.3 || a === v) return;
     a.isPouncing = false;
     a.pounceTimer = 0;
     const friendly = !!friends(a,v);
@@ -247,16 +346,7 @@ export class BotArena {
       decrement(p,'challengeDelay',dt);
       decrement(p,'pvpDelay',dt);
     }
-    this.hazards = this.layout.mines.map(m => {
-      const a = this.roundTime * 1.6 + m.phase;
-      return {x:m.baseX + Math.cos(a)*m.patrolRadius, z:m.baseZ + Math.sin(a)*m.patrolRadius, mine:true};
-    });
-    for (const beam of this.layout.beams) {
-      const a = -beam.speed * this.roundTime;
-      for (let r = 1.5; r <= beam.length; r += 2) {
-        this.hazards.push({x:beam.x + Math.cos(a)*r, z:beam.z + Math.sin(a)*r});
-      }
-    }
+    updateHazards(this.layout,this.roundTime,this.hazards);
     for (const bot of this.bots) this.move(bot,cats,orbs,dt);
     for (const orb of orbs) {
       let winner = null, nearest = 1.85, magnet = null, reach = 16;
