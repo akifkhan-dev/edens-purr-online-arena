@@ -252,3 +252,14 @@ body:not(.roaming) #meteor {display:none}
 #lane-aim {width:min(50vw,225px);accent-color:#66ebc9;touch-action:none}
 @media(max-width:560px){#course-hud:has(#cat-view:not([hidden])) #course-help{display:none}#lane:not([hidden]){top:110px}}
 @media(max-height:500px){#lane:not([hidden]){top:84px;padding:5px 12px}}
+#wander #my-cat {background:#8b365a;color:#fff4de}
+#haven-body {display:grid;gap:8px}
+#haven-body :is(button,p,select) {white-space:pre-line;line-height:1.4;padding:11px 15px;border-radius:14px;text-align:left;font-size:14px;margin:0}
+#haven-body button {color:#fff8ed;background:#25615f;font-weight:750}
+#haven-body button:hover {background:#814667}
+#haven-body button:disabled {color:#686175;background:#e8e3ed}
+#haven-body p {background:#f2e6d6;color:#443155}
+#haven-body select {background:white;border:1px solid #d0bfa9;width:100%}
+#house-items .floor-map {position:relative;display:block;min-height:148px;width:100%;border-radius:14px;background-color:#265658;background-image:linear-gradient(#ffffff24 1px,transparent 1px),linear-gradient(90deg,#ffffff24 1px,transparent 1px);background-size:6.25% 12.5%;touch-action:none;cursor:move}
+.floor-map :is(span,small) {position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:24px;pointer-events:none}
+.floor-map span {color:#ffbb63}

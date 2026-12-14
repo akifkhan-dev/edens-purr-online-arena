@@ -1,3 +1,4 @@
+import {stats} from './explore-rank.js';
 // Shared by Explore, the neighborhood validator and the race server.
 export const regions=[
   ['Whispering Woods',-83,-49,'Hide and seek','Find three kittens among the trees.'],
@@ -34,14 +35,24 @@ export function pose(w,id){
 export function pack(w,items){
   if(!items.length)return [];
   const entries=Object.keys(furniture).filter(id=>items.includes(id)&&placeOK(w,id,w.layout?.[id])).map(id=>[id,w.layout[id]]);
+  // Only the four public display counts accompany furniture placements.
+  const display=w.display||[items.includes('tank')?w.life?.fish||0:0,
+    items.includes('butterfly')?w.life?.wings||0:0,
+    items.includes('trophies')&&w.haven?Math.ceil(stats(w).badges/4):0,(w.haven?.relics||0)&14];
+  if(display.some(Boolean))entries.push(['_show',display]);
   return entries.length?[...items,'@'+JSON.stringify(Object.fromEntries(entries))]:items;
 }
 export function unpack(items){
   const data=items.filter(x=>x.startsWith('@'));
   if(data.length>1)throw Error('Bad placement');
   const owned=items.filter(x=>!x.startsWith('@')),layout=data.length?JSON.parse(data[0].slice(1)):{};
+  const display=layout?._show;
+  if(display!==undefined){
+    if(!Array.isArray(display)||display.length!==4||display.some((n,i)=>!Number.isInteger(n)||n<0||n>[7,31,5,14][i]))throw Error('Bad display');
+    delete layout._show;
+  }
   if(!layout || Array.isArray(layout)||typeof layout!=='object'||Object.entries(layout).some(([id,p])=>!owned.includes(id)||!placeOK({owned},id,p)))throw Error('Bad placement');
-  return {owned,layout,hidden:[]};
+  return {owned,layout,hidden:[],...(display?{display}:{})};
 }
 export function fish(roll,night){
   if(night&&roll<.1)return ['Moon koi',110];

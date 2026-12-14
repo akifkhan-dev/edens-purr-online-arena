@@ -1,3 +1,4 @@
+import {haven} from './haven.js';
 import {arcades,rankPanel} from './explore-rank.js';
 import {arches,playroom} from './arcade.js';
 import {festival} from './festival.js';
@@ -229,6 +230,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const markers=buildMarkers(T,world);
   const arcadeGates=arches(T,world);
   const rank=rankPanel(w(),announce);
+  const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -358,6 +360,9 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       w().bestTimes[id]=Math.min(w().bestTimes[id]||Infinity,seconds);
       w().cooldowns??={};w().cooldowns[id]=now()+45000;
     }
+    if(amount&&play?.id===2)skills.bonus(6);
+    if(amount&&play?.id===3)skills.bonus(5);
+    if(amount)skills.feel('Proud','★');
     reset();
     if(amount&&!explore.commit(amount))return announce('Check save storage');
     outcome(!!amount,amount?name+' · +'+amount+' pts':name);
@@ -601,6 +606,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       if(f!==Number(up)||dist(pos,point(x,z-7))>2.35)continue;
       const label={bed:'Nap',sofa:'Curl up',pole:'Scratch',bowls:'Eat',mat:'Loaf'}[id];
       show('At home',label,()=>{
+        skills.remember(id);
         const long=['bed','sofa','mat'].includes(id);
         rest={id,start:t,end:t+(long?60:5),yaw:id==='sofa'?0:angle,label};
         const reach=id==='pole'||id==='bowls'?1:0;
@@ -631,8 +637,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     let mood=rest?.id;
     if(!mood&&idle>3){
-      const s=idle%52;
-      mood=near?'hello':s<7?'watch':s<12?'groom':s<17?'chase':s<24?'sit':s<37?'sleep':'';
+      mood=skills.idleMood(idle,near);
     }
     if(!play){
       bug.visible=mood==='watch';
@@ -649,6 +654,12 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       h.rotation.x=-.22+.09*Math.sin(t*7);
       if(mood==='hello'&&t>(cat.greeted||0)){cat.greeted=t+14;cat.showEmote('♥');}
     }
+    if(mood==='stretch'){
+      const ease=Math.sin(Math.PI*((idle-3)%42<6?(idle-3)%42/6:((idle-3)%42-10)/5));
+      h.rotation.x=.3*ease;v.scale.y*=1-.2*ease;
+      for(const p of cat.paws.slice(0,2))p.rotation.x=-1.45*ease;
+    }
+    if(mood==='scratch'){h.rotation.z=.25;cat.paws[2].rotation.x=-1.75+.37*Math.sin(t*18);}
     if(mood==='chase')cat.targetRotationY=cat.rotationY+.44;
     if(mood==='groom'||mood==='pole'){
       h.rotation.x=.28+.21*Math.sin(t*9);
@@ -715,7 +726,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
         pos.x=b.x+b.radius*Math.cos(a);pos.z=b.z+b.radius*Math.sin(a);
       }
     }
-    if(up&&(Math.abs(pos.x)>6.3||Math.abs(pos.z+7)>3.95))up=false;
+    if(up&&(Math.abs(pos.x)>6.3||pos.z< -10.95||pos.z>(has('balcony')?.35:-3.05)))up=false;
     floor=up?5:0;
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
@@ -741,7 +752,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
+    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -769,14 +780,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(v)show(v.object,v.action,()=>travel(v));
-      else if(!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
+      else if(!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,get perched(){return fair.perched;},get speed(){return fair.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,skills,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -789,7 +800,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);fair.stop();village.stop();back.onclick=null;
+      leave(true);skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

@@ -295,7 +295,7 @@ export async function createEdenServer() {
     let lastPose=0,pose;
     const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
     const quitDuel=duels(socket,()=>room?.region,inField,()=>pose);
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(27).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(28).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -470,6 +470,11 @@ export async function createEdenServer() {
       leaveTea();tea=group;teas.set(code,group);socket.join(group.channel);
       return {code,items:group.items};
     });
+    houseEvent('market:act',z.object({
+      kind:z.enum(['view','order','swap','cancel','craft','bonus','note']),
+      item:z.number().int().min(0).max(11).optional(),want:z.number().int().min(0).max(11).optional(),
+      plot:z.string().uuid().optional(),id:z.string().uuid().optional()
+    }).strict(),req=>inField()?db.exchange(room.region,userId,club.name(),req,pose):{error:'Enter Explore first'});
     houseEvent('houses:list',z.number().int().min(0).max(1000000),
       page=>db.neighbors(userId,room.region,page,plots.length));
     houseEvent('houses:vote',z.object({id:z.string().uuid(),reaction:z.enum(['Cozy','Creative','Dream garden'])}),
@@ -479,13 +484,13 @@ export async function createEdenServer() {
       slot:z.number().int().min(1).max(3),
       items:z.array(z.string().max(350)).max(catalogue.length+1)
     }).strict(),async({slot,items})=>{
-      let layout;
-      try{({owned:items,layout}=unpack(items));}catch{return {error:'Invalid layout'};}
+      let layout,display;
+      try{({owned:items,layout,display}=unpack(items));}catch{return {error:'Invalid layout'};}
       if(items.some(id=>!catalogue.some(i=>i.id===id))||!validPaint(items) || new Set(items).size!==items.length ||
          catalogue.some(i=>items.includes(i.id)&&i.needs&&!items.includes(i.needs)))
         return {error:'Invalid layout'};
       const ordered=catalogue.map(i=>i.id).filter(id=>items.includes(id));
-      if(await db.putHouse(userId,slot,pack({owned:ordered,layout},ordered))) socket.to('houses:'+room.region).emit('houses:changed');
+      if(await db.putHouse(userId,slot,pack({owned:ordered,layout,display},ordered))) socket.to('houses:'+room.region).emit('houses:changed');
       return {ok:true};
     });
     socket.on('watch:start',()=>{

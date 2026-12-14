@@ -1,3 +1,4 @@
+import {stats} from './explore-rank.js';
 import {pose} from './island-rules.js';
 import {sites,plots,HOME_SCALE} from './explore.js';
 
@@ -135,8 +136,17 @@ export function cottage(T,state) {
     kit.box(oak,0,5,0,10.4,.21,6.6);
     for(const x of [-5,5])for(const z of [-3.2,3.2])kit.box(oak,x,7.45,z,.35,5,.34);
     for(let i=-5;i<=5;i++)kit.box(cream,i,7.4,-3.15,.99,4.72,.28);
-    kit.box(oak,0,6,3.2,10.4,.15,.15);
-    for(let i=-5;i<=5;i++)kit.box(oak,i,5.5,3.2,.13,1,.13);
+    const front=has('balcony')?6.1:3.2;
+    if(has('balcony')){
+      for(let j=-5;j<=5;j++)kit.box(j%2?0xc27e51:0xe0ab6f,j,5,4.68,.98,.18,3.02);
+      for(const x of [-5,5]){
+        kit.box(oak,x,6,4.7,.16,.18,3.1);
+        kit.box(oak,x,3,6,.27,6,.27);
+        kit.ball(gold,x,6.24,6,.25,.28,.25);
+      }
+    }
+    kit.box(oak,0,6,front,10.4,.15,.15);
+    for(let i=-5;i<=5;i++)kit.box(oak,i,5.5,front,.13,1,.13);
     kit.finish();
   }
   const tiles=has('lagoon')?[0x146078,0x2aa6ac]:has('plum')?[0x623573,0xa85a98]:[rose,0xd84462];
@@ -210,8 +220,62 @@ export function cottage(T,state) {
     }
     finish();
   }
-  const live=[],life=state.life||{};
+  const live=[],life=state.life||{fish:state.display?.[0],wings:state.display?.[1]};
   root.userData.live=t=>{for(const fn of live)fn(t);};
+  if(has('wing')){
+    box(0xcf9967,9,.09,0,6.2,.2,6.2);
+    box(cream,9,2.25,-3,6.2,4.5,.22);
+    box(0x964b56,9,4.6,0,6.7,.34,6.8);
+    for(const x of [6.1,11.9])box(oak,x,2.35,2.9,.28,4.7,.28);
+    for(let i=0;i<3;i++){
+      box(oak,9,.45+i*1.16,-2.52,5,.19,.83);
+      for(let j=0;j<11;j++)box([mint,rose,gold,0x4975ac][(j+i)%4],7+j*.4,.94+i*1.16,-2.53,.34,.78+(j%3)*.08,.6);
+    }
+    disc(0xf1b579,9,.22,0,2,.16,1.75);ball(rose,9,.49,0,1.5,.48,1.24);
+  }
+  if(has('stall')){
+    for(const x of [8,12])box(oak,x,1.86,5,.21,3.72,.21);
+    for(let j=0;j<9;j++)box(j%2?cream:0xdb4a62,7.8+j*.55,3.8,5,.55,.28,3);
+    box(oak,10,.8,5,4.8,1.55,1.82);box(cream,10,1.63,5,5,.18,2);
+    for(let i=0;i<12;i++)ball([rose,gold,mint][i%3],8.25+(i%6)*.68,1.94,4.7+Math.floor(i/6)*.64,.32,.32,.32);
+  }
+  if(has('trophies')){
+    const n=state.haven?Math.ceil(stats(state).badges/4):state.display?.[2]||0;
+    box(oak,0,3.24,-2.68,5.9,.18,.75);
+    for(let j=0;j<n;j++){
+      const x=j*1.07-2.14;
+      disc(oak,x,3.47,-2.68,.36,.27,.29);disc(gold,x,3.74,-2.68,.1,.38,.1);
+      ball(gold,x,4,-2.68,.36,.33,.29);
+      for(const s of [-1,1])ring(gold,x+s*.32,4,-2.68,.15,.18,.14);
+    }
+  }
+  if(state.haven||state.display){
+    const h=state.haven||{relics:state.display[3],beds:[]};
+    if(h.relics&2){disc(oak,-3,.6,4.45,.33,1.2,.33);ball(rose,-3,1.17,4.45,.82,.35,.72);}
+    if(h.relics&4){disc(oak,3,1,4.45,.12,2,.12);ball(gold,3,2.1,4.45,.57,.62,.57);}
+    if(h.relics&8){box(0x675785,-4,.46,4.6,1,.9,.9);ring(cream,-4,1.45,4.6,.62,.62,.6);}
+    h.beds.forEach((b,i)=>{
+      const x=5.75+(i%2)*2.05,z=-7.1+Math.floor(i/2)*2;
+      box(oak,x,.22,z,1.96,.44,1.93);box(b?.ready?0x542d32:0x774639,x,.44,z,1.72,.05,1.72);
+      if(!b)return;
+      const sprout=new T.Group(),k=studio(T,sprout);
+      root.add(sprout);sprout.position.set(x,.48,z);
+      k.disc(mint,0,.54,0,.08,1.08,.08);
+      for(const s of [-1,1])k.ball(0x60b652,s*.29,.61,0,.44,.15,.23,s*.49);
+      for(let j=0;j<6;j++){
+        const a=j*Math.PI/3;
+        k.ball([rose,0xff781a,gold,0x8bdb64,0xc490ff][b.crop],.33*Math.cos(a),1.1,.33*Math.sin(a),.28,.22,.28);
+      }
+      k.ball(cream,0,1.21,0,.28,.21,.28);k.finish();
+      live.push(()=>sprout.scale.setScalar(!b.ready?.25:Date.now()>=b.ready?1:.57));
+    });
+  }
+  if(has('glass')){
+    for(const x of [4.5,9])for(const z of [-8.3,-3.95])box(mint,x,1.93,z,.17,3.86,.17);
+    for(const s of [-1,1])box(mint,6.75+s*1.13,4.35,-6.14,2.66,.16,4.65,-s*.44);
+    const panel=new T.Mesh(new T.BoxGeometry(4.46,3.76,4.37),new T.MeshStandardMaterial({color:0x7be9ee,transparent:true,opacity:.19,depthWrite:false}));
+    panel.position.set(6.75,1.95,-6.13);root.add(panel);
+  }
   if(has('kitchen')){
     const k=furnish('kitchen',0,0);
     k.box(mint,0,.75,0,2.4,1.45,1.2);k.box(cream,0,1.54,0,2.59,.18,1.35);
@@ -268,7 +332,7 @@ export function cottage(T,state) {
   }
   if(has('butterfly')){
     for(let i=0;i<5;i++){
-      const x=6+i*.8;
+      const x=9.7+i*.74;
       disc(mint,x,.55,-5,.07,1.1,.07);ball(rose,x,1.1,-5,.45,.22,.42);
       if(!(life.wings&(1<<i)))continue;
       const g=new T.Group();root.add(g);const f=studio(T,g);

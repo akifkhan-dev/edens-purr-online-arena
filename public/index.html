@@ -778,6 +778,7 @@
       <small id="drop-clock"></small>
       <button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="my-cat">My cat</button>
       <button id="life-open">Willow</button>
       <button id="festival-open">Explore together</button>
       <button id="journal-open" title="Discovery journal (J)">Journal</button>
@@ -793,6 +794,10 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="haven" class="eden-window" aria-labelledby="haven-title">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="haven-title"></h2><div id="haven-body"></div>
+    </dialog>
     <dialog id="explorer-card" class="eden-window" aria-label="Explore progress">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2>Explore progress</h2><div id="rank-list"></div>
@@ -4528,7 +4533,7 @@
 
                 this.dashCooldown = this.pounceCooldown;
                 this.rotationY = this.targetRotationY;
-                const dashSpeed = (this.isLocal && superpowerActiveTimer > 0) ? 42 : 27;
+                const dashSpeed = (this.isLocal && superpowerActiveTimer > 0) ? 42 : this.isLocal&&explore.active&&journey?.skills.enabled(0)?33.75:27;
                 this.velocity.x = Math.sin(this.rotationY) * dashSpeed;
                 this.velocity.z = Math.cos(this.rotationY) * dashSpeed;
                 this.velocity.y = 6.8;
@@ -5177,12 +5182,12 @@
         const houseBounds=new THREE.Sphere(new THREE.Vector3(),17);
         function renderNeighborhood(houses) {
             const keep=new Set();
-            for(const {plot,items,name,slot,layout} of houses) {
+            for(const {plot,items,name,slot,layout,display} of houses) {
                 keep.add(plot);
-                const signature=JSON.stringify([items,name,slot,layout]);
+                const signature=JSON.stringify([items,name,slot,layout,display]);
                 if(neighborModels.get(plot)?.userData.signature===signature) continue;
                 removeNeighbor(plot);
-                const model=cottage(THREE,{owned:items,hidden:[],layout});
+                const model=cottage(THREE,{owned:items,hidden:[],layout,display});
                 model.position.set(plot.x,0,plot.z);
                 model.userData.signature=signature;
                 const sign=document.createElement('canvas');
@@ -5353,11 +5358,12 @@
                 returnToMainMenuFromMatch();
             },
             reward(event) {
+                
                 audio.playCollect(event.name==='Yarn'?1:event.name==='Orb'?3:5);
                 if(event.name==='Orb')audio.chirp(1568,2093,.3,.054,.12);
                 spawnBurstParticles(localPlayer.position,0xffc74d,10);
                 showViralClipMoment(event.complete?'Moonbell arch unlocked in your garden! +150 house pts':
-                  event.name+' +'+event.points+' house pts'+(event.step?' · Follow the next bell':''));
+                  event.name+' +'+event.points+' house pts'+(event.seed?' · '+event.seed+' seed':'')+(event.step?' · Follow the next bell':''));
                 if(event.complete)spawnBurstParticles(localPlayer.position,0xb87cff,40);
             },
             rebuild:refreshHome
@@ -7163,7 +7169,7 @@
         function setView(id){
             eyes=id===24;lens();
             eyePitch=.07;
-            viewButton.hidden=![0,1,2,8,9,21,24,25].includes(id);
+            viewButton.hidden=![0,1,2,8,9,21,24,25,28].includes(id);
             viewButton.textContent=eyes?'Chase view':'Cat view';
             clearTimeout(resultTimer);message.hidden=true;
             if(confettiPieces.length&&explore.active)confettiTime=0;
@@ -7234,7 +7240,7 @@
             }
             if (bufferedHop > 0) {
                 bufferedHop -= dt;
-                if (localPlayer.triggerHop()) {
+                if ((explore.active&&journey?.skills.hop())||localPlayer.triggerHop()) {
                     bufferedHop = 0;
                     if(explore.active&&!journey.stage) explore.attempt('hop',localPlayer.position);
                 }
@@ -7665,7 +7671,7 @@
                 const p=localPlayer.position;
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65*HOME_SCALE&&Math.abs(p.z-model.position.z)<4*HOME_SCALE;
                 const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
-                const camDist=room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
+                const camDist=journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
                 const desiredCamPos=new THREE.Vector3(
@@ -7698,7 +7704,7 @@
             for(const model of neighborModels.values()) {
                 houseBounds.center.copy(model.position);
                 model.visible=!explore.building && viewFrustum.intersectsSphere(houseBounds);
-                if(model.visible) showCottage(model);
+                if(model.visible){showCottage(model);model.userData.live?.(arenaTime);}
             }
             drawPickups();
             localPlayer.updateVisibility();

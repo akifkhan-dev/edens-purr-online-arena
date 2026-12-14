@@ -702,3 +702,41 @@ test('the extended shore saves without affecting Arena, and releasing pets prese
   assert.throws(()=>readWorld(JSON.stringify({...w,player:{...w.player,x:145}})));
   assert.equal(validLife({...w.life,metFriends:64}),false);
 });
+
+import {freshHaven,validHaven,tend,opens,skills} from '../public/js/haven-rules.js';
+test('garden beds survive saves and pay only once after watering',()=>{
+  const w=newWorld('Grow');
+  const h=w.haven=freshHaven();
+  assert.ok(validHaven(h));
+  assert.equal(tend(h,0,0,10,false),'Planted');
+  assert.equal(tend(h,0,1,11,false),'Watered');
+  assert.equal(tend(h,0,0,90010,false),undefined);
+  const loaded=readWorld(JSON.stringify(w)).haven;
+  assert.equal(tend(loaded,0,0,90011,false),'Harvested');
+  assert.equal(loaded.basket[0],2);
+  assert.equal(tend(loaded,0,4,90012,false),undefined);
+  assert.equal(loaded.basket[0],2);
+  tend(h,1,0,10,true);tend(h,1,0,11,true);
+  assert.ok(h.beds[1].ready<h.beds[0].ready);
+  tend(h,1,0,90011,true);
+  assert.equal(h.basket[0],3);
+  h.beds[2]={crop:6,ready:0,planted:0};
+  assert.throws(()=>readWorld(JSON.stringify(w)));
+});
+test('an underground gate is always open, two are weather dependent',()=>{
+  assert.ok(opens(0,'Clear')&&opens(1,'Rain')&&opens(1,'Mist')&&opens(2,'Breeze')&&opens(2,'Snow'));
+  assert.ok(!opens(1,'Snow')&&!opens(2,'Rain'));
+  assert.deepEqual(skills.map(s=>s[0]),[5,10,15,20,25,30,40,50,75,100]);
+});
+
+test('shared trophy, aquarium and market displays omit private local inventories',async()=>{
+  const {pack,unpack}=await import('../public/js/island-rules.js');
+  const w=newWorld('Secret');
+  w.owned=['deck','walls','tank','butterfly','trophies'];
+  w.life={...freshLife(),fish:5,wings:3};
+  w.haven={...freshHaven(),relics:15};
+  const data=pack(w,w.owned);
+  assert.deepEqual(unpack(data).display,[5,3,1,14]);
+  assert.doesNotMatch(data.join(),/Secret|basket|meals|bonds/);
+  assert.throws(()=>unpack(['tank','@{"_show":[88,0,0,0]}']));
+});

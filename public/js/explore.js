@@ -1,3 +1,4 @@
+import {validHaven,crops} from './haven-rules.js';
 import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
@@ -64,6 +65,11 @@ export const catalogue=[
   ['seeds','Catnip & flower garden',95,'','Garden'],
   ['estate','Expanded plot',650,'roof','Structure'],
   ['loft','Second floor',340,'roof','Structure'],
+  ['glass','Orchid greenhouse',180,'','Garden'],
+  ['stall','Market stall',95,'','Garden'],
+  ['wing','Reading room',180,'roof','Structure'],
+  ['balcony','Sunset balcony',130,'loft','Structure'],
+  ['trophies','Trophy shelf',85,'walls','Furniture'],
   ['solarium','Glasshouse wings',260,'roof','Design'],
   ['lodge','Timber chalet',220,'roof','Design'],
   ...goods.map(g=>[g.id,g.name,0,'','Garden']),
@@ -131,7 +137,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade,w.haven]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -149,6 +155,7 @@ export function readWorld(value) {
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
+  if(!validHaven(w.haven))throw Error('Invalid garden or skills');
   if(!validArcade(w))throw Error('Invalid arcade record');
   if(!validAlbum(w.album))throw Error('Invalid collection');
   if(!validLife(w.life))throw Error('Invalid village progress');
@@ -191,7 +198,15 @@ function credit(w,i){
   const orb=i%4===0, points=orb?35:20;
   w[orb?'orbs':'yarn']++;
   w.points+=points;
-  return {i,points,name:orb?'Orb':'Yarn'};
+  let seed;
+  if(w.haven){
+    const n=++w.haven.picked;
+    if(n%3===0){
+      const index=n%21===0?4:Math.floor(n/3)%4;
+      w.haven.seeds[index]++;seed=crops[index];
+    }
+  }
+  return {i,points,...(seed?{seed}:{}),name:orb?'Orb':'Yarn'};
 }
 export function gather(w,position,index=-1) {
   const rewards=[];
@@ -299,7 +314,7 @@ function neighborhood({socket,render,clear,visit,active}) {
         }catch{like.textContent='Retry';}
         like.disabled=false;
       });
-      row.append(reactions,like);list.append(row);
+      row.append(button('Shop & sign',()=>dialog.dispatchEvent(new CustomEvent('guest',{detail:h.id}))),reactions,like);list.append(row);
     }
   }
   el('weekly').onclick=async()=>{
@@ -332,7 +347,7 @@ function neighborhood({socket,render,clear,visit,active}) {
       const prev=new Map(homes.map(h=>[h.id,h.plot]));
       for(const h of res.houses) free.delete(prev.get(h.id));
       const available=[...free];
-      homes=res.houses.map(h=>{const design=unpack(h.items);return {...h,items:design.owned,layout:design.layout,plot:prev.get(h.id)||available.shift()};});
+      homes=res.houses.map(h=>{const design=unpack(h.items);return {...h,items:design.owned,layout:design.layout,display:design.display,plot:prev.get(h.id)||available.shift()};});
       render(homes);
       show(homes.length?'':'No neighbors yet. Build something to share the first plot on this server.');
     } catch {
@@ -376,6 +391,7 @@ function neighborhood({socket,render,clear,visit,active}) {
     stop() {
       clearInterval(timer);dialog.close();reset();
     },
+    get houses(){return homes;},
     collide(pos) {
       for(const h of homes) if(h.items.includes('walls')) constrainToCottage(pos,h.plot);
     }
@@ -388,7 +404,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   const village=neighborhood({socket,render,clear,visit,active:()=>!!state});
   let lastLayout,preview,interior=false;
   const collect=el('take-drop'),clock=el('drop-clock');
-  let channel,shared=null,field=[],offset=0,claiming=false,near=-1,lastPos;
+  let nearestDrop=null,channel,shared=null,field=[],offset=0,claiming=false,near=-1,lastPos;
   function display(drops){
     field=drops;
     near=-1;collect.hidden=true;
@@ -453,7 +469,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     const label=!field.length?'Syncing pickups…':first===Infinity?'Tap Collect or press F nearby':
       'Next respawn in '+Math.max(0,Math.ceil((first-now)/1000))+'s';
     if(clock.textContent!==label)clock.textContent=label;
-    return closest;
+    nearestDrop=closest;return closest;
   }
   const quest=el('trail');
   const trailGuide=sites.length+1;
@@ -626,7 +642,32 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
         button('Reset',()=>{if(!writable())return;delete state.layout?.[id];rebuild(state);save();shopPage();}),
         button('↓',()=>move(0,1)));
       if(state.owned.includes('loft'))grid.append(button(floor?'Downstairs':'Upstairs',()=>move(0,0,0,1-floor)));
-      items.append(label,grid);
+      const pad=node('div','','floor-map'),marker=node('span','◆');
+      pad.setAttribute('aria-label','Drag the diamond to move furniture');
+      const expanded=!floor&&state.owned.includes('estate'),mx=expanded?16:8,mz=expanded?12:4;
+      function draw(dot,a,b){
+        dot.style.left=(50+45*a/mx)+'%';dot.style.top=(50+45*b/mz)+'%';
+      }
+      for(const other of Object.keys(furniture)){
+        if(!state.owned.includes(other)||state.hidden.includes(other)||other===id)continue;
+        const [u,v,,story]=pose(state,other);
+        if(story!==floor)continue;
+        const dot=node('small','•');dot.title=other;draw(dot,2*u,2*v);pad.append(dot);
+      }
+      draw(marker,x*2,z*2);pad.append(marker);
+      let desired;
+      const drag=e=>{
+        if(!pad.hasPointerCapture(e.pointerId))return;
+        const r=pad.getBoundingClientRect();
+        const axis=(n,m)=>Math.round(Math.max(-1,Math.min(1,(n-.5)/.45))*m);
+        desired=[axis((e.clientX-r.left)/r.width,mx),axis((e.clientY-r.top)/r.height,mz)];
+        draw(marker,...desired);
+      };
+      pad.onpointerdown=e=>{pad.setPointerCapture(e.pointerId);drag(e);};
+      pad.onpointermove=drag;
+      pad.onpointerup=e=>{if(desired&&pad.hasPointerCapture(e.pointerId))move(desired[0]-2*x,desired[1]-2*z);};
+      pad.onpointercancel=()=>{desired=null;draw(marker,x*2,z*2);};
+      items.append(label,node('small','Drag to place · Dots mark other furniture'),pad,grid);
       return;
     }
     for (const item of catalogue.filter(i=>i.section===section)) {
@@ -707,6 +748,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
   return {
     save,connect,take,
+    get homes(){return village.houses;},get nearest(){return nearestDrop;},
     get serverTime(){return Date.now()+offset;},
     get state(){return state;},
     get upstairs(){return editing&&pose(state,editing)[3]===1;},
@@ -729,14 +771,14 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;
       village.collide(pos);
       // Keep the doorway open. A solid back and two sides stop the cat from
       // walking through walls, including on a dash.
-      if(state.owned.includes('walls')) constrainToCottage(pos);
+      if(state.owned.includes('walls')&&pos.y<(state.owned.includes('loft')?10:5)) constrainToCottage(pos);
       lastPos=pos;
       const results=gather(state,pos);
       for(const event of results) reward(event);

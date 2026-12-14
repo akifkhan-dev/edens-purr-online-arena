@@ -604,3 +604,31 @@ test('field pets have one owner, swaps are atomic and leaving frees companions',
   assert.deepEqual(await free,[0]);
   assert.ok(await reserve(other,4));
 });
+
+test('market reserves stock, settles once, checks guestbook plots and limits bonus crates',{timeout:10000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join(),{socket:c}=await join();
+  const trade=(s,kind,args={})=>s.timeout(1500).emitWithAck('market:act',{kind,...args});
+  for(const s of [a,b,c]){s.emit('field:join');await once(s,'field:state');}
+  const listed=await trade(a,'order',{item:0,want:1});
+  assert.equal(listed.stock[0],0);
+  assert.ok((await trade(a,'order',{item:0,want:2})).error);
+  const id=listed.offers[0].id;
+  assert.ok((await trade(c,'cancel',{id})).error);
+  const both=await Promise.all([trade(b,'swap',{id}),trade(c,'swap',{id})]);
+  assert.equal(both.filter(r=>!r.error).length,1);
+  assert.equal((await trade(a,'view')).stock[1],2);
+  assert.ok((await trade(a,'bonus',{item:7})).error);
+  a.emit('field:pose',{x:0,z:-22,y:0,angle:0,course:28});
+  assert.equal((await trade(a,'bonus',{item:7})).stock[7],1);
+  assert.ok((await trade(a,'bonus',{item:7})).error);
+  assert.equal((await trade(a,'craft',{item:10})).stock[10],1);
+  await a.timeout(1500).emitWithAck('houses:save',{slot:3,items:['deck','stall']});
+  const {houses}=await b.timeout(1500).emitWithAck('houses:list',0);
+  const plot=houses.find(h=>h.items.includes('stall')).id;
+  assert.ok((await trade(a,'note',{plot,item:0})).error);
+  await trade(b,'note',{plot,item:1});
+  await trade(b,'note',{plot,item:2});
+  assert.equal((await trade(a,'view')).notes.length,1);
+  assert.equal((await trade(a,'view')).notes[0].item,2);
+});

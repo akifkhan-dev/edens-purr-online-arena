@@ -37,6 +37,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
         if(!bit(s.quests,i)&&change({quests:s.quests|(1<<i),herbs:s.herbs-(i===0?1:0)},60))talk(p);
       });
     }else add('You helped '+p.name+' · 60 points earned');
+    if(i===0)add('Sell garden produce',()=>{ui.close();ui.dispatchEvent(new Event('produce'));});
     if(i===0)add('Buy a bundle of herbs · 5 pts',()=>{if(s.herbs<99&&change({herbs:s.herbs+1},-5))done('Wild herbs · '+s.herbs);});
     if(i===1&&!s.bait)add('Buy a patient float · 30 pts',()=>{if(change({bait:1},-30))done('You now have an extra second to reel in.');});
     if(i===2&&s.adopted)add(s.ribbon?'Remove companion ribbon':'Tie a rose ribbon',()=>{if(change({ribbon:1-s.ribbon}))done('Companion style saved');});

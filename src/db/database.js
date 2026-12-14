@@ -1,4 +1,5 @@
 import {today, changeCareer} from '../../public/js/career.js';
+import {transact} from '../exchange.js';
 import pg from 'pg';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -20,7 +21,7 @@ class DatabaseRepository {
     this.pool = null;
     this.usePostgres = false;
     this.memory = {
-      houses: new Map(),
+      houses: new Map(), exchange:new Map(),
       users: new Map(),
       sessions: new Map(),
       profiles: new Map(),
@@ -57,7 +58,7 @@ class DatabaseRepository {
         fs.mkdirSync(path.dirname(this.savePath), {recursive:true,mode:0o700});
         if (fs.existsSync(this.savePath)) {
           const data = JSON.parse(fs.readFileSync(this.savePath,'utf8'));
-          for (const key of ['users','profiles','sessions','entitlements','houses']) this.memory[key] = new Map(data[key]);
+          for (const key of ['users','profiles','sessions','entitlements','houses','exchange']) this.memory[key] = new Map(data[key]);
           for (const sess of this.memory.sessions.values()) sess.expiresAt = new Date(sess.expiresAt);
           for (const [id,items] of this.memory.entitlements) this.memory.entitlements.set(id,new Set(items));
         }
@@ -92,8 +93,8 @@ class DatabaseRepository {
     try {
       const result = await fn();
       if (this.savePath) {
-        const {users,profiles,sessions,entitlements,houses} = this.memory;
-        const json = JSON.stringify({users,profiles,sessions,entitlements,houses},
+        const {users,profiles,sessions,entitlements,houses,exchange} = this.memory;
+        const json = JSON.stringify({users,profiles,sessions,entitlements,houses,exchange},
           (_,v) => v instanceof Map || v instanceof Set ? [...v] : v);
         const temp = this.savePath + '.tmp';
         await fs.promises.writeFile(temp,json,{mode:0o600});
@@ -443,6 +444,32 @@ class DatabaseRepository {
         .map(({owner,id,slot,items})=>({id,slot,items,name:this.memory.profiles.get(owner).name}));
     }
     return {region,page,more:rows.length>size,houses:rows.slice(0,size)};
+  }
+
+  async exchange(region,user,name,request,pose){
+    const plot=request.plot;
+    if(!this.usePostgres)return this._withMemoryLock(()=>{
+      const home=plot&&[...this.memory.houses.values()].find(h=>h.id===plot);
+      if(plot&&(!home||this.memory.profiles.get(home.owner)?.serverRegion!==region))return {error:'House unavailable'};
+      const book=this.memory.exchange.get(region)||{cats:{},offers:[]};
+      const result=transact(book,user,name,request,pose,home?.owner);
+      this.memory.exchange.set(region,book);
+      return result;
+    });
+    const c=await this.pool.connect();
+    try{
+      await c.query('BEGIN');
+      const host=plot&&(await c.query(`SELECT h.owner_id FROM explore_houses h JOIN player_profiles p
+        ON h.owner_id=p.user_id WHERE h.plot_id=$1 AND p.server_region=$2`,[plot,region])).rows[0]?.owner_id;
+      if(plot&&!host){await c.query('ROLLBACK');return {error:'House unavailable'};}
+      await c.query('INSERT INTO explore_exchange(region) VALUES($1) ON CONFLICT DO NOTHING',[region]);
+      const book=(await c.query('SELECT ledger FROM explore_exchange WHERE region=$1 FOR UPDATE',[region])).rows[0].ledger;
+      const result=transact(book,user,name,request,pose,host);
+      if(!result.error&&request.kind!=='view')await c.query('UPDATE explore_exchange SET ledger=$2 WHERE region=$1',[region,book]);
+      await c.query('COMMIT');
+      return result;
+    }catch(e){await c.query('ROLLBACK');throw e;}
+    finally{c.release();}
   }
 
   async rankings(userId) {
