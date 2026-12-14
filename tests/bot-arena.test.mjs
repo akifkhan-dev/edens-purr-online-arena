@@ -18,12 +18,17 @@ test('a contested star awards points once, then all bots drop the old target', (
   for (const b of bots) Object.assign(b,{orb:orb.id,x:28,z:0});
   let count = 0;
   arena.step(1/15,[human],[orb],() => { count++; return {x:-52,z:12}; });
-  assert.equal(count,1);
+  assert.equal(count,0);
+  assert.equal(orb.cooldown,18);
   assert.equal(bots[0].score + bots[1].score,35);
   assert.equal(human.score,0);
   assert.equal(events[0].type,'pickup');
   assert.ok(bots.every(b => b.orb === null));
+  for(let i=0;i<181;i++) arena.step(.1,[human],[orb],()=>{count++;return {x:-52,z:12}});
+  assert.equal(count,1);
   assert.equal(orb.x,-52);
+  assert.equal(events.filter(e=>e.type==='pickup').length,1);
+  assert.equal(events.filter(e=>e.type==='respawn').length,1);
 });
 
 test('a bot deliberately lines up, signals and pounces, then stops hitting', () => {
@@ -267,10 +272,11 @@ test('exploration rewards use their own wallet, replace pickups and persist acro
   const world=newWorld('Home'),other=newWorld('Lake');
   assert.equal(world.drops.length,PICKUP_COUNT);
   assert.ok(world.drops.every(p=>Math.hypot(p.x,p.z)<LIMIT));
-  const here={x:0,y:0,z:14};
-  assert.equal(gather(world,here)[0].points,35);
-  assert.equal(gather(world,here).length,0);
-  assert.equal(gather(world,{...here,z:10})[0].points,20);
+  const here={...world.drops[0],y:0};
+  assert.deepEqual(gather(world,here),[]);
+  assert.equal(gather(world,here,0)[0].points,35);
+  assert.equal(gather(world,here,0).length,0);
+  assert.equal(gather(world,{...world.drops[1],y:0},1)[0].points,20);
   assert.equal(world.orbs,1);
   assert.equal(world.yarn,1);
   assert.equal(world.points,55);
@@ -396,4 +402,25 @@ test('Explore bell circles stay clear of bounce pads and neighboring homes',asyn
     for(const p of arenaLayout(1,1).pads)assert.ok(Math.hypot(bell.x-p.x,bell.z-p.z)>7);
     for(const p of plots)assert.ok(Math.hypot(bell.x-p.x,bell.z-p.z)>18);
   }
+});
+
+test('old dense saves relocate drops, maintain clear plots and preserve respawn clocks',async()=>{
+  const {plots,refreshDrops,claimDrop}=await import('../public/js/explore.js');
+  const old=newWorld('old');
+  old.drops=Array.from({length:96},()=>({x:0,z:10}));
+  const {drops}=readWorld(JSON.stringify(old));
+  assert.equal(drops.length,40);
+  for(const [i,d] of drops.entries()){
+    assert.ok(Math.hypot(d.x,d.z+7)>=32);
+    for(const p of plots)assert.ok(Math.hypot(d.x-p.x,d.z-p.z)>=22);
+    for(const other of drops.slice(i+1))assert.ok(Math.hypot(d.x-other.x,d.z-other.z)>=14);
+  }
+  const start={...drops[0]};
+  assert.ok(claimDrop(drops,0,start,100));
+  assert.ok(claimDrop(drops,1,drops[1],100));
+  refreshDrops(drops,start,35100);
+  assert.equal(drops[1].until,undefined);
+  assert.equal(drops[0].until,50100);
+  refreshDrops(drops,start,50100);
+  assert.ok(Math.hypot(start.x-drops[0].x,start.z-drops[0].z)>=14);
 });

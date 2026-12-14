@@ -75,3 +75,54 @@ body:has(#builder[open]) :is(#wander,#hud-overlay,#world-labels-container) {visi
  #trail-clue {font-size:11px}
  #wander #save-status {flex-basis:auto}
 }
+
+#take-drop {position:fixed;z-index:38;bottom:24%;left:50%;transform:translateX(-50%);background:#ffdc80;color:#422545;font-weight:800;padding:13px 25px;border-radius:32px;border:3px solid white;box-shadow:0 4px #9c512f;touch-action:manipulation}
+#take-drop[hidden],body:not(.roaming) #take-drop,body:has(dialog[open]) #take-drop {display:none}
+#drop-clock {font-variant-numeric:tabular-nums}
+#welcome,#title-modal.home {font-family:Fredoka,'Trebuchet MS',sans-serif}
+#welcome {position:fixed;inset:0;display:grid;place-items:center;text-align:center;color:#fff1d6;z-index:10000;background:radial-gradient(circle at 48% 42%,#8656ae,transparent 53%),linear-gradient(160deg,#252448,#55346b 64%,#af6283);transition:opacity .36s}
+#welcome.ready {opacity:0;pointer-events:none}
+#welcome:before {content:'';position:absolute;inset:0;background:radial-gradient(circle,#ffe0ac 1px,transparent 2px) 0 0/129px 121px,radial-gradient(circle,#ffccd7 1px,transparent 2px) 24px 36px/93px 81px;opacity:.45;pointer-events:none}
+#welcome>div {position:relative}
+#welcome svg {width:min(36vw,20vh,155px);margin:0 auto 14px;animation:float-cat 1.7s ease-in-out infinite}
+#welcome p,#welcome b,#home-logo span {display:block;font-size:clamp(13px,2vh,18px);font-weight:700;letter-spacing:.26em;text-transform:uppercase}
+#welcome strong,#home-logo strong {display:block;font-size:clamp(40px,10vw,102px);font-weight:900;letter-spacing:-.055em;line-height:1.16;text-shadow:0 5px #48254b}
+#welcome b {color:#ffcb83;letter-spacing:.5em;margin-left:.5em}
+.load-line {margin:5vh auto 10px;width:min(250px,60vw);height:8px;border-radius:8px;background:#33254b;overflow:hidden}
+.load-line:after {content:'';display:block;width:55%;height:100%;border-radius:8px;background:linear-gradient(90deg,#ff86a5,#ffda8c);animation:load-sweep 1s ease-in-out infinite alternate}
+@keyframes load-sweep {to{transform:translateX(83%)}}
+@keyframes float-cat {50%{transform:translateY(-7px) rotate(-4deg)}}
+#home-logo,#manage-cat,#title-modal.home #title-left-panel,#title-modal.home #back-home,#title-modal.home #title-right-panel>.flex-1,#title-modal.home #title-right-panel>div:has(>#btn-start-game)>div,#title-modal.home #title-right-panel>div:has(#multiplayer-connection-pill)>div:first-child {display:none}
+#back-home {align-self:start;font-size:14px;font-weight:800;color:#61376a;margin-bottom:10px}
+#title-modal.home {background:linear-gradient(90deg,#31244305 30%,#34204575);padding:0}
+#title-modal.home #title-right-panel {display:flex;flex:0 0 auto;width:min(46vw,475px);max-height:95dvh;margin:0 6vw 0 auto;padding:clamp(15px,2.3vw,32px);border:2px solid #fff8e9;box-shadow:0 12px 0 #39264144,0 20px 65px #35204845;background:#fff8eedf;gap:13px;backdrop-filter:blur(18px);border-radius:36px}
+#title-modal.home #home-logo {display:block;text-align:center;color:#492c53}
+#home-logo strong {font-size:clamp(40px,5.4vw,68px);text-shadow:0 3px #ffa5a9}
+#home-logo span {color:#9b4261;font-size:12px}
+#title-modal.home #title-right-panel>div:has(#multiplayer-connection-pill) {padding:0;border:0;justify-content:center}
+#title-modal.home #title-right-panel>div:has(>#btn-start-game) {padding:0;margin:0;background:none;position:static}
+#title-modal.home #btn-start-game,#title-modal.home #open-worlds {width:100%;min-height:50px;font-size:16px;letter-spacing:.015em;font-weight:800;border-radius:18px;border:0;color:white}
+#title-modal.home #btn-start-game {background:#c53663;box-shadow:0 4px #84264a}
+#title-modal.home #btn-start-game:disabled {opacity:.6}
+#title-modal.home #open-worlds {grid-column:1/-1;background:#147971;box-shadow:0 4px #11534f;margin-bottom:7px}
+#title-modal.home #manage-cat {display:block}
+#title-modal.home #title-right-panel .club-nav {order:3;display:grid;grid-template-columns:1fr 1fr;margin:0;gap:7px}
+#title-modal.home #title-right-panel .club-nav button:not(#open-worlds) {font-size:13px;min-height:41px;background:#fffdfa;color:#553554;border:1px solid #eed4d1;border-radius:14px}
+#title-modal.home #title-right-panel .club-nav button:hover,#title-modal.home #btn-start-game:hover {filter:brightness(.94);transform:translateY(-2px)}
+#title-modal.home #title-right-panel .club-nav+div {order:4;display:flex;justify-content:center;margin:0;width:100%;background:transparent;gap:4px;padding:0}
+#title-modal.home #title-right-panel .hub-tab-btn {font-size:12px;color:#623969;background:transparent;padding:6px;box-shadow:none;border:none}
+body.spotlight-preview-mode #title-modal.home {background:none}
+@media(max-width:759px) and (orientation:portrait){
+ #title-modal.home {align-items:flex-end;background:linear-gradient(transparent 20%,#452e5759)}
+ #title-modal.home #title-right-panel {width:min(96%,490px);margin:0 auto 1.6vh;max-height:64dvh;gap:8px;padding:13px;border-radius:27px}
+ #home-logo strong {font-size:clamp(31px,4.7vh,42px)}
+ #home-logo span {font-size:10px}
+ #title-modal.home #btn-start-game,#title-modal.home #open-worlds {min-height:41px;font-size:14px;padding:9px}
+ #title-modal.home #title-right-panel .club-nav button:not(#open-worlds) {min-height:34px;padding:6px;font-size:12px}
+ #title-modal.home #title-right-panel .club-nav {gap:5px}
+}
+@media(max-height:550px) and (orientation:landscape){#title-modal.home #title-right-panel {width:56vw;margin-right:2vw;gap:8px}}
+@media(prefers-reduced-motion:reduce){#welcome svg,.load-line:after {animation:none}}
+#title-modal.home #open-worlds {order:-1}
+#title-modal.home #title-right-panel .hub-tab-btn {background:#f8e6de!important;color:#5a3554!important;border-radius:12px}
+#title-modal.home #title-right-panel .hub-tab-btn:hover {background:#ffe0b9!important}

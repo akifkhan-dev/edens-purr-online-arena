@@ -4,17 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Eden's Purr — Global 3D Anime Cat Arena</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-    <!-- Google Fonts -->
-    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-    <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
-    <!-- Socket.IO Real-Time Client (Served automatically by the Node.js backend) -->
-    <script src="/socket.io/socket.io.js"></script>
-
     <style>
         :root {
             --pastel-pink: #fce4ec;
@@ -418,6 +407,36 @@
     <link rel="stylesheet" href="./explore.css">
 </head>
 <body>
+    <section id="welcome" aria-label="Welcome to Eden's Purr Gaming" role="status">
+      <div>
+        <svg viewBox="0 0 160 128" aria-hidden="true">
+          <path d="M18 63 Q12 5 23 7 L57 26 Q80 20 103 26 L137 7 Q148 5 142 63 C167 140 -7 140 18 63Z" fill="#ffdfaa" stroke="#442349" stroke-width="6" stroke-linejoin="round"/>
+          <path d="M26 21L30 46L46 34ZM134 21L130 46L114 34Z" fill="#fc8891"/>
+          <ellipse cx="43" cy="83" rx="12" ry="6" fill="#ff9c95"/><ellipse cx="117" cy="83" rx="12" ry="6" fill="#ff9c95"/>
+          <path d="M42 68q9 -14 18 0M100 68q9 -14 18 0M68 82q6 10 12 0q6 10 12 0M78 76h4l-2 3Z" fill="none" stroke="#442349" stroke-width="5" stroke-linecap="round"/>
+        </svg>
+        <p>Welcome to</p><strong>Eden’s Purr</strong><b>Gaming</b>
+        <div class="load-line"></div><small id="loading-copy">Waking up the cats…</small>
+      </div>
+    </section>
+    <script>
+      window.welcomeTime=performance.now();
+      window.setTimeout(()=>{
+        if(document.getElementById('welcome'))document.getElementById('loading-copy').innerHTML='Still loading… <button onclick="location.reload()">Retry</button>';
+      },15000);
+    </script>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Three.js r128 -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- Socket.IO Real-Time Client (Served automatically by the Node.js backend) -->
+    <script src="/socket.io/socket.io.js"></script>
+
+
 
     <!-- 3D Three.js Canvas -->
     <canvas id="game-canvas"></canvas>
@@ -741,6 +760,7 @@
     </dialog>
     <div id="wander" hidden>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
+      <small id="drop-clock"></small>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
       <button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
       <button id="dusk">☾ Dusk</button>
@@ -761,6 +781,7 @@
       <nav class="plot-pages"><button id="previous-homes" aria-label="Previous neighborhood">‹</button><strong id="district"></strong><button id="next-homes" aria-label="Next neighborhood">›</button></nav>
       <div id="neighbor-list" aria-live="polite"></div>
     </dialog>
+    <button id="take-drop" hidden>Collect · F</button>
     <dialog id="builder" class="eden-window" aria-label="Cat house shop">
       <form method="dialog"><button aria-label="Close builder">×</button></form>
       <h2>Cat house</h2>
@@ -796,7 +817,7 @@
     </div>
     <div id="podium-labels" hidden></div>
     <button id="podium-exit" class="club-action" hidden>Back to lobby</button>
-    <div id="title-modal" class="fixed inset-0 z-30 flex items-center justify-between p-2 sm:p-5 pointer-events-none overflow-hidden">
+    <div id="title-modal" class="home fixed inset-0 z-30 flex items-center justify-between p-2 sm:p-5 pointer-events-none overflow-hidden">
         
         <!-- Left Floating 3D Cat Pedestal Showcase Card -->
         <div id="title-left-panel" class="hidden lg:flex flex-col justify-between h-full pointer-events-none">
@@ -854,6 +875,8 @@
         <!-- Right Main Menu Lobby Panel -->
         <div id="title-right-panel" class=" flex flex-col pointer-events-auto ml-auto">
             
+            <button id="back-home">‹ Main menu</button>
+            <div id="home-logo"><strong>Eden’s Purr</strong><span>✦ &nbsp; CAT ARENA &nbsp; ✦</span></div>
             <!-- Mid-Game Disconnect / Quit Penalty Alert Banner -->
             <div id="disconnect-penalty-banner" class="hidden mb-3 bg-[#fff0f3] border border-[#f8bbd0] text-[#9e2a47] px-4 py-2.5 rounded-2xl text-xs font-semibold items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -886,6 +909,7 @@
             </div>
 
             <nav class="club-nav" aria-label="Player menu">
+                <button id="manage-cat">My cat &amp; settings</button>
                 <button id="open-worlds">Explore &amp; build</button>
                 <button data-club="daily">Daily <span id="daily-ready"></span></button>
                 <button data-club="collection">Coats &amp; extras</button>
@@ -1105,7 +1129,7 @@
 
             </div>
 
-            <!-- Minimalist Footer & Play Button -->
+            <!-- Play -->
             <div class="pt-3.5 mt-3 border-t border-[#f3e8e4] flex flex-col sm:flex-row items-center justify-between gap-3">
                 <div class="text-[11px] text-[#8a7369] font-medium flex flex-wrap gap-2" style="font-family: 'Quicksand', sans-serif;">
                     <span class="bg-[#f7f1ec] px-2.5 py-1 rounded-full">❤️ 3 Boops = KO</span>
@@ -1248,7 +1272,7 @@
         import { movement, analog, trackDrag } from "./js/arena-input.js";
         import { initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
-        import { ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
+        import { spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
 
@@ -2626,7 +2650,7 @@
             }
 
             // 3. Level-Scaled Spiky Mines
-            if(explore.active) return;
+            if(explore.active || !gameStarted) return;
             const mineCount = layout.mines.length;
             const sweeperCount = layout.beams.length;
 
@@ -4629,7 +4653,8 @@
         function drawPickups(){
             if(!collectibleGroup.visible)return;
             yarns.count=orbs.count=bands.count=0;
-            if(!explore.building)for(const {mesh,type} of collectibles){
+            if(gameStarted && !explore.building)for(const {mesh,type,pendingRespawn} of collectibles){
+                if(pendingRespawn)continue;
                 pickupBounds.center.copy(mesh.position);
                 if(!viewFrustum.intersectsSphere(pickupBounds))continue;
                 mesh.updateMatrix();
@@ -5042,6 +5067,13 @@
             camPitch=pitch;
         }
         const explore=initExplore({
+            paintDrops(drops){
+                collectibles.forEach((c,i)=>{
+                    const d=drops[i];
+                    c.pendingRespawn=!d || !!d.until;
+                    if(d)c.mesh.position.set(d.x,.8,d.z);
+                });
+            },
             light:setLighting,beacon:setBeacon,
             socket:()=>multiplayerBridge?.socket,
             render:renderNeighborhood,
@@ -5077,7 +5109,7 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                collectibles.forEach((c,i)=>c.mesh.position.set(state.drops[i].x,.8,state.drops[i].z));
+
                 showViralClipMoment(state.trailStep===trail.length?'Welcome back! Your Moonbell arch is in the Garden tab.':'Tap ✦ Moonbell to follow three clues and unlock a garden arch!');
             },
             exit() {
@@ -5091,17 +5123,12 @@
                 localPlayer.auraRing.visible=true;
                 localPlayer.root.visible=true;
                 document.body.classList.remove('roaming');
-                for(const c of collectibles) {
-                    const p=randomRespawn();
-                    c.mesh.position.set(p.x,.8,p.z);
-                }
                 clearControls();
                 localPlayer.isPouncing=false;
                 localPlayer.pounceTimer=localPlayer.hopCount=0;
                 returnToMainMenuFromMatch();
             },
-            reward(event,drop) {
-                if(drop) collectibles[event.i].mesh.position.set(drop.x,.8,drop.z);
+            reward(event) {
                 audio.playCollect(2);
                 spawnBurstParticles(localPlayer.position,0xffc74d,10);
                 showViralClipMoment(event.complete?'Moonbell arch unlocked in your garden! +150 house pts':
@@ -5131,6 +5158,14 @@
             human.hazardCooldown = 0;
             human.challengeDelay = 0;
             if (round === 1) {
+                const placed=[];
+                if(!sharedBots)for(const o of localOrbs){
+                    const p=spacedDrop(placed);
+                    placed.push(p);
+                    const c=orbById.get(o.id);
+                    c.pendingRespawn=false;o.cooldown=0;
+                    c.mesh.position.set(p.x,.8,p.z);
+                }
                 practice = new BotArena(BOT_PROFILES, handleArenaEvent);
                 for (const b of botPlayers) {
                     b.score = 0;
@@ -5166,10 +5201,8 @@
             }
         }
 
-        function randomRespawn() {
-            const a = Math.random() * 2 * Math.PI;
-            const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
-            return {x: Math.cos(a)*r, z: Math.sin(a)*r};
+        function randomRespawn(cats=[]) {
+            return spacedDrop(localOrbs,cats);
         }
 
         function updatePractice(dt) {
@@ -5209,13 +5242,18 @@
               event.chain+' in a row  ·  +'+event.bonus+' bonus';
         }
         function handleArenaEvent(event) {
+            if(event.type==='respawn'){
+                const c=orbById.get(event.orb);
+                if(c){c.pendingRespawn=false;c.mesh.position.set(event.x,.8,event.z);}
+                return;
+            }
             const cat = arenaCat(event.id);
             const active = gameStarted && !winnerCutsceneActive;
             if (event.type === 'pickup') {
                 const orb = orbById.get(event.orb);
                 if (!orb) return;
                 if (active) spawnBurstParticles(orb.mesh.position, 0xffd166, 6);
-                orb.mesh.position.set(event.x, .8, event.z);
+                orb.pendingRespawn=true;
                 if (!active || !cat) return;
                 if (!sharedBots) cat.score += event.points;
                 if (cat.isLocal) {
@@ -6032,7 +6070,7 @@
             const startBtnLabel = document.getElementById('btn-start-game-label');
             if (startBtnLabel) {
                 const ready=party?.members.find(m=>m.id===multiplayerBridge?.playerId)?.ready;
-                startBtnLabel.textContent = party ? (party.active?'MATCH IN PROGRESS':ready?'CANCEL READY':'READY TO PLAY') : `PLAY LEVEL ${playerProfile.level} (${biome.name.toUpperCase()})`;
+                startBtnLabel.textContent = party ? (party.active?'MATCH IN PROGRESS':ready?'CANCEL READY':'READY TO PLAY') : `Play arena · Level ${playerProfile.level}`;
             }
 
             // Update 3-Boop Lives & Freeze Strikes in HUD
@@ -6294,6 +6332,7 @@
                         const localCol = collectibles[idx];
                         if (localCol) {
                             localCol.id = sc.id;
+                            localCol.pendingRespawn=!!sc.cooldown;
                             localCol.mesh.position.set(sc.x, 0.8, sc.z);
                         }
                     });
@@ -6658,6 +6697,7 @@
             renderBiomeRoadmap();
             rebuildArenaObstacles();
 
+            homeMode(true);
             document.getElementById('title-modal').classList.remove('hidden');
         }
 
@@ -6930,6 +6970,7 @@
             KeyP: triggerDedicatedPurr, Digit1: triggerDedicatedPurr,
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
             Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
+            KeyF: () => { if(explore.active)explore.take(); },
             KeyB: () => { if(explore.active)document.getElementById('open-builder').click(); },
             KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
             KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
@@ -7315,7 +7356,10 @@
                 } else {
                     const showcaseCamPos = new THREE.Vector3(-2.6, 2.95, Math.max(6.2, 4.55 / camera.aspect));
                     camera.position.lerp(showcaseCamPos, dt * 6);
-                    camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
+                    if(lobby.classList.contains('home')){
+                        const phone=innerWidth<760 && innerHeight>innerWidth;
+                        camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-.12:2.05,0);
+                    }else camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
             } else if (explore.building) {
                 const wide=camera.aspect>1;
@@ -7382,6 +7426,14 @@
         });
 
         // Initialize UI & Start Loop on Load
+        const lobby=document.getElementById('title-modal');
+        function homeMode(home){
+            lobby.classList.toggle('home',home);
+            document.getElementById('title-right-panel').scrollTop=0;
+        }
+        document.getElementById('back-home').onclick=()=>homeMode(true);
+        document.getElementById('manage-cat').onclick=()=>homeMode(false);
+        document.querySelectorAll('#title-right-panel .hub-tab-btn').forEach(btn=>btn.addEventListener('click',()=>homeMode(false)));
         window.onload = function () {
             document.getElementById('input-player-name').value = playerProfile.name;
             document.getElementById('store-currency-select').value = playerProfile.currency || 'INR';
@@ -7404,6 +7456,11 @@
             applyAppearanceToLocalCat();
             initMultiplayer();
             requestAnimationFrame(animateLoop);
+            const splash=document.getElementById('welcome');
+            setTimeout(()=>{
+                splash.classList.add('ready');
+                setTimeout(()=>splash.remove(),380);
+            },Math.max(300,1800-(performance.now()-window.welcomeTime)));
         };
     </script>
 </body>

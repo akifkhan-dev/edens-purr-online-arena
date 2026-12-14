@@ -9,7 +9,7 @@ import cors from 'cors';
 import { Server as SocketIOServer } from 'socket.io';
 import { z } from 'zod';
 
-import { catalogue, plots, validPaint } from '../public/js/explore.js';
+import { newWorld, claimDrop, refreshDrops, catalogue, plots, validPaint } from '../public/js/explore.js';
 import { db } from './db/database.js';
 import {
   sessionMiddleware,
@@ -210,6 +210,19 @@ export async function createEdenServer() {
     }
   });
 
+  // One field per region, shared even across separate arena rooms.
+  const fields=new Map();
+  const tickFields=setInterval(()=>{
+    const now=Date.now();
+    for(const [region,drops] of fields){
+      if(!drops.some(d=>d.until<=now))continue;
+      refreshDrops(drops,{x:0,z:0},now);
+      io.to('field:'+region).emit('field:state',{drops,now});
+    }
+  },500);
+  tickFields.unref();
+  httpServer.once('close',()=>clearInterval(tickFields));
+
   io.on('connection', async socket => {
     const userId = socket.userId;
     let room;
@@ -217,10 +230,39 @@ export async function createEdenServer() {
       const p = room?.players.get(userId);
       return p?.socketId === socket.id ? p : null;
     };
+    let lastClaim=0,lastJoin=0;
+    const request=z.object({i:z.number().int().min(0),x:z.number().finite(),z:z.number().finite(),y:z.number().finite()}).strict();
+    socket.on('field:join',()=>{
+      const p=current(),now=Date.now();
+      if(!p || p.inMatch || p.watching || room.code)return;
+      const region=room.region;
+      if(now-lastJoin<400 && socket.rooms.has('field:'+region))return;
+      lastJoin=now;
+      if(!fields.has(region))fields.set(region,newWorld('').drops);
+      socket.join('field:'+region);
+      socket.emit('field:state',{drops:fields.get(region),now});
+    });
+    function leaveField(){
+      if(room)socket.leave('field:'+room.region);
+    }
+    socket.on('field:leave',leaveField);
+    socket.on('field:take',(input,ack)=>{
+      if(typeof ack!=='function')return;
+      const p=current(),now=Date.now();
+      if(!p || p.inMatch || p.watching || !socket.rooms.has('field:'+room.region) ||
+         now-lastClaim<350 || !request.safeParse(input).success)return ack(false);
+      lastClaim=now;
+      const drops=fields.get(room.region);
+      // Validate and reserve synchronously before sending any replies.
+      if(!drops || !claimDrop(drops,input.i,input,now))return ack(false);
+      io.to('field:'+room.region).emit('field:state',{drops,now});
+      ack(true);
+    });
     async function join(profile, level = null, target = null) {
       if (!socket.connected || !profile) return;
       const next = target || roomManager.findAvailableRoom(profile.serverRegion,userId,level);
       if (room && room !== next) socket.leave(room.roomId);
+      leaveField();
       room = next;
       for(const channel of socket.rooms) if(channel.startsWith('houses:')) socket.leave(channel);
       socket.join('houses:'+room.region);

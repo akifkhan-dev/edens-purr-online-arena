@@ -1,4 +1,4 @@
-import {ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
+import {spacedDrop,ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
 
 export const sites=[
   {name:'Moon gate',x:0,z:-100,color:0xc23853},
@@ -77,18 +77,19 @@ export function previewLayout(w,id) {
   return sample;
 }
 
+function exclusions(player) {
+  return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
+    ...sites,...trail,...arenaTrees];
+}
+const arenaTrees=Array.from({length:30},(_,i)=>{
+  const a=i*Math.PI/15+.2,r=[42,76,112][i%3];
+  return {x:r*Math.cos(a),z:r*Math.sin(a),clearance:5};
+});
 export function scatter(others,player,random=Math.random) {
-  for (let i=0;i<80;i++) {
-    const a=random()*Math.PI*2;
-    const r=17+random()*(ISLAND_RADIUS-23);
-    const x=Math.cos(a)*r, z=Math.sin(a)*r;
-    if (trail.some(p=>Math.hypot(x-p.x,z-p.z)<6) || plots.some(p=>Math.hypot(p.x-x,p.z-z)<12) || Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
-    return {x,z};
-  }
-  return {x:0,z:19};
+  return spacedDrop(others,exclusions(player),random);
 }
 export function newWorld(name) {
-  const drops=[{x:0,z:14},{x:0,z:10},{x:2,z:6},{x:-3,z:2},{x:5,z:-2},{x:-6,z:-5}];
+  const drops=[];
   const player={x:0,z:18,yaw:0,pitch:.48,heading:Math.PI};
   while (drops.length<PICKUP_COUNT) drops.push(scatter(drops,player));
   return {version:1,name,trailStep:0,dusk:false,points:0,yarn:0,orbs:0,owned:[],hidden:[],visited:[],drops,player};
@@ -108,26 +109,35 @@ export function readWorld(value) {
      !w.hidden.every(id=>w.owned.includes(id)&&!catalogue.some(i=>i.id===id&&i.section==='Structure'))||
      !validPaint(w.owned.filter(id=>!w.hidden.includes(id))) ||
      (w.trailStep===trail.length)!==w.owned.includes('moonarch')) throw Error('Invalid save');
-  w.drops.length=Math.min(PICKUP_COUNT,w.drops.length);
-  for(let i=0;i<w.drops.length;i++) {
-    const d=w.drops[i];
-    if(plots.some(p=>Math.hypot(p.x-d.x,p.z-d.z)<12)) w.drops[i]=scatter(w.drops,w.player);
+  const old=w.drops.slice(0,PICKUP_COUNT);
+  w.drops=[];
+  for(const d of old) {
+    if(w.drops.some(p=>Math.hypot(p.x-d.x,p.z-d.z)<14) ||
+      exclusions({x:0,z:0,clearance:24}).some(p=>Math.hypot(p.x-d.x,p.z-d.z)<(p.clearance||14)))continue;
+    w.drops.push({x:d.x,z:d.z,...(Number.isSafeInteger(d.until)&&d.until>0?{until:d.until}:{})});
   }
   while(w.drops.length<PICKUP_COUNT) w.drops.push(scatter(w.drops,w.player));
   return w;
 }
-export function gather(w,position) {
+export function refreshDrops(drops,player,now=Date.now()){
+  for(const [i,d] of drops.entries())if(d.until && now>=d.until)drops[i]=scatter(drops,player);
+}
+export function claimDrop(drops,i,pos,now=Date.now()){
+  const d=drops[i];
+  if(!d || d.until || pos.y>2.4 || Math.hypot(d.x-pos.x,d.z-pos.z)>1.8)return false;
+  d.until=now+(i%4===0?50000:35000);
+  return true;
+}
+function credit(w,i){
+  const orb=i%4===0, points=orb?35:20;
+  w[orb?'orbs':'yarn']++;
+  w.points+=points;
+  return {i,points,name:orb?'Orb':'Yarn'};
+}
+export function gather(w,position,index=-1) {
   const rewards=[];
   if (position.y>2.4) return rewards;
-  for (let i=0;i<w.drops.length;i++) {
-    const p=w.drops[i];
-    if ((p.x-position.x)**2+(p.z-position.z)**2>1.85**2) continue;
-    const orb=i%4===0, points=orb?35:20;
-    w[orb?'orbs':'yarn']++;
-    w.points+=points;
-    w.drops[i]=scatter(w.drops,position);
-    rewards.push({i,points,name:orb?'Orb':'Yarn'});
-  }
+  if(index>=0 && claimDrop(w.drops,index,position))rewards.push(credit(w,index));
   for (const site of sites) {
     if (Math.hypot(site.x-position.x,site.z-position.z)>6 || w.visited.includes(site.name)) continue;
     w.visited.push(site.name);
@@ -289,11 +299,79 @@ function neighborhood({socket,render,clear,visit,active}) {
   };
 }
 
-export function initExplore({light,beacon,socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
+export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
   const slots=el('worlds'),shop=el('builder'),hud=el('wander'),list=el('save-list');
   let state=null,key,elapsed=0,guide=0,guideTime=0,section='Structure',lastWrite;
   const village=neighborhood({socket,render,clear,visit,active:()=>!!state});
   let lastLayout,preview,interior=false;
+  const collect=el('take-drop'),clock=el('drop-clock');
+  let channel,shared=null,field=[],offset=0,claiming=false,near=-1,lastPos;
+  function display(drops){
+    field=drops;
+    near=-1;collect.hidden=true;
+    paintDrops(field);
+    guideTime=0;
+  }
+  function receive({drops,now}){
+    if(!state || !shared)return;
+    offset=now-Date.now();
+    display(drops);
+  }
+  function sync(){
+    shared=!!channel || typeof window.io==='function';
+    offset=0;
+    clock.textContent=shared?'Syncing pickups…':'';
+    if(!shared)refreshDrops(state.drops,state.player);
+    display(shared?[]:state.drops);
+    if(channel?.connected)channel.emit('field:join');
+  }
+  function stop(){
+    channel?.emit('field:leave');
+    claiming=false;lastPos=null;collect.hidden=true;
+    village.stop();
+  }
+  function connect(online){
+    village.connect(online);
+    channel?.off('field:state',receive);
+    channel=online?socket():null;
+    channel?.on('field:state',receive);
+    if(state)sync();
+  }
+  async function take(){
+    if(!state || !lastPos || claiming || near<0 || shop.open || el('neighbors').open)return;
+    const i=near,w=state,{x,y,z}=lastPos,d=field[i];
+    if(!d || d.until || Math.hypot(x-d.x,z-d.z)>1.8 || y>2.4)return;
+    claiming=true;
+    collect.hidden=true;
+    try{
+      const ok=shared?await channel?.timeout(4000).emitWithAck('field:take',{i,x,y,z}):claimDrop(field,i,lastPos);
+      if(w!==state || !ok)return;
+      if(!shared)display(field);
+      reward(credit(w,i));balance();save();
+    }catch{if(w===state)channel?.emit('field:join');}
+    finally{if(w===state)claiming=false;}
+  }
+  collect.onclick=take;
+  function updateField(pos){
+    const now=Date.now()+offset;
+    if(!shared && field.some(d=>d.until<=now)){
+      refreshDrops(field,pos,now);display(field);save();
+    }
+    let first=Infinity,closest=null,best=Infinity;
+    near=-1;
+    for(const [i,d] of field.entries()){
+      if(d.until){first=Math.min(first,d.until);continue;}
+      const distance=(d.x-pos.x)**2+(d.z-pos.z)**2;
+      if(distance<best){best=distance;closest=d;}
+      if(distance<=1.8**2 && pos.y<=2.4)near=i;
+    }
+    collect.hidden=claiming||near<0;
+    if(!collect.hidden)collect.textContent='Collect '+(near%4?'yarn':'orb')+' · F';
+    const label=!field.length?'Syncing pickups…':first===Infinity?'Tap Collect or press F nearby':
+      'Next respawn in '+Math.max(0,Math.ceil((first-now)/1000))+'s';
+    if(clock.textContent!==label)clock.textContent=label;
+    return closest;
+  }
   const quest=el('trail');
   const trailGuide=sites.length+1;
   function updateTrail(){
@@ -359,9 +437,10 @@ export function initExplore({light,beacon,socket,render,visit,enter,exit,view,po
     slots.close();
     lastLayout=null;
     el('share-home').checked=state.shared!==false;
-    enter(state);
+    enter(state);sync();
     lighting();updateTrail();
     village.start();
+    collect.hidden=true;
     hud.hidden=false;
     balance();
     save();
@@ -475,7 +554,7 @@ export function initExplore({light,beacon,socket,render,visit,enter,exit,view,po
   el('leave-world').onclick=()=>{
     if (!save() && !confirm('Leave without saving your latest changes?')) return;
     hud.hidden=true;
-    village.stop();
+    stop();
     state=null;
     exit();
   };
@@ -485,11 +564,11 @@ export function initExplore({light,beacon,socket,render,visit,enter,exit,view,po
   window.addEventListener('pagehide',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
   return {
-    save,connect:village.connect,
+    save,connect,take,
     attempt,
     get interior(){return shop.open && interior;},
     suspend() {
-      village.stop();
+      stop();
       save();
       shop.close();
       hud.hidden=true;
@@ -505,8 +584,9 @@ export function initExplore({light,beacon,socket,render,visit,enter,exit,view,po
       // Keep the doorway open. A solid back and two sides stop the cat from
       // walking through walls, including on a dash.
       if(state.owned.includes('walls')) constrainToCottage(pos);
+      lastPos=pos;
       const results=gather(state,pos);
-      for(const event of results) reward(event,state.drops[event.i]);
+      for(const event of results) reward(event);
       elapsed+=dt;
       if (results.length) balance();
       if (results.length || elapsed>=5) {elapsed=0;save();}
@@ -514,8 +594,9 @@ export function initExplore({light,beacon,socket,render,visit,enter,exit,view,po
       guideTime-=dt;
       if(guideTime>0 && !results.length) return;
       guideTime=.1;
-      const nearest=guide===trailGuide?trail[state.trailStep]:guide?sites[guide-1]:state.drops.reduce((a,b)=>
-        (a.x-pos.x)**2+(a.z-pos.z)**2<(b.x-pos.x)**2+(b.z-pos.z)**2?a:b);
+      const closest=updateField(pos);
+      const nearest=guide===trailGuide?trail[state.trailStep]:guide?sites[guide-1]:closest;
+      if(!nearest){el('guide').textContent='No pickups yet';return;}
       const destination=nearest.name||'Pickup';
       const dx=nearest.x-pos.x,dz=nearest.z-pos.z;
       const a=Math.atan2(dx,-dz)-position().yaw;

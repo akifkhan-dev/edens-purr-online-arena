@@ -449,3 +449,25 @@ test('Explore neighborhood paging excludes own slots and has no duplicates', asy
   assert.equal(first.houses.length,6);
   assert.equal(new Set([...first.houses,...next.houses].map(h=>h.id)).size,9);
 });
+
+test('two Explorers racing for one orb see one claim and the same cooldown, including late joins',{timeout:8000},async t=>{
+  const {join}=await game(t);
+  const a=await join(),b=await join();
+  async function field(c){
+    const next=once(c.socket,'field:state');
+    c.socket.emit('field:join');
+    return (await next)[0].drops;
+  }
+  const drops=await field(a);
+  assert.deepEqual(await field(b),drops);
+  const updates=[a,b].map(c=>once(c.socket,'field:state'));
+  const take=(c,i,pos)=>c.socket.timeout(2000).emitWithAck('field:take',{i,y:0,x:pos.x,z:pos.z});
+  const results=await Promise.all([a,b].map(c=>take(c,0,drops[0])));
+  assert.equal(results.filter(Boolean).length,1);
+  const [[first],[second]]=await Promise.all(updates);
+  assert.deepEqual(first,second);
+  assert.equal(first.drops[0].until-first.now,50000);
+  const c=await join();
+  assert.deepEqual(await field(c),first.drops);
+  assert.equal(await take(c,1,drops[0]),false);
+});

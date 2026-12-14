@@ -28,7 +28,9 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 
 Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. Explore with your equipped cat, no countdown, opponents, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
 
-- Collect pink orbs for 35 house points and yarn balls for 20. Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
+- Approach a pickup and tap **Collect** or press **F** within 1.8 metres. Walking past does not spend it. Pink orbs grant 35 house points and take 50 seconds to return. Yarn grants 20 and takes 35 seconds. Watch the timer for the next return. Pickups move to new spots away from cottages.
+- Online Explore shares 40 pickups per region on one running server. The first successful claim removes the item for everyone. A lost connection pauses collection until the field syncs again. A server restart creates a fresh field. Offline practice keeps a separate field and saves timers per world.
+- Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
 - Tap **Moonbell** or press T to follow the compass. Walk into the first circle, hop in the second and purr in the third. Earn 250 house points in total and a Moonbell garden arch once per slot. Your place on the trail and your day or dusk setting are saved.
 - Use **View** to try a piece with its required structure before buying. Previews stay private and disappear on closing the shop. Switch between purchased roof colors for free, peek inside the cottage or add a lily pond and swing to the garden.
 - Open **Cat house** with B anywhere to preview your plot and spend points. Start with the floor, walls and roof. Fixtures install in preset locations. Store furniture and garden items and put them back for free. **Go home** (H) returns you to the cottage.
@@ -38,7 +40,7 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 
 ## Playing
 
-- In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
+- Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
 - Use WASD, the arrow keys or the joystick to move. Drag the arena to turn the camera. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
 - Press Space to boop in the direction of the pink arrow. Press E or Shift to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
 - P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.

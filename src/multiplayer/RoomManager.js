@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
-import { PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
+import { spacedDrop, PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -228,13 +228,8 @@ class GameRoom {
     }
   }
 
-  randomIslandPosition() {
-    const angle = Math.random() * Math.PI * 2;
-    const r = 10 + Math.random() * (PHYSICS_CONSTANTS.ISLAND_RADIUS - 16);
-    return {
-      x: Number((Math.cos(angle) * r).toFixed(2)),
-      z: Number((Math.sin(angle) * r).toFixed(2))
-    };
+  randomIslandPosition(cats=[]) {
+    return spacedDrop([...this.collectibles.values()],cats);
   }
 
   hasCapacityFor(userId) {
@@ -439,7 +434,7 @@ class GameRoom {
     if (active.length || watching) {
       for (const p of active) this.updatePlayer(p,dt);
       const live = active.filter(p=>p.inMatch);
-      this.arena.step(dt,live,[...this.collectibles.values()],()=>this.randomIslandPosition(),watching);
+      this.arena.step(dt,live,[...this.collectibles.values()],cats=>this.randomIslandPosition(cats),watching);
       for (const p of live) {
         const hit = hazardContact(p,this.arena.hazards);
         if (!hit) continue;

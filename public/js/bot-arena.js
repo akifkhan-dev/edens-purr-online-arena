@@ -1,5 +1,20 @@
 export const ISLAND_RADIUS=128;
-export const PICKUP_COUNT=96;
+export const PICKUP_COUNT=40;
+
+// Pick the clearest of several candidates if a placement is crowded.
+export function spacedDrop(others,avoid=[],random=Math.random) {
+  let best,score=-1;
+  for(let i=0;i<160;i++){
+    const a=random()*Math.PI*2, r=24+random()*(ISLAND_RADIUS-31);
+    const x=Math.cos(a)*r,z=Math.sin(a)*r;
+    let gap=Infinity;
+    for(const p of others)gap=Math.min(gap,(x-p.x)**2+(z-p.z)**2);
+    for(const p of avoid)gap=Math.min(gap,((x-p.x)**2+(z-p.z)**2)*(14/(p.clearance||14))**2);
+    if(gap>=196)return {x,z};
+    if(gap>score){best={x,z};score=gap;}
+  }
+  return best;
+}
 export const LIMIT=ISLAND_RADIUS-2.2;
 // Shared by the offline arena and the room server. No rendering or wall clock
 // dependencies, so an online room makes one set of decisions for all viewers.
@@ -351,6 +366,14 @@ export class BotArena {
       decrement(p,'pvpDelay',dt);
     }
     updateHazards(this.layout,this.roundTime,this.hazards);
+    for(const orb of orbs)if(orb.cooldown>0){
+      orb.cooldown=Math.max(0,orb.cooldown-dt);
+      if(!orb.cooldown){
+        Object.assign(orb,respawn(cats));
+        this.emit({type:'respawn',orb:orb.id,x:orb.x,z:orb.z});
+      }
+    }
+    orbs=orbs.filter(o=>!o.cooldown);
     for (const bot of this.bots) this.move(bot,cats,orbs,dt);
     for (const orb of orbs) {
       let winner = null, nearest = 1.85, magnet = null, reach = 16;
@@ -369,10 +392,8 @@ export class BotArena {
         const bonus=Math.min(20,5*(chain-1));
         const points = orb.value * (winner.superpowerTimer > 0 ? 2 : 1)+bonus;
         winner.score += points;
-        const {x,z} = respawn();
-        this.emit({type:'pickup', id:winner.id, orb:orb.id, points, chain, bonus, x,z});
-        orb.x = x;
-        orb.z = z;
+        orb.cooldown=orb.type==='star'?18:12;
+        this.emit({type:'pickup', id:winner.id, orb:orb.id, points, chain, bonus, cooldown:orb.cooldown});
         for (const b of this.bots) if (b.orb === orb.id) b.orb = null;
       } else if (magnet) {
         const pull = 1 - Math.exp(-6 * dt);
