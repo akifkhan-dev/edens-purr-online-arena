@@ -1,0 +1,288 @@
+import {friends,shards,bit,count,freshLife} from './life-rules.js';
+import {studio} from './island-art.js';
+import {regions,dist,pack,pose} from './island-rules.js';
+import {visibleLayout} from './explore.js';
+import {buddy,station,gate,town,seventh,gathering,archive} from './willow-art.js';
+const el=id=>document.getElementById(id);
+export function willow({T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
+  const w=explore.state,pos=cat.position,s=w.life??=freshLife();
+  const ui=el('life-dialog'),body=el('life-content'),has=id=>w.owned.includes(id)&&!w.hidden.includes(id);
+  function page(title){
+    clear();body.replaceChildren();el('life-title').textContent=title;
+    if(!ui.open)ui.showModal();
+  }
+  function add(text,fn){
+    const e=document.createElement(fn?'button':'p');e.textContent=text;
+    if(fn)e.onclick=fn;body.append(e);return e;
+  }
+  function change(patch,points=0,rebuild=false){
+    if(points<0&&w.points< -points){add('You need '+(-points)+' house points.');return false;}
+    const before={...s};Object.assign(s,patch);
+    if(explore.commit(points,rebuild))return true;
+    Object.assign(s,before);announce('Unable to save. Check this slot.');return false;
+  }
+  function done(text){ui.close();announce(text);}
+  function visit(){
+    el('atlas').close();ui.close();
+    enter(null,town(T,kitten,()=>explore.serverTime,pos,show,talk));
+  }
+  function talk(p){
+    page(p.name+' · '+p.shop);
+    add(p.line);
+    const i=p.i,met=bit(s.quests,i);
+    if(!met){
+      const ready=[s.herbs,s.fish,s.adopted,has('deck'),s.fragments,s.meals,w.voyages?.some(Boolean)][i];
+      add(p.task);
+      if(ready)add('Complete errand · +60 pts',()=>{
+        if(!bit(s.quests,i)&&change({quests:s.quests|(1<<i),herbs:s.herbs-(i===0?1:0)},60))talk(p);
+      });
+    }else add('You helped '+p.name+' · 60 points earned');
+    if(i===0)add('Buy a bundle of herbs · 5 pts',()=>{if(s.herbs<99&&change({herbs:s.herbs+1},-5))done('Wild herbs · '+s.herbs);});
+    if(i===1&&!s.bait)add('Buy a patient float · 30 pts',()=>{if(change({bait:1},-30))done('You now have an extra second to reel in.');});
+    if(i===2&&s.adopted)add(s.ribbon?'Remove companion ribbon':'Tie a rose ribbon',()=>{if(change({ribbon:1-s.ribbon}))done('Companion style saved');});
+    if(i===3)add('Visit the workshop',()=>{ui.close();leave();el('open-builder').click();});
+    if(i===4){
+      add('Inspect the six empty sockets',story);
+      if(s.fragments||s.active===5)add('Open the museum trapdoor',()=>{
+        ui.close();leave();enter(null,archive(T,kitten,pos,show,()=>{
+          page('Torn diary · The last tide');
+          add('“The sea took our streets before midnight. I entrusted a black kitten with the crossing. Her paw prints will glow when a stone is near.”');
+          add('A faded sketch shows a ring directly south of the cottage.');
+          add('Climb back to Willow',()=>{ui.close();leave();visit();});
+        },()=>explore.serverTime));
+      });
+    }
+    if(i===5)add('Share tea with Chai',()=>{
+      add('“The inscriptions are older than Willow. The stone cats below the museum turn at midnight.”');
+    });
+    if(i===6){
+      add('Available rail routes');
+      for(const r of regions)add(r.name,()=>{ui.close();leave();travel(r);});
+    }
+  }
+  function story(){
+    page(s.fragments?'The Secret of the Seventh Island':'Oona’s missing stones');
+    add(count(s.fragments)+'/6 fragments · Look for a gold stone suspended over a blue plinth.');
+    for(const a of shards)add(regions[a.i].name+' · '+(bit(s.fragments,a.i)?'“'+a.page+'”':a.hint));
+    if(s.fragments===63)add('Seek Nyx at the stone ring south of Cottage Green.');
+    if(s.fragments)add('Oona has something to show you under the museum.');
+    if(s.chapter===2)add(s.halo?'Put away the starlight mantle':'Wear the starlight mantle',()=>{if(change({halo:1-s.halo}))done('Appearance saved');});
+  }
+  function ending(){
+    page('Nyx · The last passenger');
+    add('“You found my family. They never vanished. They sailed to the six shores, built Willow and forgot the way back. I stayed behind to keep the crossing open.”');
+    if(s.chapter===1)add('Ring the seventh bell · +300 pts',()=>{
+      if(change({chapter:2,halo:1},300))done('Starlight mantle unlocked · +300 pts');
+    });
+    else add('The crossing is open. Willow remembers.');
+  }
+  function pets(){
+    page('Trail companions');
+    for(const f of friends){
+      const found=bit(s.adopted,f.i);
+      add(f.type+' · '+(found?f.gift:f.clue));
+      if(found)add(f.i===s.active?'Let '+f.name+' rest at home':'Travel with '+f.name,()=>{
+        if(change({active:f.i===s.active?-1:f.i}))done(s.active===-1?'Resting at home':f.name+' joined you');
+      });
+    }
+  }
+  function home(){
+    page('Life at home');
+    add('Herbs '+s.herbs+' · Suppers '+s.meals+' · Fish '+count(s.fish)+'/3 · Butterflies '+count(s.wings)+'/5');
+    add('Find herbs by the village station or ask Maple. Build a kitchen to cook. Place a tank or butterfly garden to see your catches.');
+    if(has('frame')){
+      add('Take a cottage snapshot',()=>{
+        ui.close();renderer.render(scene,camera);
+        const c=document.createElement('canvas');c.width=384;c.height=232;
+        const source=renderer.domElement,scale=Math.max(c.width/source.width,c.height/source.height);
+        const x=source.width*scale,y=source.height*scale;
+        c.getContext('2d').drawImage(source,(384-x)/2,(232-y)/2,x,y);
+        const photo=c.toDataURL('image/jpeg',.76);
+        if(photo.length<=80000&&change({photo},0,true))announce('Picture hung · Private to this device');
+        else announce('Could not save this photo');
+      });
+      if(s.photo){const img=document.createElement('img');img.src=s.photo;img.alt='Framed snapshot';body.append(img);}
+    }
+    if(has('tv'))add('TV · '+['Off','Reef live','Moonrise'][s.tv]+' · Switch channel',()=>{
+      if(change({tv:(s.tv+1)%3},0,true))home();
+    });
+    if(has('hearth'))add(s.fire?'Put out fire':'Light fire',()=>{if(change({fire:1-s.fire},0,true))home();});
+    add('Use Neighbors to turn public house sharing on or off. A housewarming shares the placed furniture with code holders until the host leaves.');
+    add('Housewarming',invite);
+  }
+  let channel,busy=false,stopped=false;
+  function closed(){
+    if(current()?.r.id===13){leave();announce('Housewarming ended');}
+  }
+  function disconnect(){
+    channel?.off('tea:end',closed);channel?.off('disconnect',closed);
+    channel?.emit('tea:leave');channel=null;
+  }
+  function invite(){
+    page('Housewarming');
+    if(!socket()?.connected)return add('Connect to the same server as your friends first.');
+    const input=document.createElement('input');input.maxLength=6;input.placeholder='Six-character invitation code';
+    async function request(data){
+      if(busy)return;
+      busy=true;
+      const net=socket();
+      try{
+        const result=await net.timeout(5000).emitWithAck('tea:enter',data);
+        if(result.error)return add(result.error);
+        if(stopped||!ui.open||!body.contains(input)||current()){net.emit('tea:leave');return;}
+        channel=net;net.on('tea:end',closed);net.on('disconnect',closed);
+        ui.close();enter(null,gathering(T,result.items,result.code));
+      }catch{net?.emit('tea:leave');add('Could not connect. Try again.');}
+      finally{busy=false;}
+    }
+    if(has('deck'))add('Host at my cottage',()=>request({items:pack(w,visibleLayout({...w,shared:true}))}));
+    else add('Build a floor before hosting.');
+    body.append(input);add('Join a friend',()=>request({code:input.value.trim().toUpperCase()}));
+  }
+  function menu(){
+    page('Willow Village');
+    add('Take the train north of your cottage or visit from here. Shopkeepers have errands, stories and clues.');
+    add('Visit Willow Village',visit);add('Companions · '+count(s.adopted)+'/6',pets);
+    add('Stone journal · '+count(s.fragments)+'/6',story);add('Life at home',home);
+  }
+  el('life-open').onclick=menu;el('visit-willow').onclick=visit;
+  const wild=friends.map(f=>{
+    const g=buddy(T,f.i);world.add(g);g.position.set(f.x,0,f.z);return g;
+  });
+  const team=friends.map(f=>{const g=buddy(T,f.i);actors.add(g);return g;});
+  const ribbon=new T.Group(),light=new T.PointLight(0xffec88,1.6,15);
+  const tie=studio(T,ribbon);for(const x of [-.17,.17])tie.ball(0xff3763,x,1.76,.68,.19,.15,.13);tie.finish();
+  actors.add(ribbon,light);
+  const mantle=new T.Group(),m=studio(T,mantle);actors.add(mantle);
+  for(let i=0;i<9;i++)m.box(i%2?0x79fff9:0xffd356,Math.sin(i*.698)*2.1,.3+i*.29,Math.cos(i*.698)*2.1,.2,.2,.2,.78);
+  m.finish();
+  const stones=shards.map(a=>{
+    const g=new T.Group(),k=studio(T,g);world.add(g);g.position.set(a.x,0,a.z);
+    k.disc(0x27607e,0,.54,0,.94,1.08,.94);k.disc(0x85f4e8,0,1.12,0,1,.16,1);
+    k.box(0xffc140,0,2.49,0,1.27,1.27,.8,.785);k.box(0xfff4a8,0,2.49,.44,.49,.49,.16,.785);
+    k.finish();return g;
+  });
+  const props=studio(T,world);
+  for(const x of [-2.5,2.5])props.box(0x854833,x,2,station.z,.42,4,.42);
+  props.box(0x287169,0,4,station.z,6.25,.52,3);
+  for(const x of [-1,0,1])props.ball(0xffce59,x,3.26,station.z,.42,.56,.42);
+  props.ring(0x534280,0,3,gate.z,3.5,3.5,1);
+  const herbs={x:6,z:-42};
+  for(let i=0;i<7;i++)props.ball(0x459544,6+Math.sin(i),.59,-42+Math.cos(i),.39,.81,.29);
+  props.finish();
+  const nyx=kitten(T,0x271e33);world.add(nyx);
+  const trail=Array.from({length:8},()=>{const g=new T.Group(),k=studio(T,g);world.add(g);
+    k.ball(0x89ffed,0,0,0,.29,.05,.26);for(const x of [-.25,0,.25])k.ball(0x89ffed,x,.01,.36,.1,.06,.12);k.finish();return g;});
+  let previous=-1,walk=0,herbAt=0;
+  const last=pos.clone();
+  function tick(t,dt,stage){
+    const d=last.distanceTo(pos);last.copy(pos);
+    if(!stage&&s.active===0&&d<1&&s.herbs<99){
+      walk+=d;
+      if(walk>=140){walk=0;if(change({herbs:s.herbs+1}))announce('Pip found a wild herb');}
+    }
+    wild.forEach((g,i)=>{
+      const adopted=bit(s.adopted,i);
+      g.visible=!stage&&(!adopted||s.active!==i);
+      if(!g.visible)return;
+      if(adopted){
+        const awake=t%32>21;
+        g.position.set((i%2?1:-1)*(9+Math.sin(i)*1.65),.13,3+Math.floor(i/2)*1.9);
+        g.scale.y=awake?1:.55+.03*Math.sin(t*2+i);
+        if(awake){
+          const a=(t%32-21)*Math.PI*2/11;
+          g.position.x+=Math.sin(a+i)*1.34;g.position.z+=Math.cos(a+i);
+          g.rotation.y=a+i+Math.PI/2;g.position.y+=.18*Math.abs(Math.sin(6*a));
+        }
+      }else{g.position.y=.2+.18*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
+      g.visible=dist(g.position,pos)<46;
+    });
+    stones.forEach((g,i)=>{g.visible=!stage&&!bit(s.fragments,i)&&dist(g.position,pos)<(s.active===2?64:22);g.rotation.y=t;});
+    const active=s.active;
+    team.forEach((g,i)=>g.visible=i===active);
+    ribbon.visible=active>=0&&!!s.ribbon;light.visible=active===3;
+    if(active>=0){
+      const g=team[active],x=pos.x-2.3*Math.cos(cat.rotationY)-1.9*Math.sin(cat.rotationY),
+        z=pos.z+2.3*Math.sin(cat.rotationY)-1.9*Math.cos(cat.rotationY);
+      const k=active!==previous||dist(g.position,pos)>10?1:1-Math.exp(-6*dt);
+      g.position.x+=(x-g.position.x)*k;g.position.z+=(z-g.position.z)*k;
+      g.position.y=pos.y+([1,2,3,5].includes(active)?1+.32*Math.sin(4*t):.1+.15*Math.abs(Math.sin(9*t))*Math.min(1,d*10));
+      g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);
+      if(!stage&&Math.abs(pos.x)<5.6&&Math.abs(pos.z+7)<4){
+        g.position.x=pos.x<0?3.8:-3.8;g.position.z=-4.2;
+        g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);
+      }
+      ribbon.position.copy(g.position);ribbon.rotation.y=g.rotation.y;
+      light.position.copy(g.position);light.position.y+=2;
+    }
+    previous=active;mantle.visible=!!s.halo;mantle.position.copy(pos);mantle.rotation.y=t;
+    if(stage)return;
+    const target=shards.find(a=>!bit(s.fragments,a.i)&&dist(pos,a)<(active===2?45:15))||
+      (s.fragments===63||active===5?gate:null);
+    nyx.visible=!!target&&dist(pos,target)>5;
+    if(target){
+      const len=dist(pos,target)||1;
+      const place=(g,n)=>g.position.set(pos.x+(target.x-pos.x)*n,.19,pos.z+(target.z-pos.z)*n);
+      place(nyx,Math.min(.81,8/len));nyx.rotation.y=Math.atan2(pos.x-target.x,pos.z-target.z);
+      trail.forEach((g,i)=>{g.visible=len>4;place(g,(i+1)*.11);g.position.y=.14+.04*Math.sin(t*5-i);});
+    }else trail.forEach(g=>g.visible=false);
+  }
+  function interact(t){
+    const f=friends.find(f=>!bit(s.adopted,f.i)&&dist(pos,f)<3.5);
+    if(f){
+      show(f.name+' · '+f.type,'Adopt',()=>{
+        if(change({adopted:s.adopted|(1<<f.i),active:f.i}))announce(f.name+' · '+f.gift);
+      });return true;
+    }
+    const a=shards.find(a=>!bit(s.fragments,a.i)&&dist(pos,a)<3.2);
+    if(a){
+      show('Ancient inscription','Read',()=>{
+        if(!bit(s.fragments,a.i)&&change({fragments:s.fragments|(1<<a.i)},45)){
+          page('Fragment '+count(s.fragments)+' of 6');add(a.page);
+          add(s.fragments===63?'Nyx is waiting at the stone ring south of home.':'Read the stone journal',story);
+        }
+      });return true;
+    }
+    if(dist(pos,station)<4){show('Willow station','Ride',visit);return true;}
+    if(dist(pos,herbs)<3&&t>=herbAt&&s.herbs<99){
+      show('Wild herb','Pick',()=>{if(change({herbs:s.herbs+1})){herbAt=t+180;announce('Wild herb collected');}});return true;
+    }
+    if(dist(pos,gate)<4){
+      show('Lost crossing · '+count(s.fragments)+'/6',s.fragments===63?'Cross':'Inspect',()=>{
+        if(s.fragments!==63)return story();
+        if(!s.chapter&&!change({chapter:1}))return;
+        enter(null,seventh(T,kitten,pos,show,ending));
+      });return true;
+    }
+    if(has('pool')&&dist(pos,{x:-10,z:-7})<3){
+      show('Indoor spa','Soak',soak);
+      return true;
+    }
+    const options=[
+      ['kitchen',s.herbs?'Cook herb supper':'Recipes',()=>{
+        if(!s.herbs)return home();
+        if(change({herbs:s.herbs-1,meals:Math.min(s.meals+1,999)},5,true))announce('Supper served · +5 pts');
+      }],
+      ['tv','Switch channel',()=>change({tv:(s.tv+1)%3},0,true)],
+      ['hearth',s.fire?'Put out fire':'Light fire',()=>change({fire:1-s.fire},0,true)]
+    ];
+    for(const [id,label,action] of options)if(has(id)){
+      const [x,z,,floor]=pose(w,id);
+      const d=dist(pos,{x,z:z-7});
+      if(floor===Number(up())&&d<1.55){
+        const closer=['sofa','pole','bed','mat','bowls'].some(other=>{
+          if(!has(other))return false;
+          const [a,b,,h]=pose(w,other);
+          return h===floor&&dist(pos,{x:a,z:b-7})<=d;
+        });
+        if(closer)continue;
+        show('At home',label,action);return true;
+      }
+    }
+    return false;
+  }
+  return {tick,interact,disconnect,stop(){
+    stopped=true;disconnect();ui.close();body.replaceChildren();
+    el('life-open').onclick=el('visit-willow').onclick=null;
+  }};
+}

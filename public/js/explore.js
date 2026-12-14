@@ -1,3 +1,4 @@
+import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
 import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
 import {spacedDrop,ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
@@ -36,6 +37,15 @@ export const catalogue=[
   ['walls','Cottage walls',80,'deck','Structure'],
   ['roof','Rose tiled roof',110,'walls','Structure'],
   ['window','Sunburst window',65,'walls','Structure'],
+  ['kitchen','Maple kitchen',95,'deck','Furniture'],
+  ['tv','Story television',85,'walls','Furniture'],
+  ['hearth','Stone fireplace',110,'walls','Furniture'],
+  ['tank','Catch aquarium',100,'deck','Furniture'],
+  ['frame','Snapshot frame',40,'walls','Furniture'],
+  ['butterfly','Butterfly garden',90,'','Garden'],
+  ['pool','Indoor spa wing',220,'roof','Garden'],
+  ['paper','Willow wallpaper',45,'walls','Paint'],
+  ['tile','Sea glass flooring',45,'deck','Paint'],
   ['bed','Cloud cat bed',60,'deck','Furniture'],
   ['pole','Sisal climbing post',75,'deck','Furniture'],
   ['bowls','Fish supper',50,'deck','Furniture'],
@@ -117,7 +127,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -135,6 +145,7 @@ export function readWorld(value) {
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
+  if(!validLife(w.life))throw Error('Invalid village progress');
   if(!validBook(w))throw Error('Invalid journal');
   if(w.layout && Object.entries(w.layout).some(([id,p])=>!w.owned.includes(id)||!placeOK(w,id,p)))throw Error('Invalid furniture');
   if(w.garden && (!['Catnip','Flowers'].includes(w.garden.crop)||!Number.isFinite(w.garden.ready)))throw Error('Invalid garden');
@@ -710,7 +721,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

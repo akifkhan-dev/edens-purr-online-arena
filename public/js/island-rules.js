@@ -20,7 +20,7 @@ export function cycle(ms){
   const night=hour<5||hour>=20;
   return {hour,minute,night,weather,phase:night?'Night':hour<8?'Sunrise':hour<17?'Day':'Sunset'};
 }
-export const furniture={bed:[-3,-1],pole:[3,-1.5],bowls:[3,1.5],mat:[0,1],sofa:[0,-2]};
+export const furniture={bed:[-3,-1],pole:[3,-1.5],bowls:[3,1.5],mat:[0,1],sofa:[0,-2],kitchen:[-3,2],hearth:[1.5,-2],tank:[-1.5,-2],tv:[0,-2],frame:[3,-2]};
 export function placeOK(w,id,p){
   if(!Object.hasOwn(furniture,id)||!Array.isArray(p)||p.length!==4||!p.every(Number.isInteger))return false;
   const [x,z,r,f]=p,limit=w.owned.includes('estate')?16:8;

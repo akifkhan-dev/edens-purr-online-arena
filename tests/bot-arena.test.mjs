@@ -596,3 +596,48 @@ test('legacy saves remain readable and voyage milestones stay within their bound
   for(const voyages of [null,{},[],[1,2,3,4,5],[0,-1,0,0,0],[1,2,3,3.2,4],[1,2,3,'3',4]])
     assert.throws(()=>readWorld(JSON.stringify({...w,voyages})),/Invalid voyage/);
 });
+
+import {friends,shards,people,routine,freshLife,validLife} from '../public/js/life-rules.js';
+test('Willow residents follow a daily route and have distinct services',()=>{
+  assert.equal(new Set(people.map(p=>p.shop)).size,7);
+  for(const p of people){
+    assert.ok(routine(p,0).sleep);
+    assert.ok(!routine(p,540).sleep);
+    assert.notEqual(routine(p,540).z,routine(p,765).z);
+    for(let minute=0;minute<1440;minute++){
+      const {x,z}=routine(p,minute);
+      assert.ok(Math.hypot(x,z)<28);
+    }
+  }
+});
+test('one friend and one separate fragment in every original region',()=>{
+  for(const r of destinations){
+    for(const all of [friends,shards]){
+      const marker=all[r.id];
+      assert.ok(Math.hypot(marker.x-r.x,marker.z-r.z)<28);
+      for(const d of doors)assert.ok(Math.hypot(marker.x-d.x,marker.z-d.z)>5);
+    }
+    const f=friends[r.id],a=shards[r.id];
+    assert.ok(Math.hypot(f.x-a.x,f.z-a.z)>7);
+  }
+});
+test('saved adoptions, exhibits and chapter rewards require valid progress',()=>{
+  const w=newWorld('Paws');
+  assert.equal(readWorld(JSON.stringify(w)).life,undefined);
+  w.life={...freshLife(),active:4,adopted:16,fragments:63,chapter:2,halo:1,fish:7,wings:31};
+  assert.deepEqual(readWorld(JSON.stringify(w)).life,w.life);
+  for(const bad of [{active:0},{fragments:62},{chapter:1},{wings:32},{fish:8},{herbs:-1},{photo:'https://example.com/photo'}]){
+    assert.ok(!validLife({...w.life,...bad}));
+    assert.throws(()=>readWorld(JSON.stringify({...w,life:{...w.life,...bad}})),/village/);
+  }
+});
+test('new furnishings rotate on the builder grid and shared layouts omit private pictures',async()=>{
+  const {furniture,pack,pose,placeOK,unpack}=await import('../public/js/island-rules.js');
+  const w={owned:['deck','walls',...Object.keys(furniture)],layout:{},life:{photo:'private'}};
+  for(const id of Object.keys(furniture)){
+    const [x,z]=pose(w,id);w.layout[id]=[x*2,z*2,1,0];assert.ok(placeOK(w,id,w.layout[id]));
+  }
+  const payload=pack(w,w.owned);
+  assert.ok(!payload.join().includes('private'));
+  assert.deepEqual(unpack(payload).layout,w.layout);
+});

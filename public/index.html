@@ -777,6 +777,7 @@
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
       <small id="drop-clock"></small>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="life-open">Willow</button>
       <button id="journal-open" title="Discovery journal (J)">Journal</button>
       <button id="stairs" hidden>Switch floor</button>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
@@ -811,9 +812,13 @@
       <div id="offers"></div>
       <p>Gather fallen stars and hidden eggs to earn stardust. Your finds go straight to Cat house → Garden.</p>
     </dialog>
+    <dialog id="life-dialog" class="eden-window" aria-labelledby="life-title">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="life-title"></h2><div id="life-content"></div>
+    </dialog>
     <dialog id="atlas" class="eden-window" aria-label="Island map and activities">
       <form method="dialog"><button aria-label="Close map">×</button></form>
-      <h2>Island adventures</h2>
+      <h2>Island adventures</h2><button id="visit-willow" class="club-action">Visit Willow Village</button>
       <p>Choose a tunnel and walk through the arch to enter its world.</p>
       <div id="region-list"></div>
       <p id="weather-note"></p>
@@ -5300,7 +5305,7 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                journey=expedition({T:THREE,scene,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
+                journey=expedition({T:THREE,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
                   light:setLighting,sky:weatherSky,socket:()=>multiplayerBridge?.socket,announce:showViralClipMoment,
                   clear:clearControls,audio,low:quality.mode==='low'});
                 journey.tick(0,false);
@@ -7614,6 +7619,7 @@
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
                 showCottage(homeModel);
+                homeModel.userData.live?.(arenaTime);
                 journey?.cutAway(camera.position);
                 for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
                 if(trailModel){

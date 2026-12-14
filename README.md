@@ -38,6 +38,17 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
+### Willow Village and life at home
+
+Select **Willow** in Explore, use **Map → Visit Willow Village** or walk to the station north of the cottage. The seven shop cats walk to lunch, stroll in the evening and sleep according to the shared island clock. You can wake them gently. Talk at the storefront or approach a cat on its walk. Each cat has one errand worth 60 house points. Ask Tilly for a train to a regional tunnel entrance.
+
+- **Companions** gives a clue for each animal. Walk close and choose **Adopt**. Select one to follow you. The others rest and play in the garden. Pip gathers herbs, Ember detects buried treasure, Sol extends the fragment trail, Lumi lights dark places, Pebble improves traction and Wisp reveals secret paths.
+- **Stone journal** records six inscriptions. Follow Nyx and the glowing prints in the original regions. Ask Oona about the museum. Finish the crossing to unlock the starlight mantle, then switch it on or off in the journal.
+- **Cat house** adds a kitchen, fireplace, animated TV, snapshot frame, aquarium, butterfly garden, spa wing, wallpaper and sea glass flooring. Furniture uses the existing movement, rotation and floor controls. Get herbs near the station, from Pip or at Maple’s bakery. Cook beside the kitchen and visit Chai. Catches recorded after this update appear in the tank and garden.
+- **Willow → Life at home** controls the TV and fire even when furniture overlaps. Equip a frame and take a snapshot to replace the picture. This small picture stays in the local save and is omitted from shared layouts.
+- **Housewarming** hosts up to eight cats, including the host. Build a floor, host and give the six-character code to friends on the same server and region. The party uses a snapshot of the placed furniture and ends when the host leaves or disconnects. No invitation is sent automatically. Public sharing stays under **Neighbors** and is separate from code access. Visitors cannot edit a host’s save.
+- Progress is per browser save slot. The village, museum and seventh island use their entrances as resume points. A party is temporary. The earlier six tunnel mini-games and five voyages remain available.
+
 ### Beyond the island
 
 Open **Map** and scroll past the tunnels for five clues. Seek out the unusual object in each clue and interact with it to discover a new world. Discovered worlds stay available for direct travel in that save slot. Use **Back to island** or Escape to return near the entrance.

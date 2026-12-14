@@ -140,7 +140,7 @@ export function cottage(T,state) {
   disc(0x46794c,0,.012,0,10,.03,8);
   disc(0x65b574,0,.032,0,9.7,.025,7.75);
   if(has('deck')) {
-    for(let i=-5;i<=5;i++) box(i%2?0xcc8554:0xe39d68,i,.075,0,.985,.12,7);
+    for(let i=-5;i<=5;i++) box(has('tile')?(i%2?0x60acab:0x83cdc3):i%2?0xcc8554:0xe39d68,i,.075,0,.985,.12,7);
     box(oak,0,.08,3.52,11,.15,.15);
   } else {
     for(const x of [-5,5]) for(const z of [-3,3]) {
@@ -156,7 +156,7 @@ export function cottage(T,state) {
     if(has('walls')) {
       for(let i=0;i<9;i++) {
         const y=.42+i*.52;
-        box(cream,0,y,-3.15,10.4,.51,.37);
+        box(has('paper')?(i%2?0x698974:0x92b793):cream,0,y,-3.15,10.4,.51,.37);
         for(const x of [-5,5])box(cream,x,y,0,.37,.51,6.4);
       }
       for(const x of [-5,5]) for(const z of [-3.2,3.2])box(oak,x,2.54,z,.45,4.94,.44);
@@ -206,6 +206,84 @@ export function cottage(T,state) {
       ball(gold,0,2.66,-2.58,.32,.32,.14);
     }
     finish();
+  }
+  const live=[],life=state.life||{};
+  root.userData.live=t=>{for(const fn of live)fn(t);};
+  if(has('kitchen')){
+    const k=furnish('kitchen',0,0);
+    k.box(mint,0,.75,0,2.4,1.45,1.2);k.box(cream,0,1.54,0,2.59,.18,1.35);
+    k.box(oak,0,.74,.63,1.5,.86,.09);k.box(gold,0,1,.73,1,.1,.1);
+    k.disc(rose,0,1.87,0,.64,.5,.64);k.disc(gold,0,2.14,0,.59,.08,.59);
+    for(const x of [-.72,.72])k.box(oak,x,2,0,.34,.14,.24);
+    k.finish();
+  }
+  if(has('hearth')){
+    const k=furnish('hearth',0,0);
+    k.box(0x39243b,0,1.1,0,2.1,2,.65);
+    for(const x of [-1,1])for(let j=0;j<4;j++)k.box(0xa55139,x,.4+j*.52,.15,.49,.48,.86);
+    k.box(oak,0,2.35,0,2.87,.27,1.21);k.finish();
+    if(life.fire){
+      const flame=new T.Group();root.userData.hearth.add(flame);
+      const f=studio(T,flame);
+      for(const x of [-.44,0,.44])f.ball(x?0xff5321:gold,x,.71,.45,.37,x?.57:.87,.22);
+      f.finish();live.push(t=>flame.scale.y=.93+.1*Math.sin(t*8));
+    }
+  }
+  if(has('tv')||has('frame')){
+    for(const id of ['tv','frame'])if(has(id)){
+      const tv=id==='tv',k=furnish(id,0,0),h=tv?3.34:3.62;
+      k.box(tv?0x342436:oak,0,h,-.52,2.8,1.87,.19);
+      k.box(tv?[0x15182b,0x4faed4,0x562593][life.tv||0]:cream,0,h,-.4,2.54,1.6,.08);
+      k.finish();
+      const parent=root.userData[id];
+      if(tv&&life.tv){
+        const moving=new T.Group();parent.add(moving);
+        const tvKit=studio(T,moving);
+        tvKit.ball(gold,0,0,0,.28,.25,.08);
+        if(life.tv===1)tvKit.box(rose,-.32,0,0,.28,.28,.05,.78);
+        else tvKit.ball(cream,-.14,.12,0,.16,.16,.08);
+        tvKit.finish();live.push(t=>moving.position.set(.79*Math.sin(t),h+.35*Math.cos(t*2),-.3));
+      }else if(!tv&&life.photo){
+        const tex=new T.TextureLoader().load(life.photo);
+        const print=new T.Mesh(new T.PlaneGeometry(2.43,1.47),new T.MeshBasicMaterial({map:tex}));
+        print.material.userData.ownsMap=true;print.position.set(0,h,-.32);parent.add(print);
+      }
+    }
+  }
+  if(has('tank')){
+    const k=furnish('tank',0,0);
+    k.box(oak,0,.39,0,2.66,.68,1.13);k.box(0x2996b5,0,1.54,-.32,2.57,1.61,.27);
+    k.box(mint,0,2.38,0,2.67,.14,1.17);
+    for(const x of [-1.24,1.24])k.box(cream,x,1.53,0,.12,1.69,1.06);
+    k.finish();root.userData.tank.scale.x=.72;
+    for(let i=0;i<3;i++)if(life.fish&(1<<i)){
+      const g=new T.Group();root.userData.tank.add(g);
+      const f=studio(T,g);f.ball([0xbdedff,0xff8843,gold][i],0,0,0,.33,.19,.16);
+      f.box(cream,-.38,0,0,.23,.23,.1,.78);f.ball(oak,.16,.04,.14,.05,.05,.05);f.finish();
+      live.push(t=>{g.position.set(.68*Math.sin(t+i*2),1.06+i*.46,.18);g.rotation.y=Math.cos(t+i*2)>0?0:Math.PI;});
+    }
+  }
+  if(has('butterfly')){
+    for(let i=0;i<5;i++){
+      const x=6+i*.8;
+      disc(mint,x,.55,-5,.07,1.1,.07);ball(rose,x,1.1,-5,.45,.22,.42);
+      if(!(life.wings&(1<<i)))continue;
+      const g=new T.Group();root.add(g);const f=studio(T,g);
+      for(const s of [-1,1])f.ball([0xf88025,0x20bafa,0xffde48,0x8df2ba,0x9854ff][i],s*.25,0,0,.23,.39,.11,s*.6);
+      f.finish();live.push(t=>{g.position.set(x+Math.sin(t+i),2+.46*Math.sin(3*t+i),-5+Math.cos(t+i));g.scale.x=.66+.33*Math.sin(14*t);});
+    }
+  }
+  if(has('pool')){
+    box(cream,-10,.09,0,7,.18,7);disc(0x21bfce,-10,.22,0,3,.15,3);
+    for(let i=0;i<18;i++)ball(mint,-10+3*Math.sin(i*.349),.27,3*Math.cos(i*.349),.57,.27,.56);
+    for(const x of [-13,-7])for(const z of [-3,3])box(oak,x,2.4,z,.36,4.8,.36);
+    for(const z of [-3,3])box(cream,-10,4.73,z,6.4,.24,.32);
+    const steam=new T.Group();root.add(steam);
+    const foam=studio(T,steam);
+    for(let j=0;j<18;j++)foam.ball(0xc6fffa,2.2*Math.cos(j),.43,2.2*Math.sin(j),.15,.16,.15);
+    foam.finish();steam.position.set(-10,0,0);live.push(t=>{steam.rotation.y=t*.45;steam.position.y=.1*Math.sin(4*t);});
+    const roof=studio(T,shell);roof.box(0x55b9bf,-10,5,0,7,.26,7);
+    roof.box(mint,-10,2.42,-3,6.5,4.86,.22);roof.finish();
   }
   if(has('sofa')){
     const {box,ball,finish}=furnish('sofa',0,0);

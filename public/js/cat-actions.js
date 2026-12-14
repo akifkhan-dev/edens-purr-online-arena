@@ -3,7 +3,7 @@ import {dist} from './island-rules.js';
 
 const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>clamp(n)**2*(3-2*clamp(n));
-const species=[
+export const species=[
   ['Monarch',0xf88025,0xffcf54,1,.9],
   ['Blue morpho',0x20bafa,0x6250fe,1.22,.82],
   ['Swallowtail',0xffde48,0xe84f56,.95,1.15],

@@ -1,3 +1,4 @@
+import {randomBytes} from 'node:crypto';
 import {racePath,dist,week,pack,unpack} from '../public/js/island-rules.js';
 import 'dotenv/config';
 import http from 'node:http';
@@ -212,7 +213,7 @@ export async function createEdenServer() {
   });
 
   // One field per region, shared even across separate arena rooms.
-  const fields=new Map(),races=new Map();
+  const fields=new Map(),races=new Map(),teas=new Map();
   const raceInfo=r=>({start:r.start,now:Date.now(),count:r.players.size,winner:r.winner});
   const clock=setInterval(()=>{
     for(const [key,r] of races)if(Date.now()>r.start+60000||!r.players.size)races.delete(key);
@@ -250,7 +251,7 @@ export async function createEdenServer() {
       socket.emit('field:state',{drops:fields.get(region),now});
     });
     let lastPose=0,pose;
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(10).optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(14).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -259,6 +260,10 @@ export async function createEdenServer() {
       const now=Date.now();
       if(!inField()||now-lastPose<95||!point.safeParse(data).success||Math.hypot(data.x,data.z)>128)return;
       lastPose=now;pose=data;
+      if(data.course===13){
+        if(tea)socket.to(tea.channel).volatile.emit('field:peer',{...data,id:socket.id});
+        return;
+      }
       socket.to('field:'+room.region).volatile.emit('field:peer',{...data,id:socket.id});
       const r=races.get(room.region),entry=r?.players.get(socket.id);
       if(!entry||now<r.start||now>r.start+60000||r.winner)return;
@@ -298,7 +303,21 @@ export async function createEdenServer() {
     }
     socket.on('race:leave',quitRace);
     socket.on('disconnect',quitRace);
+    let tea=null;
+    function leaveTea(){
+      if(!tea)return;
+      const group=tea;tea=null;
+      socket.leave(group.channel);
+      if(group.host===socket.id){
+        teas.delete(group.code);
+        io.to(group.channel).emit('tea:end');
+        io.in(group.channel).socketsLeave(group.channel);
+      }
+    }
+    socket.on('tea:leave',leaveTea);
+    socket.on('disconnect',leaveTea);
     function leaveField(){
+      leaveTea();
       quitRace();pose=null;
       if(room)socket.leave('field:'+room.region);
     }
@@ -384,6 +403,27 @@ export async function createEdenServer() {
         });
       });
     }
+    houseEvent('tea:enter',z.union([
+      z.object({code:z.string().regex(/^[0-9A-F]{6}$/)}).strict(),
+      z.object({items:z.array(z.string().max(350)).max(catalogue.length+1)}).strict()
+    ]),async({code,items})=>{
+      if(!inField())return {error:'Enter Explore first'};
+      let group;
+      if(items){
+        const {owned}=unpack(items);
+        if(!owned.includes('deck')||new Set(owned).size!==owned.length||!validPaint(owned)||
+          owned.some(id=>!catalogue.some(i=>i.id===id&&(!i.needs||owned.includes(i.needs)))))
+          return {error:'Invalid cottage'};
+        do{code=randomBytes(3).toString('hex').toUpperCase();}while(teas.has(code));
+        group={host:socket.id,code,items,region:room.region,channel:'tea:'+code};
+      }else{
+        group=teas.get(code);
+        if(!group||group.region!==room.region||group.host===socket.id)return {error:'Check the code and server'};
+        if(io.sockets.adapter.rooms.get(group.channel)?.size>=8)return {error:'The cottage is full'};
+      }
+      leaveTea();tea=group;teas.set(code,group);socket.join(group.channel);
+      return {code,items:group.items};
+    });
     houseEvent('houses:list',z.number().int().min(0).max(1000000),
       page=>db.neighbors(userId,room.region,page,plots.length));
     houseEvent('houses:vote',z.object({id:z.string().uuid(),reaction:z.enum(['Cozy','Creative','Dream garden'])}),
