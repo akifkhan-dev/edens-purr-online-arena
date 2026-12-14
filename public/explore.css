@@ -126,3 +126,25 @@ body.spotlight-preview-mode #title-modal.home {background:none}
 #title-modal.home #open-worlds {order:-1}
 #title-modal.home #title-right-panel .hub-tab-btn {background:#f8e6de!important;color:#5a3554!important;border-radius:12px}
 #title-modal.home #title-right-panel .hub-tab-btn:hover {background:#ffe0b9!important}
+#welcome .load-line:after {animation:none;width:var(--loaded,0%);transition:width .24s ease}
+#play-tip {margin:14px auto 0;max-width:min(360px,85vw);font-size:14px;color:#ffe6c1;min-height:3em}
+#profile-alert {position:fixed;top:2%;left:50%;transform:translateX(-50%);z-index:999;background:#792b41;color:white;padding:10px 15px;border-radius:18px}
+.quality-setting {display:flex;align-items:center;gap:12px;padding:10px 12px;background:#fff9f2;border-radius:14px;font-size:14px;font-weight:700}
+.quality-setting select {margin-left:auto;border-radius:12px;background:#f9dee6;padding:8px}
+.reverse-stick #game-controls {flex-direction:row-reverse}
+#game-controls {padding:0 max(6px,env(safe-area-inset-right)) max(7px,env(safe-area-inset-bottom)) max(6px,env(safe-area-inset-left))}
+#joystick-zone,#move-buttons button {touch-action:none}
+#joystick-knob {transition:none;will-change:transform}
+.world-row:has(.quiet),#save-list .world-row {flex-wrap:wrap}
+#save-list .world-row>div {min-width:110px}
+@media(pointer:coarse),(max-width:640px){
+ #move-buttons {gap:10px;align-items:flex-end}
+ #move-buttons #btn-hop {transform:translateY(-14px);width:58px;height:58px}
+ #move-buttons #btn-pounce {width:74px;height:74px}
+ #joystick-zone {width:clamp(86px,25vw,108px);height:clamp(86px,25vw,108px)}
+ #joystick-knob {width:40px;height:40px}
+}
+@media(max-height:490px){#play-tip{margin-top:5px;min-height:0}#welcome svg{height:14vh;margin-bottom:4px}.load-line{margin:2vh auto 6px}}
+@media(max-width:560px){
+ .reverse-stick #social-actions {right:auto;left:10px}
+}

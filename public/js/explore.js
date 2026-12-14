@@ -94,12 +94,30 @@ export function newWorld(name) {
   while (drops.length<PICKUP_COUNT) drops.push(scatter(drops,player));
   return {version:1,name,trailStep:0,dusk:false,points:0,yarn:0,orbs:0,owned:[],hidden:[],visited:[],drops,player};
 }
+// Validate both sides before rotating. A corrupt primary must never replace a good backup.
+export function writeSlot(storage,key,expected,next){
+  if(storage.getItem(key)!==expected)throw Error('changed');
+  const current=readWorld(next);
+  if(expected){
+    let previous;
+    try{previous=readWorld(expected);}catch{}
+    // Idle autosaves should not erase the last meaningful recovery point.
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk]);
+    if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
+      storage.setItem(key+'.backup',expected);
+    }
+  }
+  storage.setItem(key,next);
+}
+
 export function readWorld(value) {
   const w=JSON.parse(value);
   if (w?.version!==1 || !Number.isSafeInteger(w.points) || w.points<0 ||
       ![w.owned,w.hidden,w.visited,w.drops].every(Array.isArray) ||
       !w.player || ![w.player.heading,w.player.pitch,w.player.yaw].every(Number.isFinite) ||
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
+  if(typeof w.name!=='string'||new Set(w.owned).size!==w.owned.length||
+    w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   w.trailStep??=0;
   w.dusk=w.dusk===true;
   if(!Number.isInteger(w.trailStep)||w.trailStep<0||w.trailStep>trail.length||
@@ -338,14 +356,14 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     if(state)sync();
   }
   async function take(){
-    if(!state || !lastPos || claiming || near<0 || shop.open || el('neighbors').open)return;
+    if(!state || !lastPos || !writable() || claiming || near<0 || shop.open || el('neighbors').open)return;
     const i=near,w=state,{x,y,z}=lastPos,d=field[i];
     if(!d || d.until || Math.hypot(x-d.x,z-d.z)>1.8 || y>2.4)return;
     claiming=true;
     collect.hidden=true;
     try{
       const ok=shared?await channel?.timeout(4000).emitWithAck('field:take',{i,x,y,z}):claimDrop(field,i,lastPos);
-      if(w!==state || !ok)return;
+      if(w!==state || !ok || !writable())return;
       if(!shared)display(field);
       reward(credit(w,i));balance();save();
     }catch{if(w===state)channel?.emit('field:join');}
@@ -383,6 +401,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
   }
   function attempt(action,pos){
     if(!state || shop.open || el('neighbors').open) return;
+    if(stale)return;
     const result=ringBell(state,pos,action);
     if(!result)return;
     guide=result.complete?0:trailGuide;
@@ -402,13 +421,14 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
   function save() {
     if (!state) return false;
     const status=el('save-status');
+    if(stale){status.textContent='Save changed in another tab · Reopen this world';return false;}
     try {
       const raw=localStorage.getItem(key);
       if (raw!==lastWrite) throw Error('changed');
       state.player=position();
       state.time=Date.now();
       const next=JSON.stringify(state);
-      localStorage.setItem(key,next);
+      writeSlot(localStorage,key,lastWrite,next);
       lastWrite=next;
       const layout=visibleLayout(state).join();
       if(layout!==lastLayout) {
@@ -423,6 +443,18 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
       return false;
     }
   }
+  let stale=false;
+  window.addEventListener('storage',e=>{
+    if(state && (e.key===key || e.key===null) && e.newValue!==lastWrite){
+      stale=true;collect.hidden=true;
+      el('save-status').textContent='Save changed in another tab · Reopen this world';
+    }
+  });
+  function writable(){
+    try{if(localStorage.getItem(key)===lastWrite)return true;}catch{}
+    el('save-status').textContent='Save changed or unavailable · Reopen this world';
+    return false;
+  }
   function balance() {
     el('house-total').textContent=state.points+' house pts';
     el('house-counts').textContent=state.orbs+' orbs · '+state.yarn+' yarn · '+state.visited.length+'/4 gates';
@@ -433,7 +465,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     try {
       if(localStorage.getItem(slot)!==raw) return showSlots();
     } catch {return showSlots();}
-    state=data; key=slot; lastWrite=raw; guide=guideTime=0; section="Structure";
+    stale=false;state=data; key=slot; lastWrite=raw; guide=guideTime=0; section="Structure";
     slots.close();
     lastLayout=null;
     el('share-home').checked=state.shared!==false;
@@ -455,6 +487,13 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
       let raw,world;
       try {raw=localStorage.getItem(slot);}
       catch {row.textContent='Allow site storage to use save slots.';break;}
+      let backup;
+      try{backup=readWorld(localStorage.getItem(slot+'.backup'));}catch{}
+      const restore=()=>{
+        if(confirm('Restore '+backup.name+' with '+backup.points+' points? Your current copy will be backed up.')){
+          load(slot,backup,raw);
+        }
+      };
       if (raw!==null) {
         try {world=readWorld(raw);} catch {}
         const info=node('div','');
@@ -463,9 +502,13 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
           info.append(node('small',world.points+' pts · '+world.owned.length+' items · '+new Date(world.time).toLocaleString()));
           row.append(info,button('Load',()=>load(slot,world,raw)));
         } else row.append(info);
+        if(backup)row.append(button('Restore',restore));
         const remove=button('Delete',()=>{
-          if (confirm('Permanently delete save '+i+' and its house?') && localStorage.getItem(slot)===raw) {
-            localStorage.removeItem(slot);
+          if (confirm('Remove save '+i+' and hide its house? You can restore it until the slot is reused.') && localStorage.getItem(slot)===raw) {
+            try{
+              if(world)localStorage.setItem(slot+'.backup',raw);
+              localStorage.removeItem(slot);
+            }catch{info.append(node('small','Could not back up this slot. Nothing was deleted.'));return;}
             village.publish(i,null);
             showSlots();
           }
@@ -477,7 +520,13 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
         input.placeholder='Meadow '+i;
         input.maxLength=24;
         input.setAttribute('aria-label','Name save '+i);
-        row.append(input,button('New game',()=>load(slot,newWorld(input.value.trim()||input.placeholder),null)));
+        row.append(input,button('New game',()=>{
+          if(backup&&!confirm('Replace the recovery copy of '+backup.name+'?'))return;
+          const fresh=newWorld(input.value.trim()||input.placeholder);
+          load(slot,fresh,null);
+          if(backup && state===fresh && lastWrite!==null)localStorage.removeItem(slot+'.backup');
+        }));
+        if(backup)row.append(button('Restore',restore));
       }
     }
     if (!slots.open) slots.showModal();
@@ -496,7 +545,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
       const name=node('div','');
       name.append(node('strong',item.name),node('small',locked?'Finish the Moonbell Trail':need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
       const buy=button(locked?'Locked':owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
-        if (!install(state,item.id)) return;
+        if (!writable() || !install(state,item.id)) return;
         preview=null;
         if(item.section==='Furniture')interior=true;
         if(item.section==='Paint'||item.id==='roof')interior=false;
@@ -580,6 +629,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     get browsing(){return el('neighbors').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
+      if(stale)return;
       village.collide(pos);
       // Keep the doorway open. A solid back and two sides stop the cat from
       // walking through walls, including on a dash.

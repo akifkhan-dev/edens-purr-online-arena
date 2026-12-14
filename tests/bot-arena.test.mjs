@@ -234,7 +234,7 @@ test('bot aim leads movement but stays locked after the warning, allowing a dodg
 test('analog stick is proportional outside its dead zone, and movement follows camera yaw',()=>{
   const zero=analog(.09,.05);
   assert.deepEqual(zero,{x:0,y:0});
-  assert.ok(Math.abs(analog(.565,0).x-.5)<1e-8);
+  assert.ok(Math.abs(analog(.515,0).x-.5)<1e-8);
   assert.equal(analog(2,0).x,1);
   const forward=movement({KeyW:true},zero,Math.PI/2);
   assert.ok(Math.abs(forward.z)<1e-8 && forward.x>.999);
@@ -423,4 +423,57 @@ test('old dense saves relocate drops, maintain clear plots and preserve respawn 
   assert.equal(drops[0].until,50100);
   refreshDrops(drops,start,50100);
   assert.ok(Math.hypot(start.x-drops[0].x,start.z-drops[0].z)>=14);
+});
+
+import {blocksView,graphicsOptions} from '../public/js/arena-input.js';
+import {safeStart,startSpot} from '../public/js/bot-arena.js';
+import {writeSlot} from '../public/js/explore.js';
+
+test('camera hides only intersecting props between cat and lens',()=>{
+  const cat={x:0,y:0,z:0},lens={x:0,y:9,z:18};
+  assert.ok(blocksView(cat,lens,{x:0,z:8},2,8));
+  for(const p of [{x:0,z:-3},{x:7,z:8},{x:0,z:24}])assert.ok(!blocksView(cat,lens,p,2,9));
+  assert.ok(!blocksView(cat,lens,{x:0,z:13},2,2));
+});
+
+test('graphics presets limit render scale and default to adaptive mode',()=>{
+  assert.equal(graphicsOptions('unknown',3,true).mode,'auto');
+  assert.equal(graphicsOptions('auto',3,true).ratio,1.35);
+  assert.equal(graphicsOptions('low',2,false).shadows,false);
+  assert.equal(graphicsOptions('medium',2,false).ratio,1.25);
+  assert.equal(graphicsOptions('high',3,false).ratio,2);
+  assert.deepEqual(analog(NaN,1),{x:0,y:0});
+});
+
+test('new layouts leave safe starts for a full room and seven bots',()=>{
+  const {arena}=setup(7);
+  for(const level of [1,3,6,10,20,999])for(const round of [1,2,3]){
+    arena.setRound(level,round);
+    const cats=[...arena.bots];
+    assert.ok(cats.every(c=>safeStart(c,arena.layout)));
+    for(let i=0;i<16;i++){
+      const pos=startSpot(cats,arena.layout);
+      assert.ok(safeStart(pos,arena.layout));
+      assert.ok(cats.every(c=>Math.hypot(c.x-pos.x,c.z-pos.z)>=4));
+      cats.push(pos);
+    }
+  }
+});
+
+test('slot rotation retains the previous good copy and rejects stale or corrupt writes',()=>{
+  const m=new Map(),storage={getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,v)};
+  const w=newWorld('Spring'),a=JSON.stringify(w);
+  writeSlot(storage,'a',null,a);
+  const b=JSON.stringify({...w,points:75});
+  writeSlot(storage,'a',a,b);
+  assert.equal(m.get('a.backup'),a);
+  assert.throws(()=>writeSlot(storage,'a',a,a),/changed/);
+  assert.throws(()=>writeSlot(storage,'a',b,'{}'));
+  assert.equal(m.get('a'),b);
+  m.set('a','broken');
+  writeSlot(storage,'a','broken',a);
+  assert.equal(m.get('a.backup'),a);
+  storage.setItem=()=>{throw Error('quota')};
+  assert.throws(()=>writeSlot(storage,'a',a,b),/quota/);
+  assert.equal(m.get('a'),a);
 });

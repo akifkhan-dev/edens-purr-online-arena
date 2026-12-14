@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
-import { spacedDrop, PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
+import { safeStart, startSpot, spacedDrop, PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -155,7 +155,13 @@ class GameRoom {
     this.round = round;
     this.remaining = roundDuration(this.level);
     this.arena.setRound(this.level,round,this.remaining);
-    for (const p of this.entrants) this.resetForRound(p);
+    for (const p of this.entrants) {
+      if(!safeStart(p,this.arena.layout)){
+        const others=this.entrants.filter(q=>p!==q).concat(this.arena.bots);
+        Object.assign(p,startSpot(others,this.arena.layout),{y:0,vx:0,vy:0,vz:0});
+      }
+      this.resetForRound(p);
+    }
   }
 
   matchState(p) {
@@ -180,9 +186,7 @@ class GameRoom {
     }
     // Start inside the protected plaza, leaving room between human players.
     const others = this.entrants;
-    const spots = [8,3,-2,-7].flatMap(z=>[0,5,-5,10,-10]
-      .filter(x=>Math.hypot(x,z)<=12).map(x=>({x,z})));
-    const spawn = spots.find(s=>others.every(o=>Math.hypot(o.x-s.x,o.z-s.z)>=4)) || spots[0];
+    const spawn=startSpot([...others,...this.arena.bots],this.arena.layout);
     Object.assign(p, { inMatch:true, score:0, ...spawn,y:0,rotY:Math.PI,vx:0,vy:0,vz:0 });
     this.resetForRound(p);
     this.io.to(p.socketId).emit('match:state', {...this.matchState(p),collectibles:[...this.collectibles.values()]});

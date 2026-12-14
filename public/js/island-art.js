@@ -1,4 +1,4 @@
-import {sites} from './explore.js';
+import {sites,plots} from './explore.js';
 
 // Build each prop in local coordinates. Repeated shapes share an instanced draw.
 function studio(T,root) {
@@ -154,12 +154,16 @@ export function cottage(T,state) {
     ball(cream,-2.95,.9,-1.58,1.1,.32,.55);
   }
   if(has('pole')) {
+    const prop=root.userData.pole=new T.Group();
+    root.add(prop);
+    const {disc,ball,box,finish}=studio(T,prop);
     disc(oak,3.4,.25,-1.44,1.05,.37,1.05);
     disc(0xc89558,3.4,1.65,-1.44,.38,2.85,.38);
     for(let i=0;i<13;i++) disc(cream,3.4,.48+i*.2,-1.44,.4,.07,.4);
     disc(mint,3.4,3,-1.44,1.14,.32,1.14);
     disc(oak,3.4,2.41,-.51,.035,1,.035);
     ball(rose,3.4,1.82,-.51,.27,.27,.27);
+    finish();
   }
   if(has('bowls')) for(const x of [2.4,3.82]) {
     disc(mint,x,.4,1.64,.6,.52,.6);
@@ -207,6 +211,9 @@ export function cottage(T,state) {
     }
   }
   if(has('swing')){
+    const prop=root.userData.swing=new T.Group();
+    root.add(prop);
+    const {disc,ball,box,finish}=studio(T,prop);
     for(const side of [-1,1]){
       box(oak,6.8+side*2,2,8.52,.29,4,.32);
       box(oak,6.8+side*2,.15,8.52,.42,.3,2.4);
@@ -216,8 +223,12 @@ export function cottage(T,state) {
     box(cream,6.8,1.12,8.52,3.47,.27,1.47);
     box(cream,6.8,1.73,7.87,3.47,1.04,.21);
     ball(rose,6.8,1.34,8.54,1.68,.219,.71);
+    finish();
   }
   if(has('moonarch')){
+    const arch=root.userData.arch=new T.Group();
+    root.add(arch);
+    const {box,disc,finish}=studio(T,arch);
     for(const side of [-1,1]){
       disc(mint,side*3,2.72,10.6,.29,5.42,.29);
       for(const y of [.34,4.96,5.67])disc(gold,side*3,y,10.6,.42,.3,.42);
@@ -225,7 +236,7 @@ export function cottage(T,state) {
     box(mint,0,5.42,10.6,7.72,.52,.62);
     box(gold,0,5.77,10.6,8.08,.21,.73);
     const prize=chime(T,0xa675ff);
-    prize.scale.setScalar(.76);prize.position.set(0,4.53,10.6);root.add(prize);
+    prize.scale.setScalar(.76);prize.position.set(0,4.53,10.6);arch.add(prize);finish();
   }
   finish();
   return root;
@@ -233,8 +244,11 @@ export function cottage(T,state) {
 
 export function gates(T) {
   const root=new T.Group();
-  const {box,ball,disc,finish}=studio(T,root);
   for(const {x,z,color} of sites) {
+    const gate=new T.Group();
+    root.add(gate);
+    gate.position.set(x,0,z);
+    const {box,ball,disc,finish}=studio(T,gate);
     const axis=x?0:1;
     disc(color,x,.035,z,6,.08,6);
     disc(cream,x,.08,z,5.54,.045,5.54);
@@ -246,8 +260,9 @@ export function gates(T) {
     }
     for (const y of [6.4,8.1]) box(color,x,y,z,11,.6,1,0,axis?0:Math.PI/2);
     ball(rose,x,7.41,z,.95,1.2,.95);
+    finish();
+    for(const part of gate.children)part.position.set(-x,0,-z);
   }
-  finish();
   return root;
 }
 
@@ -281,10 +296,33 @@ export function sweeper(T,beam,color) {
 }
 
 // Scatter clumps in a repeatable pattern. All flowers share a few draw calls.
-export function meadow(T,radius,colors) {
+export function meadow(T,radius,colors,simple=false) {
   const root=new T.Group();
   const {ball,finish}=studio(T,root);
-  for(let i=0;i<120;i++) {
+  // Curved drifts with alternating daisies and lavender, and low mossy stones.
+  for(let j=0;j<(simple?10:24);j++){
+    const a=j*2.39996, radius=38+(j*31%76);
+    const cx=radius*Math.cos(a),cz=radius*Math.sin(a);
+    if([...sites,...plots].some(p=>Math.hypot(p.x-cx,p.z-cz)<20))continue;
+    for(let n=-4;n<=4;n++){
+      const x=cx+Math.cos(a)*n*.84-Math.sin(a)*Math.sin(n);
+      const z=cz+Math.sin(a)*n*.84+Math.cos(a)*Math.sin(n);
+      const h=.32+.11*Math.cos(n*7+j);
+      ball(0x448758,x,.15,z,.54,.23,.43);
+      if(n===0||n===1){
+        ball(0x827d92,x,h*.28,z,.64,h*1.45,.56);
+        ball(0x799d51,x,h*1.43,z,.48,.16,.43);
+      }else{
+        ball(0x448758,x,h,z,.055,h,.055);
+        if(j%2)ball(0xb582ee,x,h*2,z,.16,.31,.15,.23);
+        else{
+          for(let k=0;k<5;k++)ball(cream,x+.19*Math.cos(k*1.257),h*2,z+.19*Math.sin(k*1.257),.16,.09,.16);
+          ball(gold,x,h*2+.06,z,.13,.08,.13);
+        }
+      }
+    }
+  }
+  for(let i=0;i<(simple?56:120);i++) {
     const a=i*2.39996,r=27+((i*37)%97)/97*(radius-30);
     const x=r*Math.cos(a),z=r*Math.sin(a);
     for(const side of [-1,1]) ball(0x448758,x+side*.23,.15,z,.12,.39,.13,-side*.65);

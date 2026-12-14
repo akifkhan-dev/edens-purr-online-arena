@@ -416,28 +416,43 @@
           <path d="M42 68q9 -14 18 0M100 68q9 -14 18 0M68 82q6 10 12 0q6 10 12 0M78 76h4l-2 3Z" fill="none" stroke="#442349" stroke-width="5" stroke-linecap="round"/>
         </svg>
         <p>Welcome to</p><strong>Eden’s Purr</strong><b>Gaming</b>
-        <div class="load-line"></div><small id="loading-copy">Waking up the cats…</small>
+        <div class="load-line" role="progressbar" aria-label="Game loading" aria-valuenow="0"></div>
+        <small id="loading-copy">Starting…</small>
+        <div id="play-tip"></div>
       </div>
     </section>
     <script>
       window.welcomeTime=performance.now();
+      const tips=['Hop over a sweeper just before it reaches your paws.','Press F or tap Collect near yarn in Explore.','Follow the Moonbell compass to unlock a garden arch.','Grab another pickup within four seconds to start a streak.'];
+      let tip=Math.floor(Math.random()*tips.length);
+      const showTip=()=>document.getElementById('play-tip').textContent=tips[tip++%tips.length];
+      showTip();
+      window.tipLoop=setInterval(showTip,4600);
+      window.bootStep=(n,label)=>{
+        const bar=document.querySelector('#welcome .load-line');
+        const percent=Math.round(n*100/7);
+        bar.style.setProperty('--loaded',percent+'%');
+        bar.setAttribute('aria-valuenow',percent);
+        document.getElementById('loading-copy').textContent=label+' · '+percent+'%';
+      };
       window.setTimeout(()=>{
         if(document.getElementById('welcome'))document.getElementById('loading-copy').innerHTML='Still loading… <button onclick="location.reload()">Retry</button>';
       },15000);
     </script>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script><script>window.bootStep(1,"Menu styles")</script>
     <!-- Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script><script>window.bootStep(2,"3D engine")</script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
     <!-- Phosphor Icons -->
     <script src="https://unpkg.com/@phosphor-icons/web"></script>
     <!-- Socket.IO Real-Time Client (Served automatically by the Node.js backend) -->
-    <script src="/socket.io/socket.io.js"></script>
+    <script src="/socket.io/socket.io.js"></script><script>window.bootStep(3,"Game libraries")</script>
 
 
 
+    <div id="profile-alert" role="alert" hidden>Profile could not be saved on this device. Check browser storage.</div>
     <!-- 3D Three.js Canvas -->
     <canvas id="game-canvas"></canvas>
     <!-- 2D Confetti & Celebration Canvas -->
@@ -953,7 +968,7 @@
                                 🐱 Breeds & Eyes
                             </button>
                             <button onclick="window.switchCustomizeSubTab('sub-settings')" id="btn-sub-settings" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
-                                🔊 Audio
+                                Settings
                             </button>
                         </div>
                     </div>
@@ -1027,6 +1042,13 @@
 
                     <!-- SUB-PANE D: SOUNDS, MUSIC & VIBRATIONS -->
                     <div id="sub-settings" class="cust-sub-pane hidden space-y-3">
+                        <label class="quality-setting">Graphics quality
+                          <select id="graphics-quality">
+                            <option value="auto">Auto · adaptive</option><option value="low">Low</option>
+                            <option value="medium">Medium</option><option value="high">High</option>
+                          </select>
+                        </label>
+                        <label class="quality-setting"><input id="left-hand" type="checkbox"> Joystick on the right</label>
                         <div class="bg-white/80 p-4 rounded-2xl border border-[#f3e8e4] space-y-3">
                             <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
                                 <div class="p-3.5 rounded-2xl bg-[#fffdfa] border border-[#f3e8e4] space-y-2">
@@ -1269,10 +1291,10 @@
         import { initClub } from "./js/club.js";
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
-        import { movement, analog, trackDrag } from "./js/arena-input.js";
+        import { blocksView, graphicsOptions, movement, analog, trackDrag } from "./js/arena-input.js";
         import { initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
-        import { spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
+        import { safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
 
@@ -1627,8 +1649,31 @@
                 lfo.stop(now + dur + 0.05);
             }
 
+            chirp(from,to,length,gain,delay=0) {
+                if(!this.sfxEnabled || !this.sfxVolume || this.ctx?.state!=='running' || document.hidden)return;
+                const t=this.ctx.currentTime+delay;
+                const source=this.ctx.createOscillator(),amp=this.ctx.createGain();
+                source.frequency.setValueAtTime(from,t);
+                source.frequency.exponentialRampToValueAtTime(to,t+length);
+                amp.gain.setValueAtTime(.0001,t);
+                amp.gain.linearRampToValueAtTime(gain*this.sfxVolume,t+.012);
+                amp.gain.exponentialRampToValueAtTime(.0001,t+length);
+                source.connect(amp);amp.connect(this.ctx.destination);
+                source.start(t);source.stop(t+length+.01);
+            }
+            step(running){
+                this.chirp(running?185:145,62,.09,running?.046:.032);
+            }
+            ambience(dt,dusk){
+                this.birdTimer=(this.birdTimer??3)-dt;
+                if(this.birdTimer>0)return;
+                this.birdTimer=7+Math.random()*10;
+                const f=dusk?490:1650+Math.random()*400;
+                this.chirp(f,f*1.3,.19,.024);
+                this.chirp(f*1.22,f*.91,.24,.019,.21);
+            }
             playCollect(combo = 1) {
-                if (!this.sfxEnabled || !this.ctx) return;
+                if (!this.sfxEnabled || !this.sfxVolume || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 const notes = [523.25, 659.25, 783.99, 1046.50, 1318.51];
                 const baseFreq = notes[Math.min(combo - 1, notes.length - 1)] || 659.25;
@@ -1768,7 +1813,7 @@
 
             playVictoryFanfare() {
                 this.vibrate([80, 40, 80, 40, 160]);
-                if (!this.sfxEnabled || !this.ctx) return;
+                if (!this.sfxEnabled || !this.sfxVolume || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 const notes = [523.25, 659.25, 783.99, 1046.50, 783.99, 1046.50];
                 notes.forEach((f, idx) => {
@@ -2186,10 +2231,19 @@
             musicVolume: 70
         };
 
+        function validProfile(raw){
+            try{
+                const p=JSON.parse(raw);
+                return Number.isSafeInteger(p.level)&&p.level>=1&&Number.isSafeInteger(p.walletPoints)&&p.walletPoints>=0&&
+                    Array.isArray(p.unlockedOutfits)&&Array.isArray(p.friends)&&typeof p.name==='string';
+            }catch{return false;}
+        }
+        let loadedProfile;
         function loadLocalSaveAndCheckPenalty() {
             try {
-                const raw = localStorage.getItem(SAVE_STORAGE_KEY);
-                if (raw) {
+                let raw=loadedProfile=localStorage.getItem(SAVE_STORAGE_KEY);
+                if(!validProfile(raw))raw=localStorage.getItem(SAVE_STORAGE_KEY+'.backup');
+                if(validProfile(raw)){
                     const data = JSON.parse(raw);
                     Object.assign(playerProfile, data);
                     // Safely ignore any legacy custom fur/body color fields from older saves
@@ -2215,8 +2269,21 @@
 
         function cacheProfile() {
             try {
-                localStorage.setItem(SAVE_STORAGE_KEY, JSON.stringify(playerProfile));
-            } catch {}
+                const next=JSON.stringify(playerProfile);
+                const old=localStorage.getItem(SAVE_STORAGE_KEY);
+                if(!validProfile(next))throw Error('Invalid profile');
+                if(old===next)return;
+                if(typeof window.io!=='function' && old!==loadedProfile){
+                    const warning=document.getElementById('profile-alert');
+                    warning.textContent='Practice progress changed in another tab. Reload before playing to keep your latest save.';
+                    warning.hidden=false;
+                    return;
+                }
+                if(validProfile(old))localStorage.setItem(SAVE_STORAGE_KEY+'.backup',old);
+                localStorage.setItem(SAVE_STORAGE_KEY,next);
+                loadedProfile=next;
+                document.getElementById('profile-alert').hidden=true;
+            } catch {document.getElementById('profile-alert').hidden=false;}
         }
 
         function saveLocalProfile() {
@@ -2362,14 +2429,22 @@
         });
         canvas.addEventListener('webglcontextrestored',()=>document.getElementById('graphics-help').close());
         renderer.setSize(window.innerWidth, window.innerHeight);
+        window.bootStep(4,"3D display");
         const smallDevice = matchMedia('(pointer:coarse)').matches || navigator.deviceMemory <= 4;
-        const maxRatio = Math.min(window.devicePixelRatio || 1, smallDevice ? 1.35 : 1.75);
+        function devicePref(key,value){
+            try{
+                if(value===undefined)return localStorage.getItem('eden.device.'+key);
+                localStorage.setItem('eden.device.'+key,value);
+            }catch{}
+        }
+        let quality=graphicsOptions(devicePref('graphics'),window.devicePixelRatio,smallDevice);
+        let maxRatio=quality.ratio;
         renderer.setPixelRatio(maxRatio);
         // Keep simulation at 60 Hz. Only adjust the 3D drawing buffer after
         // sustained slow frames, with a longer recovery window to avoid flicker.
         let sampleTime = 0, samples = 0, fastWindows = 0;
         function adaptResolution(dt) {
-            if (dt <= 0 || dt > .25 || document.hidden) return;
+            if (quality.mode!=='auto' || dt <= 0 || dt > .25 || document.hidden) return;
             sampleTime += dt;
             samples++;
             if (sampleTime < 2) return;
@@ -2384,7 +2459,7 @@
                 fastWindows = 0;
             }
         }
-        renderer.shadowMap.enabled = true;
+        renderer.shadowMap.enabled = quality.shadows;
         renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
         const scene = new THREE.Scene();
@@ -2403,9 +2478,31 @@
 
         const dirLight = new THREE.DirectionalLight(0xfff0d4, 0.88);
         dirLight.position.set(45, 75, 40);
-        dirLight.castShadow = true;
-        const shadowSize = smallDevice ? 1024 : 2048;
+        dirLight.castShadow = quality.shadows;
+        const shadowSize = quality.size;
         dirLight.shadow.mapSize.set(shadowSize,shadowSize);
+        const qualitySelect=document.getElementById('graphics-quality');
+        qualitySelect.value=quality.mode;
+        qualitySelect.onchange=()=>{
+            quality=graphicsOptions(qualitySelect.value,window.devicePixelRatio,smallDevice);
+            devicePref('graphics',quality.mode);
+            sampleTime=samples=fastWindows=0;
+            maxRatio=quality.ratio;
+            renderer.setPixelRatio(maxRatio);
+            renderer.shadowMap.enabled=dirLight.castShadow=quality.shadows;
+            dirLight.shadow.map?.dispose();
+            dirLight.shadow.map=null;
+            dirLight.shadow.mapSize.set(quality.size,quality.size);
+            scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});
+            rebuildArenaObstacles();
+        };
+        const hand=document.getElementById('left-hand');
+        hand.checked=devicePref('hand')==='right';
+        hand.onchange=()=>{
+            document.body.classList.toggle('reverse-stick',hand.checked);
+            devicePref('hand',hand.checked?'right':'left');
+        };
+        hand.onchange();
         const d = 128;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
@@ -2537,7 +2634,18 @@
 
         function createBiomeTree(colors, layoutType, scale = 1) {
             const group = new THREE.Group();
-            if (layoutType === 'frost') {
+            if(layoutType!=='oasis' && layoutType!=='frost' && scale>1.36){
+                const bark=new THREE.MeshLambertMaterial({color:0x744851});
+                const trunk=new THREE.Mesh(new THREE.CylinderGeometry(.25,.63,5,9),bark);
+                trunk.position.y=2.5;
+                group.add(trunk);
+                for(let j=0;j<3;j++){
+                    const tier=new THREE.Mesh(new THREE.ConeGeometry(2.48-.5*j,3.6,10),
+                        new THREE.MeshLambertMaterial({color:[0x236751,0x358269,0x51a57c][j]}));
+                    tier.position.y=3.35+j*1.55;
+                    group.add(tier);
+                }
+            } else if (layoutType === 'frost') {
                 // Crystal Ice Spire
                 const spire = new THREE.Mesh(
                     new THREE.ConeGeometry(1.8, 7.5, 6),
@@ -2600,7 +2708,9 @@
         }
 
         // Rebuilds Level Biome Theme, Trees, Bounce Pads, Mines & Sweepers for the Current Level & Round!
+        const sightProps=[];
         function rebuildArenaObstacles() {
+            sightProps.length=0;
             while (obstaclesGroup.children.length > 0) {
                 const obstacle = obstaclesGroup.children[0];
                 disposeCatVisualGroup(obstacle);
@@ -2625,7 +2735,7 @@
             const biomeBadge = document.getElementById('hud-biome-badge');
             if (biomeBadge) biomeBadge.textContent = biome.badge;
 
-            obstaclesGroup.add(meadow(THREE,ISLAND_RADIUS,biome.treeColors));
+            obstaclesGroup.add(meadow(THREE,ISLAND_RADIUS,biome.treeColors,quality.mode==='low'));
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 30; i++) {
                 const angle = (i / 30) * Math.PI * 2 + (arenaLevel() * 0.2);
@@ -2635,8 +2745,11 @@
                 if((explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
-                const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + (i % 3) * 0.22);
+                const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
                 prop.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+                prop.rotation.y=i*2.39996;
+                prop.scale.y*=.86+.24*Math.sin(i*13.5+1);
+                sightProps.push({mesh:prop,r:3.85*prop.scale.x,h:9*prop.scale.y});
                 obstaclesGroup.add(prop);
             }
 
@@ -2645,6 +2758,7 @@
                 const {x,z} = layout.pads[i];
                 const shroom = mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
                 shroom.position.set(x, 0, z);
+                sightProps.push({mesh:shroom,r:2.6,h:2.5});
                 obstaclesGroup.add(shroom);
                 bouncyMushrooms.push({ mesh: shroom, x, z, radius: 2.5, bounceScale: 1.0 });
             }
@@ -3416,6 +3530,9 @@
                 this.purrWaveTimer = 0;
                 this.animeMeowAnimTimer = 0; // Controls 3D open anime mouth & sparkle eyes!
                 this.animTime = Math.random() * 10;
+                this.stride=0;
+                this.idleTime=0;
+                this.nextBlink=1+Math.random()*4;
 
                 // 6-Hop Stamina & 2s Power Nap
                 this.hopCount = 0;
@@ -4528,7 +4645,11 @@
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
-                const speed = this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z);
+                const speed = gameStarted ? this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z) : 0;
+                const moving=speed>.6 && this.position.y<=.1;
+                const pace=Math.min(1,speed/10);
+                const before=this.stride;
+                if(moving)this.stride+=dt*(5.2+pace*10.5);
 
                 if (this.unconsciousTimer > 0) {
                     this.visualGroup.rotation.z = Math.PI * 0.42;
@@ -4547,10 +4668,10 @@
                 } else if (this.isPouncing) {
                     this.visualGroup.scale.set(0.88 * superScale, 0.92 * superScale, 1.35 * superScale);
                 } else if (speed > 0.6 && this.position.y <= 0.1) {
-                    const bounce = Math.abs(Math.sin(this.animTime * 2.9)) * .054;
+                    const bounce = Math.abs(Math.sin(this.stride)) * (.024+.058*pace);
                     this.visualGroup.position.x = 0;
                     this.visualGroup.position.y = bounce;
-                    this.visualGroup.rotation.z = Math.sin(this.animTime * 1.45) * 0.09;
+                    this.visualGroup.rotation.z = Math.cos(this.stride) * (.055-.024*pace);
                     this.visualGroup.scale.set((1 + bounce * 0.14) * superScale, (1 - bounce * 0.12) * superScale, (1 + bounce * 0.14) * superScale);
                 } else {
                     this.visualGroup.position.set(0, 0, 0);
@@ -4562,17 +4683,34 @@
                 this.visualGroup.scale.multiplyScalar(this.breedScale);
                 const walking = speed > .6 && this.position.y <= .1 && !this.isPouncing &&
                     !this.isLoafing && !this.napTimer && !this.unconsciousTimer && !this.freezeTimer;
-                const step = walking ? Math.sin(this.animTime * 1.45) * .33 : 0;
-                this.paws.forEach((hip, index) => {
-                    hip.rotation.x = index === 0 || index === 3 ? step : -step;
+                const relaxed=!moving && (!gameStarted||this.position.y<=.1) && !this.isPouncing &&
+                    !this.napTimer && !this.isLoafing && !this.unconsciousTimer && !this.freezeTimer;
+                this.idleTime=relaxed?this.idleTime+dt:0;
+                const stretch=lowMotion.matches?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(this.idleTime%15-6)/2.1)))**2;
+                this.nextBlink-=dt;
+                if(this.nextBlink<0)this.nextBlink=2.6+Math.random()*3.8;
+                const blink=this.napTimer?1:Math.max(0,1-Math.abs(this.nextBlink-.09)/.09);
+                this.eyeGroup.scale.y=1-.94*blink;
+                this.eyeGroup.position.y=-.045*blink;
+                this.eyeGroup.position.z=.014*blink;
+                if(walking && this.isLocal && Math.floor(before/Math.PI)!==Math.floor(this.stride/Math.PI))audio.step(pace>.75);
+                const swing=walking?(.16+.36*pace):0;
+                this.paws.forEach((hip,i)=>{
+                    const phase=this.stride+(i===1||i===2?Math.PI:0)+(i>1?.46*(1-pace):0);
+                    const target=Math.sin(phase)*swing-(i<2?.61:-.18)*stretch;
+                    hip.rotation.x+=(target-hip.rotation.x)*Math.min(1,dt*27);
+                    hip.userData.restY??=hip.position.y;
+                    hip.position.y=hip.userData.restY+.22*swing*Math.max(0,-Math.cos(phase))-.13*stretch*(i<2?1:0);
                 });
-                this.headGroup.rotation.z = walking ? -.48 * this.visualGroup.rotation.z : 0;
+                if(stretch)this.visualGroup.scale.y*=1-stretch*.11;
+                this.headGroup.rotation.x=stretch*.29+(walking?Math.sin(this.stride*2)*.031:0);
+                this.headGroup.rotation.z=walking?-.48*this.visualGroup.rotation.z:relaxed?.042*Math.sin(this.idleTime*1.4):0;
                 if (this.tailGroup) {
-                    this.tailTime=(this.tailTime||0)+dt*(walking ? 3.68 : 1.84);
-                    const sway=Math.sin(this.tailTime);
+                    this.tailTime=(this.tailTime||0)+dt*(walking ? 2.8+pace*2.8 : 1.5);
+                    const sway=Math.sin(this.tailTime)*(.72+.2*Math.sin(this.tailTime*.37));
                     this.tailMesh.morphTargetInfluences[0]=Math.max(0,-sway);
                     this.tailMesh.morphTargetInfluences[1]=Math.max(0,sway);
-                    this.tailGroup.rotation.x+=((this.isPouncing ? -.54 : -.08+.06*Math.sin(this.animTime*.32))-this.tailGroup.rotation.x)*Math.min(1,dt*12);
+                    this.tailGroup.rotation.x+=((this.isPouncing ? -.54 : -.08-.27*stretch+.11*Math.sin(this.tailTime*.57))-this.tailGroup.rotation.x)*Math.min(1,dt*12);
                 }
 
             }
@@ -4885,7 +5023,10 @@
             playerProfile.career=changeCareer(playerProfile.career,playerProfile.walletPoints,event).career;
             cacheProfile();
         }
+        let practiceRecorded=false;
         function practiceResult(reason,board={},won=false) {
+            if(sharedBots||spectating||practiceRecorded)return;
+            practiceRecorded=true;
             practiceProgress({type:'result',record:matchRecord({
                 ...board,score:localPlayer.score,reason,won,level:activeLevel
             },'practice',currentRound,'local')});
@@ -5013,7 +5154,11 @@
             const inside=Math.abs(x)<5.7 && Math.abs(z)<4;
             const blocked=Math.abs(x+dx*t)<5.8 && Math.abs(z+dz*t)<4 && t>0 && t<1;
             model.userData.shell.visible=explore.building ? !explore.interior : !(inside||blocked);
-            if(model.userData.label) model.userData.label.visible=!inside;
+            const {arch,pole,swing}=model.userData;
+            if(pole)pole.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+3.4,z:model.position.z-1.44},1.2,3.2);
+            if(swing)swing.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+6.8,z:model.position.z+8.52},2.65,4.2);
+            if(arch)arch.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x,z:model.position.z+10.6},4.2,6);
+            if(model.userData.label) model.userData.label.visible=!inside&&!blocked;
         }
         let homeModel,landmarks,trailModel;
         function setLighting(dusk) {
@@ -5129,7 +5274,8 @@
                 returnToMainMenuFromMatch();
             },
             reward(event) {
-                audio.playCollect(2);
+                audio.playCollect(event.name==='Yarn'?1:event.name==='Orb'?3:5);
+                if(event.name==='Orb')audio.chirp(1568,2093,.3,.054,.12);
                 spawnBurstParticles(localPlayer.position,0xffc74d,10);
                 showViralClipMoment(event.complete?'Moonbell arch unlocked in your garden! +150 house pts':
                   event.name+' +'+event.points+' house pts'+(event.step?' · Follow the next bell':''));
@@ -5150,6 +5296,7 @@
             animateArena(dt);
             localPlayer.update(dt);
             explore.tick(dt,localPlayer.position);
+            audio.ambience(dt,stars.visible);
         }
 
         function resetBotRound(round) {
@@ -5251,7 +5398,7 @@
             const active = gameStarted && !winnerCutsceneActive;
             if (event.type === 'pickup') {
                 const orb = orbById.get(event.orb);
-                if (!orb) return;
+                if (!orb || orb.pendingRespawn) return;
                 if (active) spawnBurstParticles(orb.mesh.position, 0xffd166, 6);
                 orb.pendingRespawn=true;
                 if (!active || !cat) return;
@@ -5262,7 +5409,7 @@
                         playerProfile.walletPoints += Math.ceil(event.points * .5);
                         practiceProgress({type:'orb'});
                     }
-                    audio.playCollect(2);
+                    audio.playCollect(Math.min(5,(orb.type==='star'?3:1)+(event.chain||1)-1));
                     progressMission('yarn',1);
                 }
                 if (cat.isLocal || cat.position.distanceTo(localPlayer.position) < 18) {
@@ -6143,6 +6290,7 @@
         }
 
         function beginMatch(state) {
+            practiceRecorded=false;
             document.getElementById('worlds').close();
             if(state?.collectibles) multiplayerBridge.hooks.syncServerCollectibles(state.collectibles);
             club.close();
@@ -6177,7 +6325,13 @@
         }
 
         function syncMatch(state) {
-            if (state.round !== currentRound) startRound(state.round);
+            if (state.round !== currentRound) {
+                startRound(state.round);
+                if(Number.isFinite(state.x)&&Number.isFinite(state.z)){
+                    localPlayer.position.set(state.x,state.y||0,state.z);
+                    localPlayer.velocity.set(0,0,0);
+                }
+            }
             roundTimeLeft = state.remaining;
             idleTimer = state.idleSeconds;
             const changed = roundBoopsReceived !== state.boops || roundFreezeCount !== state.freezes;
@@ -6790,6 +6944,9 @@
             }
             updateHopStaminaUI();
             resetBotRound(roundNum);
+            if(!sharedBots && !safeStart(localPlayer.position,practice.layout)){
+                localPlayer.position.set(0,0,8);localPlayer.velocity.set(0,0,0);
+            }
             roundTimeLeft = getRoundDurationForLevel(arenaLevel());
             superpowerUsedThisRound = false;
             superpowerActiveTimer = 0;
@@ -6812,7 +6969,7 @@
         }
 
         function advanceRoundOrWinMatch(early = false) {
-            if (!gameStarted || winnerCutsceneActive || sharedBots) return;
+            if (!gameStarted || winnerCutsceneActive || sharedBots || practiceRecorded) return;
             if (early) localPlayer.score += 150;
             playerProfile.walletPoints += early ? 250 : roundReward(localPlayer.score);
             if (currentRound < 3) {
@@ -6840,6 +6997,7 @@
 
         // 3-Boop Elimination / 3-Freeze Level Demotion Game Over Trigger
         function triggerEliminationGameOver(reasonType = 'boop') {
+            if(!sharedBots && practiceRecorded)return;
             clearControls();
             practiceResult(reasonType);
             document.getElementById('btn-gameover-restart').hidden=!!party;
@@ -6913,10 +7071,10 @@
         const stopStick = trackDrag(stick, playable, (e, first) => {
             if (first) audio.init();
             const rect = stick.getBoundingClientRect();
-            const r = rect.width * .36;
+            const r = rect.width * .33;
             const x = (e.clientX - rect.left - rect.width/2)/r;
             const y = (e.clientY - rect.top - rect.height/2)/r;
-            const scale = r / Math.max(1,Math.hypot(x,y));
+            const scale = (rect.width-knob.offsetWidth)*.5 / Math.max(1,Math.hypot(x,y));
             knob.style.transform = `translate(${x*scale}px,${y*scale}px)`;
             joyVector = analog(x,y);
         }, () => {
@@ -7383,9 +7541,14 @@
                 camera.lookAt(localPlayer.position.x, localPlayer.position.y + (explore.active ? 3.18 : 1.5), localPlayer.position.z);
             }
 
+            const followed=spectating?focusCat().position:localPlayer.position;
+            for(const {mesh,r,h} of sightProps){
+                mesh.visible=!gameStarted||!blocksView(followed,camera.position,mesh.position,r,h);
+            }
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
                 cutAway(homeModel);
+                for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
                 if(trailModel){
                     trailModel.visible=!explore.building;
                     trailModel.userData.animate(lowMotion.matches?0:arenaTime,camYaw);
@@ -7405,6 +7568,7 @@
             renderer.render(scene, camera);
         }
 
+        window.bootStep(5,"Cats and outfits");
         const simulateFrame = fixedClock();
         function animateLoop(now) {
             requestAnimationFrame(animateLoop);
@@ -7416,6 +7580,7 @@
         }
 
         window.addEventListener('resize', () => {
+            clearControls();
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
@@ -7432,7 +7597,11 @@
             document.getElementById('title-right-panel').scrollTop=0;
         }
         document.getElementById('back-home').onclick=()=>homeMode(true);
-        document.getElementById('manage-cat').onclick=()=>homeMode(false);
+        document.getElementById('manage-cat').onclick=()=>{
+            homeMode(false);
+            window.switchHubTab('tab-customize');
+            window.switchCustomizeSubTab('sub-settings');
+        };
         document.querySelectorAll('#title-right-panel .hub-tab-btn').forEach(btn=>btn.addEventListener('click',()=>homeMode(false)));
         window.onload = function () {
             document.getElementById('input-player-name').value = playerProfile.name;
@@ -7454,10 +7623,16 @@
             renderBiomeRoadmap();
             updateHubStatsUI();
             applyAppearanceToLocalCat();
+            window.bootStep(6,"Island and menu");
             initMultiplayer();
+            updateGame(1/60);
+            renderGame(.165);
+            window.bootStep(7,"Ready");
+            lastTime=performance.now();
             requestAnimationFrame(animateLoop);
             const splash=document.getElementById('welcome');
             setTimeout(()=>{
+                clearInterval(window.tipLoop);
                 splash.classList.add('ready');
                 setTimeout(()=>splash.remove(),380);
             },Math.max(300,1800-(performance.now()-window.welcomeTime)));

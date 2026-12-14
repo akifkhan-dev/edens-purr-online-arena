@@ -471,3 +471,15 @@ test('two Explorers racing for one orb see one claim and the same cooldown, incl
   assert.deepEqual(await field(c),first.drops);
   assert.equal(await take(c,1,drops[0]),false);
 });
+
+test('changing rounds moves an endangered player out of the next mine patrol',async t=>{
+  const {join,room}=await game(t);
+  const c=await join();await c.play();
+  const {arenaLayout,safeStart}=await import('../public/js/bot-arena.js');
+  const mine=arenaLayout(room.level,2).mines[0];
+  Object.assign(c.p,{x:mine.baseX,z:mine.baseZ,vx:12});
+  room.beginRound(2);
+  assert.ok(safeStart(c.p,room.arena.layout));
+  assert.equal(c.p.vx,0);
+  assert.equal(room.matchState(c.p).x,c.p.x);
+});

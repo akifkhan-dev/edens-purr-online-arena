@@ -38,7 +38,7 @@ export function arenaLayout(level, round) {
     const r = [1, 3].includes((level - 1) % 5) ? [25,62,97][i % 3] : [32,86][i % 2];
     pads.push({x:Math.cos(a)*r, z:Math.sin(a)*r});
   }
-  const reserved = [{x:0,z:0,r:14}, ...pads.map(p=>({...p,r:3.5}))];
+  const reserved = [{x:0,z:0,r:19}, ...pads.map(p=>({...p,r:3.5}))];
   function place(r) {
     for (let i=0; i<180; i++) {
       const a = random()*Math.PI*2;
@@ -114,6 +114,26 @@ export function hazardContact(cat, hazards) {
 
 export const HAZARD_RECOVERY = .95;
 
+export function safeStart(p,layout) {
+  return Math.hypot(p.x,p.z)<LIMIT &&
+    layout.mines.every(m=>Math.hypot(p.x-m.baseX,p.z-m.baseZ)>m.patrolRadius+5) &&
+    layout.beams.every(b=>distance(p,b)>b.length+5);
+}
+
+export function startSpot(others,layout){
+  const spots=[8,3,-2,-7].flatMap(z=>[0,5,-5,10,-10]
+    .filter(x=>Math.hypot(x,z)<=12).map(x=>({x,z})));
+  for(let i=0;i<18;i++)spots.push({x:15*Math.cos(i*Math.PI/9),z:15*Math.sin(i*Math.PI/9)});
+  let best,gap=-1;
+  for(const p of spots){
+    if(!safeStart(p,layout))continue;
+    const d=Math.min(...others.map(q=>distance(p,q)));
+    if(d>=4)return p;
+    if(d>gap){best=p;gap=d;}
+  }
+  return best;
+}
+
 export class BotArena {
   constructor(profiles, emit, random = Math.random) {
     this.emit = emit;
@@ -138,6 +158,17 @@ export class BotArena {
     this.roundTime = 0;
     this.chains = new Map();
     for (const b of this.bots) {
+      if(!safeStart(b,this.layout)){
+        const angle=Math.atan2(b.z,b.x);
+        for(let i=0;i<72;i++){
+          const a=angle+i*.32,r=i<36?27:18;
+          const p={x:r*Math.cos(a),z:r*Math.sin(a)};
+          if(safeStart(p,this.layout)&&this.bots.every(q=>q===b||distance(p,q)>4)){
+            Object.assign(b,p,{vx:0,vz:0,vy:0,y:0,isPouncing:false,pounceTimer:0});
+            break;
+          }
+        }
+      }
       Object.assign(b, { superpowerTimer: 0, usedPower: false, think: this.random() * .55,
         hazardCooldown:0, dodgeCooldown:0, sidestep:0, attackDelay: 3 + this.random() * 5, charge: 0, target: null, orb: null });
     }

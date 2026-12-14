@@ -38,6 +38,13 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
+## Controls, graphics and recovery
+
+- Open **My cat & settings** to choose **Auto**, **Low**, **Medium** or **High**. Auto adjusts resolution as frame rates change. Low disables shadows and reduces ground detail. The graphics preset and joystick side are remembered on this device.
+- Switch on **Joystick on the right** to swap the movement and action controls. Sound Effects controls footsteps, collection chimes and ambient calls. The loading percentage tracks seven startup stages through the first rendered frame.
+- Explore keeps one local recovery copy per slot. Select **Restore** to return to it. Deleting a world hides its shared house and leaves a recovery copy until you reuse the slot. Avoid opening the same save in two tabs. If a conflict appears, reopen the slot to read the latest progress.
+- These backups share browser storage with the main save. Clearing site data removes both. The online server still owns match rewards. Practice keeps its own local profile and recovery copy.
+
 ## Playing
 
 - Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
