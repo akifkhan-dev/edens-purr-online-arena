@@ -3480,15 +3480,15 @@
         // Follow the exact sculpted vertices, including the tucked belly and raised chest.
         // Only the upper rows wear fabric. The belly, legs and tail retain their fur.
         function dressTorso(body, design, group) {
-            const bare=design.id==='none';
+            if(design.id==='none')return;
             const {widthSegments:cols,heightSegments:rows}=body.geometry.parameters;
             const stride=cols+1;
-            const edge=Math.round(rows*(bare ? .51 : .64));
-            const scale=body.scale.clone().multiplyScalar(bare ? 1.01 : 1.045);
+            const edge=Math.round(rows*.64);
+            const scale=body.scale.clone().multiplyScalar(1.045);
             const surface=(col,row)=>new THREE.Vector3()
                 .fromBufferAttribute(body.geometry.attributes.position,row*stride+col)
                 .multiply(scale).add(body.position);
-            if (!bare) {
+            {
                 const cut=body.geometry.clone();
                 // The pole uses one triangle per segment. Interior rows use two.
                 cut.setDrawRange(0,cols*3*(2*edge-1));
@@ -3502,23 +3502,15 @@
             }
             const edgePoints=Array.from({length:cols},(_,col)=>surface(col,edge));
             const piping=new THREE.Mesh(new THREE.TubeGeometry(
-                new THREE.CatmullRomCurve3(edgePoints,true),cols*2,bare ? .042 : .025,7,true),
-                createPlushFurMaterial(bare?0xe83857:design.accent));
+                new THREE.CatmullRomCurve3(edgePoints,true),cols*2,.025,7,true),
+                createPlushFurMaterial(design.accent));
             group.add(piping);
-            const chest=surface(cols/4,bare?edge:edge-2);
+            const chest=surface(cols/4,edge-2);
             const fastener=new THREE.Group();
             fastener.position.copy(chest);
             fastener.position.z+=.045;
             group.add(fastener);
-            const gold=new THREE.MeshStandardMaterial({color:0xffb32a,metalness:.23,roughness:.45});
-            const gem=new THREE.Mesh(new THREE.SphereGeometry(.094,16,10),gold);
-            fastener.add(gem);
-            if (bare) {
-                const slit=new THREE.Mesh(new THREE.SphereGeometry(.019,8,6),
-                    new THREE.MeshBasicMaterial({color:0x713122}));
-                slit.position.set(0,-.025,.09);
-                gem.add(slit);
-            } else if (['sailor','apron','tutu','cape','kimono','sweater'].includes(design.style)) {
+            if (['sailor','apron','tutu','cape','kimono','sweater'].includes(design.style)) {
                 const ribbon=createPlushFurMaterial(design.accent);
                 for (const side of [-1,1]) {
                     const loop=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),ribbon);
@@ -3703,6 +3695,7 @@
                 this.headMesh.castShadow = true;
 
                 this.ears = [];
+                this.alertEyes=null;
                 this.eyeGroup = new THREE.Group();
                 head.add(this.eyeGroup);
                 const whiskerMat = new THREE.MeshBasicMaterial({
@@ -3738,6 +3731,14 @@
                     }
 
                     if (cfg.squintEyes && !this.useCustomColors) {
+                        if(this.isLocal){
+                            if(!this.alertEyes){
+                                this.alertEyes=new THREE.Group();
+                                this.alertEyes.visible=false;
+                                head.add(this.alertEyes);
+                            }
+                            add(this.alertEyes, kittenEye(false,side), kittenEyeMaterial(eyeColors[side<0?0:1]));
+                        }
                         const arc = [[.205,-.08],[.275,.011],[.38,.045],[.48,.012],[.55,-.066]];
                         add(this.eyeGroup, facialStroke('smile' + side, arc.map(([x,y]) => [side*x,y]), .029), ink);
                     } else {
@@ -5180,21 +5181,13 @@
             disposeCatVisualGroup(model);
             neighborModels.delete(plot);
         }
-        function cutAway(model) {
-            const p=localPlayer.position;
-            const x=p.x-model.position.x,z=p.z-model.position.z;
-            const dx=camera.position.x-p.x,dz=camera.position.z-p.z;
-            const t=Math.max(0,Math.min(1,-(x*dx+z*dz)/Math.max(.001,dx*dx+dz*dz)));
-            const inside=Math.abs(x)<5.7 && Math.abs(z)<4;
-            const blocked=Math.abs(x+dx*t)<5.8 && Math.abs(z+dz*t)<4 && t>0 && t<1;
-            model.userData.shell.visible=explore.building ? !explore.interior : !(inside||blocked);
-            const {arch,pole,swing,upper}=model.userData;
-            upper.visible=explore.building?(!explore.interior||explore.upstairs):(!(inside||blocked)||(model===homeModel&&journey?.upper));
-            if(model===homeModel&&journey?.upper&&!explore.building)model.userData.shell.visible=false;
-            if(pole)pole.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+pole.position.x,z:model.position.z+pole.position.z,y:pole.position.y},1.2,3.2);
-            if(swing)swing.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+6.8,z:model.position.z+8.52},2.65,4.2);
-            if(arch)arch.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x,z:model.position.z+10.6},4.2,6);
-            if(model.userData.label) model.userData.label.visible=!inside&&!blocked;
+        function showCottage(model) {
+            // Only the explicit builder preview may hide parts of a cottage.
+            const preview=model===homeModel && explore.building && explore.interior;
+            const {shell,upper,label}=model.userData;
+            shell.visible=!preview;
+            upper.visible=!preview||explore.upstairs;
+            if(label)label.visible=!blocksView(localPlayer.position,camera.position,model.position,5.8,9);
         }
         let homeModel,landmarks,trailModel;
         function setLighting(dusk) {
@@ -5347,6 +5340,7 @@
             }
             useMoves(dt,true);
             animateArena(dt);
+            journey.release();
             localPlayer.update(dt);
             journey.tick(dt,input.amount>.01||localPlayer.isPouncing);
             explore.tick(dt,localPlayer.position);
@@ -7589,16 +7583,19 @@
                 camera.position.lerp(new THREE.Vector3(pos.x,pos.y+10,pos.z+15),Math.min(1,dt*7));
                 camera.lookAt(pos.x,pos.y+1,pos.z);
             } else {
-                const camDist = explore.active ? Math.max(19,12/camera.aspect) : 17.5;
-                const camHeight = 11.5 * Math.sin(camPitch) + 3.5;
-                const horizDist = camDist * Math.cos(camPitch);
-                const desiredCamPos = new THREE.Vector3(
-                    localPlayer.position.x - Math.sin(camYaw) * horizDist,
-                    localPlayer.position.y + camHeight,
-                    localPlayer.position.z + Math.cos(camYaw) * horizDist
+                const p=localPlayer.position;
+                const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65&&Math.abs(p.z-model.position.z)<4;
+                const room=explore.active&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
+                const camDist=room?Math.max(10.2,5.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
+                const horizDist=room?camDist:camDist*Math.cos(camPitch);
+                const floor=room===homeModel&&journey?.upper?5:0;
+                const desiredCamPos=new THREE.Vector3(
+                    p.x-Math.sin(camYaw)*horizDist,
+                    room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5,
+                    p.z+Math.cos(camYaw)*horizDist
                 );
                 camera.position.lerp(desiredCamPos, Math.min(1, dt * 8));
-                camera.lookAt(localPlayer.position.x, localPlayer.position.y + (explore.active ? 3.18 : 1.5), localPlayer.position.z);
+                camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5),p.z);
             }
 
             const followed=spectating?focusCat().position:localPlayer.position;
@@ -7607,7 +7604,7 @@
             }
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
-                cutAway(homeModel);
+                showCottage(homeModel);
                 journey?.cutAway(camera.position);
                 for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
                 if(trailModel){
@@ -7620,7 +7617,7 @@
             for(const model of neighborModels.values()) {
                 houseBounds.center.copy(model.position);
                 model.visible=!explore.building && viewFrustum.intersectsSphere(houseBounds);
-                if(model.visible) cutAway(model);
+                if(model.visible) showCottage(model);
             }
             drawPickups();
             localPlayer.updateVisibility();

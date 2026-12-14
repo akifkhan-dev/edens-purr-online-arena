@@ -98,6 +98,7 @@ export function cottage(T,state) {
   const has=id=>state.owned.includes(id)&&!state.hidden.includes(id);
   const upper=root.userData.upper=new T.Group();
   root.add(upper);
+  root.userData.enclosed=has('walls')||has('deck');
   const high=has('loft');
   function furnish(id,cx,cz){
     const [x,z,angle,f]=pose(state,id);

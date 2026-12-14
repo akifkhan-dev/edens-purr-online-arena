@@ -46,14 +46,14 @@ Open **Map** in Explore to travel. Stand in the gold circle and choose **Play**.
 | --- | --- | --- |
 | Whispering Woods | Hide and seek | Greet three kittens. Check the side trail for a golden truffle. |
 | Crystal Caves | Treasure dig | Watch the distance meter. Dig within two metres of the chest. |
-| Sunflower Fields | Butterfly chase | Catch three butterflies. A fishing pond sits west of the flowers. |
-| Moonlight Lake | Fishing | Reel when the float dips. Moon koi appear only here at night. |
+| Sunflower Fields | Butterfly chase | Catch three different butterflies from five species in 60 seconds. A fishing pond sits west of the flowers. |
+| Moonlight Lake | Fishing | Choose **Fish**, watch the line and press **Reel in** as the float dips. Moon koi appear only here at night. |
 | Snowpaw Mountains | Cat parkour | Hop across five slippery shelves in order. The dots mark their order. |
 | Forgotten Ruins | Yarn race | Visit seven rings in order. The coloured temple seals hide a separate reward. |
 
 - Join the same server region and start Yarn Race within the same ten-second countdown. The server checks reported positions in checkpoint order and announces one winner. Solo runs work as time trials. Online races use one running server process and client-reported movement. They are for casual play.
-- A day lasts twelve minutes and weather changes every ninety seconds. The sky button cycles through night, day and automatic time. Check the map for the current weather collectible.
-- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact.
+- A day lasts twelve minutes and each weather pattern lasts five minutes on the shared island clock. The sky button cycles through night, day and automatic time. Check the map for the current weather collectible.
+- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact. Nap, Curl up and Loaf each last 60 seconds. Move or use the stop button to get up early.
 - After adding a roof, try the timber chalet or glasshouse wings. Purchase the second floor and use the stairs button near home. The expanded plot gives you more placement space. Buy seeds and visit the soil behind the house to plant flowers or catnip. Harvest after two minutes. Crop timers stay in your local save.
 - Open **Neighbors** to like a house and choose a preset reaction. Each visitor has one vote per house each week. Voting again changes the reaction. The top ten reset Monday at 00:00 UTC per server region. The database runs migration 004 on startup. In-memory votes and public layouts last until the server restarts.
 

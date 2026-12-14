@@ -520,3 +520,12 @@ test('two explorers see the same race start, ordered checkpoints and winner',{ti
   }
   for(const [info] of await Promise.all(results))assert.equal(info.winner,a.id);
 });
+
+test('weather changes on five-minute boundaries, independent of sunrise and midnight',()=>{
+  for(let i=0;i<16;i++){
+    const start=i*300000;
+    const weather=cycle(start).weather;
+    for(const ms of [1,89999,90000,180000,299999])assert.equal(cycle(start+ms).weather,weather);
+    assert.notEqual(cycle(start+300000).weather,weather);
+  }
+});

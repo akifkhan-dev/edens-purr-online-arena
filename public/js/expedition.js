@@ -1,5 +1,6 @@
+import {catActions,poseController} from './cat-actions.js';
 import {discoveries} from './discoveries.js';
-import {regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
+import {WEATHER_MS,regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
 import {studio} from './island-art.js';
 const el=id=>document.getElementById(id);
 const tau=Math.PI*2;
@@ -180,7 +181,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
   const drops=new Float32Array((low?125:380)*3);
   const buffer=new T.BufferGeometry();
   buffer.setAttribute('position',new T.BufferAttribute(drops,3));
-  const particles=new T.Points(buffer,new T.PointsMaterial({size:.16,color:0xffffff,depthWrite:false}));
+  const particles=new T.Points(buffer,new T.PointsMaterial({size:3,sizeAttenuation:false,color:0xffffff,depthWrite:false}));
   const rainbow=new T.Group();
   for(const [i,color] of [0xff6383,0xffa257,0xffe984,0x6ae4bf,0x72bcff,0xc4a2ff].entries()){
     rainbow.add(mesh(new T.RingGeometry(29+i,30+i,54,1,0,Math.PI),color,.58));
@@ -195,10 +196,11 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
   const peers=new Map();
   let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
   const pos=cat.position;
+  const actions=catActions(T,world,cat,audio),poses=poseController(cat);
   const secrets=discoveries({T,world,explore,pos,show,jump,clear,kitten,announce,audio});
   function reset(){
     if(play?.online)net?.emit('race:leave');
-    play=null;act=null;panel.hidden=true;
+    actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
     for(const g of [target,bug,float,chest,...kittens])g.visible=false;
   }
   reset();
@@ -252,7 +254,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
   function begin(r){
     if(play||now()<w().cooldowns?.[r.id])return;
     const id=r.id;
-    play={id,pond:r.pond,start:now(),i:0,limit:[90,65,48,16,65,60][id]};
+    play={id,pond:r.pond,start:now(),i:0,limit:[90,65,60,16,65,60][id]};
     if(id===0){
       const phase=Math.random()*tau;
       kittens.forEach((k,i)=>{
@@ -281,7 +283,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
     if(label&&action.textContent!==label)action.textContent=label;
   }
   action.onclick=()=>{if(!atlas.open&&!action.hidden&&act){const fn=act;act=null;fn();}};
-  cancel.onclick=()=>{reset();rest=null;act=null;};
+  cancel.onclick=()=>{reset();};
   function destination(p,y=.35){
     target.visible=true;target.position.set(p.x,y,p.z);
     target.rotation.set(Math.PI/2,0,0);
@@ -303,28 +305,33 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       const d=dist(g.spot,pos);
       chest.position.set(g.spot.x,.06,g.spot.z);
       chest.visible=d<3;
+      if(actions.busy)return show('Digging…','',null,true);
       show(title+(d<2?'Right here!':d<5?'Hot':d<10?'Warm':'Cold')+' · '+Math.ceil(d)+' m','Dig',()=>{
         if(dist(pos,g.spot)<2)finish('Buried amethyst',65);
         else{g.start-=2000;announce('Empty spot · −2s');}
+        actions.scoop(t);
       },true);
     }
     if(g.id===2){
-      bug.visible=true;
-      bug.position.set(r.x+11*Math.sin(t*.62),2+.6*Math.cos(t*5),r.z+9*Math.cos(t*.91));
-      bug.scale.x=.65+.36*Math.sin(t*19);
-      show(title+g.i+'/3 · '+Math.ceil(dist(bug.position,pos))+' m',dist(bug.position,pos)<3.6&&t>(g.next||0)?'Catch':'',()=>{
-        if(t<(g.next||0)||dist(bug.position,pos)>3.6)return;
-        g.next=t+1.65;audio.playCollect(++g.i);if(g.i===3)finish('Butterfly champion',70);
+      const {closest,range}=actions.chase(g,r,t);
+      const close=range<3.6;
+      show(title+g.i+'/3 · '+closest.name+' · '+Math.ceil(range)+' m',close?'Catch':'',()=>{
+        if(!close||g.caught.has(closest.name))return;
+        g.caught.add(closest.name);closest.visible=false;audio.playCollect(++g.i);
+        if(g.i===3)finish('Butterfly champion',70);
       },true);
     }
     if(g.id===3){
       const delta=now()-g.bite;
       if(delta>1450||dist(pos,at(r,0,10))>6)return finish('The fish escaped',0);
       float.position.y=delta>=0?.09:.7+.15*Math.sin(t*5);
+      actions.cast(g,r,float);
       if(delta>=0&&!g.sound){audio.playCollect(3);g.sound=true;}
-      show(delta>=0?'A bite! Reel now!':'Watch the float…','Reel',()=>{
+      show(delta>=0?'A bite! Reel now!':'Watch the float…','Reel in',()=>{
         if(now()<g.bite||now()>g.bite+1450)return finish('The fish escaped',0);
-        finish(...fish(Math.random(),sun.night&&!g.pond));
+        const caught=fish(Math.random(),sun.night&&!g.pond);
+        finish(...caught);
+        actions.reel(t,float,caught[0]);
       },true);
     }
     if(g.id===4){
@@ -359,10 +366,11 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
     rainbow.position.set(pos.x,1,pos.z-66);
     const kind=sun.weather;
     const rain=kind==='Rain',snow=kind==='Snow',leaves=kind==='Breeze';
-    particles.visible=rain||snow||leaves||sun.night;
+    const indoors=has('roof')&&Math.abs(pos.x)<5.65&&Math.abs(pos.z+7)<4;
+    particles.visible=!indoors&&(rain||snow||leaves||sun.night);
     if(particles.visible){
       particles.material.color.setHex(rain?0x85cbff:snow?0xffffff:leaves?0xffad52:0xffed70);
-      particles.material.size=rain?.12:snow?.25:.2;
+      particles.material.size=rain?2:snow?4:3;
       for(let i=0;i<drops.length;i+=3){
         drops[i]=pos.x+((i*11.73+t*(leaves?4:.6))%43)-21;
         drops[i+1]=rain||snow||leaves?20-((i*1.62+t*(rain?21:snow?2:1.7))%20):2+Math.sin(i+t*2);
@@ -370,7 +378,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       }
       buffer.attributes.position.needsUpdate=true;particles.frustumCulled=false;
     }
-    const keyId=Math.floor(ms/90000);
+    const keyId=Math.floor(ms/WEATHER_MS);
     if(keyId!==stamp){
       stamp=keyId;
       const index=keyId%6;
@@ -443,16 +451,21 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       return true;
     }
     if(dist(pos,home)>11)return false;
-    for(const id of ['bed','sofa','pole','bowls','mat']){
+    const distance=id=>{
+      const [x,z]=pose(w(),id);
+      return dist(pos,point(x,z-7));
+    };
+    for(const id of ['bed','sofa','pole','bowls','mat'].sort((a,b)=>distance(a)-distance(b))){
       if(!has(id))continue;
       const [x,z,angle,f]=pose(w(),id);
       if(f!==Number(up)||dist(pos,point(x,z-7))>2.35)continue;
       const label={bed:'Nap',sofa:'Curl up',pole:'Scratch',bowls:'Eat',mat:'Loaf'}[id];
       show('At home',label,()=>{
-        rest={id,end:t+5};
+        const long=['bed','sofa','mat'].includes(id);
+        rest={id,start:t,end:t+(long?60:5),yaw:id==='sofa'?0:angle,label};
         const reach=id==='pole'||id==='bowls'?1:0;
         pos.x=x+Math.sin(angle)*reach;pos.z=z-7+Math.cos(angle)*reach;
-        cat.targetRotationY=angle+(reach?Math.PI:0);
+        cat.targetRotationY=rest.yaw+(reach?Math.PI:0);
         cat.velocity.set(0,0,0);audio.playCollect(1);
       },false);
       return true;
@@ -472,7 +485,10 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
   function life(dt,moving){
     const near=Array.from(peers.values()).find(p=>dist(pos,p.model.position)<6);
     idle=moving||play||pos.y>floor+.35?0:idle+dt;
-    if(moving||rest?.end<t)rest=null;
+    if(rest){
+      idle=0;
+      if(moving||cat.velocity.y>0||rest.end<=t||!has(rest.id))rest=null;
+    }
     let mood=rest?.id;
     if(!mood&&idle>3){
       const s=idle%52;
@@ -501,11 +517,12 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       if(mood==='pole')cat.paws[1].rotation.x=-1.35-.33*Math.sin(t*9);
     }
     if(mood==='bowls')h.rotation.x=.53+.19*Math.sin(t*7);
-    if(['sit','mat','bed','sofa','sleep'].includes(mood)){
-      const nap=mood==='bed'||mood==='sleep';
+    if(rest&&['mat','bed','sofa'].includes(mood))poses.pose(rest,t);
+    if(['sit','sleep'].includes(mood)){
+      const nap=mood==='sleep';
       v.scale.y*=nap?.57:.76;
       if(nap){cat.eyeGroup.scale.y=.05;h.rotation.z=.24;}
-      if(mood==='bed'||mood==='sofa')v.position.y+=mood==='bed'?.87:1.45;
+
     }
     if(moving&&t>foot&&pos.y<=floor+.15){
       const print=footprints.shift();footprints.push(print);
@@ -557,34 +574,37 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);secrets.update(t,dt,sun,!!play);
+    climate();life(dt,moving);actions.effects(t);secrets.update(t,dt,sun,!!play);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
     if(play){
       if(area?.id!==(play.pond?2:play.id))return finish('Left the course',0);
       game(play.pond?pond:area);
-    }else if(prize.visible&&dist(prize.position,pos)<3){
+    }else if(actions.busy){
+      panel.hidden=true;
+    }else if(rest)show(rest.label+' · '+Math.ceil(rest.end-t)+'s · Move to stop','',null,true);
+    else if(prize.visible&&dist(prize.position,pos)<3){
       show(crystalName(),'Gather',()=>{
         if(w().weatherClaim===stamp)return;
         w().weatherClaim=stamp;
         if(explore.commit(55))announce(crystalName()+' · +55 house pts');
       });
-    }else if(rest)show('Relaxing · Move to stop','',null,true);
+    }
     else if(!secrets.interact()&&!interact()&&area){
       const p=area.id===5?racePath[0]:at(area,0,[10,9,9,10,16,13][area.id]);
       const d=destination(p);
       const wait=Math.ceil(((w().cooldowns?.[area.id]||0)-now())/1000);
       const close=dist(pos,p)<4;
-      show(area.game+' · '+(wait>0?'Restarts in '+wait+'s':close?'Ready':d+' to start'),wait<=0&&close?'Play':'',()=>begin(area));
+      show(area.game+' · '+(wait>0?'Restarts in '+wait+'s':close?'Ready':d+' to start'),wait<=0&&close?(area.id===3?'Fish':'Play'):'',()=>begin(area));
     }
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,cutAway:secrets.cutAway,get upper(){return up;},get active(){return play;},
+  return {tick,release:poses.release,cutAway:secrets.cutAway,get upper(){return up;},get active(){return play;},
     stop(){
       cat.surface=0;el('go-home').removeEventListener('click',reset);
-      secrets.stop();reset();detach();atlas.close();panel.hidden=true;
+      poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;
       world.parent?.remove(world);dispose(world);
     }};

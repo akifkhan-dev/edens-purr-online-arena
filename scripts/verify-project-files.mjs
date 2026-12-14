@@ -25,6 +25,7 @@ const REQUIRED_FILES = [
   'public/explore.css',
   'public/js/explore.js',
   'public/js/expedition.js',
+  'public/js/cat-actions.js',
   'public/js/discoveries.js',
   'public/js/discovery-rules.js',
   'public/js/island-rules.js',

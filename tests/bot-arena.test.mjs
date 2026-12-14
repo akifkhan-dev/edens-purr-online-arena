@@ -531,3 +531,31 @@ test('the travelling shop closes in transit and timed finds expire',()=>{
   assert.equal(discover(w,{...starAt(96000),y:0},96000,true,'star',0),undefined);
   assert.ok(discover(w,{...starAt(96000),y:0},96000,true,'star',1));
 });
+
+import {poseController} from '../public/js/cat-actions.js';
+test('furniture poses put the cat on its side, tuck its paws or blink, then release the rig',()=>{
+  function vector(x=0,y=0,z=0){
+    return {x,y,z,clone(){return vector(this.x,this.y,this.z);},
+      copy(p){this.set(p.x,p.y,p.z);},set(x,y,z){Object.assign(this,{x,y,z});},
+      setScalar(v){this.set(v,v,v);}};
+  }
+  const joint=()=>({position:vector(0,.8,0),rotation:vector(),scale:vector(1,1,1)});
+  const cat={breedScale:1,visualGroup:joint(),headGroup:joint(),tailGroup:joint(),paws:Array.from({length:4},joint),eyeGroup:joint(),alertEyes:joint()};
+  const rig=poseController(cat);
+  const set=(id,t)=>{rig.release();rig.pose({id,start:0,yaw:0},t);};
+  set('bed',1);
+  assert.ok(cat.visualGroup.rotation.z>1.5);
+  assert.ok(cat.eyeGroup.scale.y<.05);
+  set('mat',.75);
+  assert.ok(cat.paws[0].rotation.x < -1);
+  set('mat',3);
+  assert.ok(cat.paws[0].rotation.x > 1);
+  set('sofa',2);
+  assert.ok(cat.alertEyes.visible&&cat.alertEyes.scale.y<.05);
+  set('sofa',3);
+  assert.equal(cat.alertEyes.scale.y,1);
+  rig.release();
+  assert.equal(cat.eyeGroup.visible,true);
+  assert.equal(cat.visualGroup.rotation.x,0);
+  assert.ok(cat.paws.every(p=>p.position.y===.8&&p.rotation.x===0));
+});

@@ -2,7 +2,7 @@
 export const regions=[
   ['Whispering Woods',-83,-49,'Hide and seek','Find three kittens among the trees. Follow the side trail for a rare truffle.'],
   ['Crystal Caves',0,-94,'Treasure dig','Use the warmth meter to locate buried gems.'],
-  ['Sunflower Fields',83,-49,'Butterfly chase','Catch three moving butterflies in 48s. Fish at the west pond.'],
+  ['Sunflower Fields',83,-49,'Butterfly chase','Catch three of five species in 60s. Fish at the west pond.'],
   ['Moonlight Lake',83,49,'Fishing','Cast from the pier. Find moon koi after dark.'],
   ['Snowpaw Mountains',0,94,'Cat parkour','Hop up the five numbered ice shelves in order.'],
   ['Forgotten Ruins',-83,49,'Yarn race','Pass each gold hoop in order. Or solve the three seals by the temple.']
@@ -11,11 +11,12 @@ export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const regionAt=p=>regions.find(r=>dist(p,r)<34);
 export const shelves=[[-6,11],[0,6],[6,0],[0,-6],[-6,-12]].map(([x,z],i)=>({x,z:z+94,y:1.1*(i+1)}));
 export const racePath=[[-83,62],[-96,55],[-98,41],[-85,34],[-71,42],[-70,56],[-83,62]].map(([x,z])=>({x,z}));
+export const WEATHER_MS=300000;
 export const weatherNames=['Clear','Rain','Rainbow','Breeze','Mist','Snow','Clear','Breeze'];
 export function cycle(ms){
   const minute=Math.floor(ms/500)%1440;
   const hour=Math.floor(minute/60);
-  const weather=weatherNames[Math.floor(ms/90000)%weatherNames.length];
+  const weather=weatherNames[Math.floor(ms/WEATHER_MS)%weatherNames.length];
   const night=hour<5||hour>=20;
   return {hour,minute,night,weather,phase:night?'Night':hour<8?'Sunrise':hour<17?'Day':'Sunset'};
 }
