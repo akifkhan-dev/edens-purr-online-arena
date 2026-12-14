@@ -325,3 +325,19 @@ test('the cottage entrance stays open and the walls stop movement',()=>{
   constrainToCottage(p);
   assert.ok(p.z>-9.77);
 });
+
+test('Shared plots reserve space, honor stored furniture and use translated wall collisions',async()=>{
+  const {plots,visibleLayout}=await import('../public/js/explore.js');
+  const w=newWorld('local only');
+  w.owned=['deck','walls','bed','pots'];w.hidden=['bed'];
+  assert.deepEqual(visibleLayout(w),['deck','walls','pots']);
+  w.shared=false;
+  assert.deepEqual(visibleLayout(w),[]);
+  for(const p of plots) {
+    assert.ok(w.drops.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>=12));
+    const cat={x:p.x+4.9,z:p.z};
+    constrainToCottage(cat,p);
+    assert.ok(cat.x<p.x+4.2);
+    assert.ok(arenaLayout(1,1).pads.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>14));
+  }
+});

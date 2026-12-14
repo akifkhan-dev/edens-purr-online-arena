@@ -43,7 +43,7 @@ export function scatter(others,player,random=Math.random) {
     const a=random()*Math.PI*2;
     const r=17+random()*(ISLAND_RADIUS-23);
     const x=Math.cos(a)*r, z=Math.sin(a)*r;
-    if (Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
+    if (plots.some(p=>Math.hypot(p.x-x,p.z-z)<12) || Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
     return {x,z};
   }
   return {x:0,z:19};
@@ -61,6 +61,10 @@ export function readWorld(value) {
       !w.player || ![w.player.heading,w.player.pitch,w.player.yaw].every(Number.isFinite) ||
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
   w.drops.length=Math.min(PICKUP_COUNT,w.drops.length);
+  for(let i=0;i<w.drops.length;i++) {
+    const d=w.drops[i];
+    if(plots.some(p=>Math.hypot(p.x-d.x,p.z-d.z)<12)) w.drops[i]=scatter(w.drops,w.player);
+  }
   while(w.drops.length<PICKUP_COUNT) w.drops.push(scatter(w.drops,w.player));
   return w;
 }
@@ -85,14 +89,14 @@ export function gather(w,position) {
   return rewards;
 }
 
-export function constrainToCottage(pos) {
+export function constrainToCottage(pos,plot={x:0,z:-7}) {
   // Expand each plank by the radius of a cat and resolve the shallowest overlap.
   for (const [cx,cz,halfX,halfZ] of walls) {
-    const x=pos.x-cx,z=pos.z-cz;
+    const x=pos.x-plot.x-cx,z=pos.z-plot.z-7-cz;
     const dx=halfX-Math.abs(x),dz=halfZ-Math.abs(z);
     if(dx<=0 || dz<=0)continue;
-    if(dx<dz) pos.x=cx+(x<0?-halfX:halfX);
-    else pos.z=cz+(z<0?-halfZ:halfZ);
+    if(dx<dz) pos.x=plot.x+cx+(x<0?-halfX:halfX);
+    else pos.z=plot.z+7+cz+(z<0?-halfZ:halfZ);
   }
 }
 const walls=[[0,-10.15,5.84,.83],[-5,-7,.83,3.94],[5,-7,.83,3.94]];
@@ -109,9 +113,139 @@ function button(label,click) {
   n.onclick=click;
   return n;
 }
-export function initExplore({enter,exit,view,position,rebuild,reward,clear,allowed}) {
+// Six walkable plots per page, between the inner mushrooms and the outer trees.
+export const plots=[[-32,-48],[32,-48],[-58,0],[58,0],[-32,48],[32,48]]
+  .map(([x,z])=>({x,z}));
+
+export function visibleLayout(w) {
+  return !w || w.shared===false ? [] :
+    catalogue.filter(i=>w.owned.includes(i.id)&&!w.hidden.includes(i.id)).map(i=>i.id);
+}
+
+function neighborhood({socket,render,clear,visit,active}) {
+  const dialog=el('neighbors'),list=el('neighbor-list');
+  let page=0,homes=[],region='',more=false,epoch=0,timer,refresh,channel,loading=false;
+  const queue=new Map();
+  const pending=slot=>'eden.house.pending.'+slot;
+  let sending=false,retry;
+  function status() {
+    el('house-sync').textContent=!channel?'Offline · Local save only':queue.size?'Sync pending':'Connected';
+  }
+  async function flush() {
+    if(sending || !channel || !queue.size) return;
+    sending=true;
+    const [slot,items]=queue.entries().next().value;
+    let failed=true;
+    try {
+      const result=await channel.timeout(5500).emitWithAck('houses:save',{slot,items});
+      if(result.ok && queue.get(slot)===items) {
+        queue.delete(slot);
+        if(localStorage.getItem(pending(slot))===JSON.stringify(items)) localStorage.removeItem(pending(slot));
+      }
+      failed=!result.ok;
+    } catch {} finally {
+      sending=false;
+      status();
+      clearTimeout(retry);
+      if(queue.size) retry=setTimeout(flush,failed?12000:80);
+    }
+  }
+  function publish(slot,w) {
+    const items=visibleLayout(w);
+    queue.set(slot,items);
+    try {localStorage.setItem(pending(slot),JSON.stringify(items));} catch {}
+    status();flush();
+  }
+  function show(message) {
+    el('district').textContent=(region?region.toUpperCase()+' · ':'')+'Neighborhood '+(page+1);
+    el('previous-homes').disabled=loading||!page;
+    el('next-homes').disabled=loading||!more;
+    el('open-neighbors').textContent=homes.length?'Neighbors · '+homes.length:'Neighbors';
+    list.replaceChildren();
+    if(message) list.append(node('p',message));
+    for(const h of homes) {
+      const row=node('div','','world-row'),info=node('div','');
+      info.append(node('strong',h.name+' · Plot '+h.slot),node('small',h.items.length+' placed · '+
+        (h.items.includes('roof')?'Cottage':h.items.includes('deck')?'Building':'Garden')));
+      row.append(info,button('Visit',()=>{
+        dialog.close();clear();visit(h);
+      }));
+      list.append(row);
+    }
+  }
+  async function read() {
+    if(!active()) return;
+    if(!channel) return show('Connect to the game server to visit other cats.');
+    const token=++epoch;
+    loading=true;
+    if(!homes.length) show('Finding houses…');
+    try {
+      const res=await channel.timeout(5500).emitWithAck('houses:list',page);
+      if(token!==epoch || !active()) return;
+      if(res.error) throw Error();
+      loading=false;
+      if(!res.houses.length && page>0) {page--;return read();}
+      region=res.region;more=res.more;
+      // Keep visitors at the same cottage when a new owner joins the page.
+      const free=new Set(plots);
+      const prev=new Map(homes.map(h=>[h.id,h.plot]));
+      for(const h of res.houses) free.delete(prev.get(h.id));
+      const available=[...free];
+      homes=res.houses.map(h=>({...h,plot:prev.get(h.id)||available.shift()}));
+      render(homes);
+      show(homes.length?'':'No neighbors yet. Build something to share the first plot on this server.');
+    } catch {
+      if(token===epoch) {loading=false;show('Could not refresh. Retrying automatically.');}
+    }
+  }
+  function changed() {
+    if(!active() || refresh) return;
+    refresh=setTimeout(()=>{refresh=null;read();},400);
+  }
+  function reset() {
+    epoch++;loading=false;more=false;homes=[];page=0;region='';render([]);
+    clearTimeout(refresh);refresh=null;
+  }
+  el('previous-homes').onclick=()=>{if(!loading && page){page--;read();}};
+  el('next-homes').onclick=()=>{if(!loading && more){page++;read();}};
+  el('open-neighbors').onclick=()=>{clear();dialog.showModal();if(!loading)read();};
+  dialog.onclose=clear;
+  return {
+    publish,
+    connect(online) {
+      channel?.off('houses:changed',changed);
+      channel=online?socket():null;
+      reset();status();
+      if(channel) {
+        channel.on('houses:changed',changed);
+        for(let slot=1;slot<=3;slot++) {
+          try {
+            const raw=localStorage.getItem(pending(slot));
+            if(raw)queue.set(slot,JSON.parse(raw));
+          } catch {}
+        }
+        flush();
+      }
+      if(active()) read();
+    },
+    start() {
+      read();
+      timer=setInterval(()=>{if(!document.hidden && !loading) read();},30000);
+    },
+    stop() {
+      clearInterval(timer);dialog.close();reset();
+    },
+    collide(pos) {
+      for(const h of homes) if(h.items.includes('walls')) constrainToCottage(pos,h.plot);
+    }
+  };
+}
+
+export function initExplore({socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
   const slots=el('worlds'),shop=el('builder'),hud=el('wander'),list=el('save-list');
   let state=null,key,elapsed=0,guide=0,guideTime=0,section='Structure',lastWrite;
+  const village=neighborhood({socket,render,clear,visit,active:()=>!!state});
+  let lastLayout;
   function save() {
     if (!state) return false;
     const status=el('save-status');
@@ -123,6 +257,11 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
       const next=JSON.stringify(state);
       localStorage.setItem(key,next);
       lastWrite=next;
+      const layout=visibleLayout(state).join();
+      if(layout!==lastLayout) {
+        village.publish(Number(key.slice(-1)),state);
+        lastLayout=layout;
+      }
       elapsed=0;
       status.textContent='Saved · '+new Date().toLocaleTimeString();
       return true;
@@ -143,7 +282,10 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
     } catch {return showSlots();}
     state=data; key=slot; lastWrite=raw; guide=guideTime=0; section="Structure";
     slots.close();
+    lastLayout=null;
+    el('share-home').checked=state.shared!==false;
     enter(state);
+    village.start();
     hud.hidden=false;
     balance();
     save();
@@ -169,6 +311,7 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
         const remove=button('Delete',()=>{
           if (confirm('Permanently delete save '+i+' and its house?') && localStorage.getItem(slot)===raw) {
             localStorage.removeItem(slot);
+            village.publish(i,null);
             showSlots();
           }
         });
@@ -214,6 +357,14 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
     shop.showModal();
   }
   for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{section=tab.dataset.section;shopPage();};
+  el('share-home').onchange=e=>{
+    state.shared=e.target.checked;
+    if(!save()) {
+      state.shared=!state.shared;
+      e.target.checked=state.shared;
+      el('house-sync').textContent='Save failed';
+    }
+  };
   el('open-worlds').onclick=showSlots;
   el('open-builder').onclick=build;
   el('save-world').onclick=save;
@@ -221,6 +372,7 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
   el('leave-world').onclick=()=>{
     if (!save() && !confirm('Leave without saving your latest changes?')) return;
     hud.hidden=true;
+    village.stop();
     state=null;
     exit();
   };
@@ -228,7 +380,9 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
   window.addEventListener('pagehide',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
   return {
+    connect:village.connect,
     suspend() {
+      village.stop();
       save();
       shop.close();
       hud.hidden=true;
@@ -237,8 +391,10 @@ export function initExplore({enter,exit,view,position,rebuild,reward,clear,allow
     },
     get active(){return !!state;},
     get building(){return shop.open;},
+    get browsing(){return el('neighbors').open;},
     tick(dt,pos) {
-      if (!state || shop.open) return;
+      if (!state || shop.open || el('neighbors').open) return;
+      village.collide(pos);
       // Keep the doorway open. A solid back and two sides stop the cat from
       // walking through walls, including on a dash.
       if(state.owned.includes('walls')) constrainToCottage(pos);

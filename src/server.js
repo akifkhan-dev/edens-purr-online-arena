@@ -9,6 +9,7 @@ import cors from 'cors';
 import { Server as SocketIOServer } from 'socket.io';
 import { z } from 'zod';
 
+import { catalogue, plots } from '../public/js/explore.js';
 import { db } from './db/database.js';
 import {
   sessionMiddleware,
@@ -221,6 +222,8 @@ export async function createEdenServer() {
       const next = target || roomManager.findAvailableRoom(profile.serverRegion,userId,level);
       if (room && room !== next) socket.leave(room.roomId);
       room = next;
+      for(const channel of socket.rooms) if(channel.startsWith('houses:')) socket.leave(channel);
+      socket.join('houses:'+room.region);
       socket.join(room.roomId);
       const p = room.addOrReconnectPlayer(userId,socket.id,profile);
       socket.emit('room:joined', {
@@ -262,6 +265,38 @@ export async function createEdenServer() {
         profile.inActiveMatch = false;
       }
       await join(profile);
+    });
+    // Only authenticated sockets in the same public region can browse a neighborhood.
+    let windowStart=Date.now(),requests=0;
+    function houseEvent(event,schema,handler) {
+      socket.on(event,(input,ack)=>{
+        if(typeof ack!=='function') return;
+        if(Date.now()-windowStart>=60000) { windowStart=Date.now();requests=0; }
+        if(++requests>90) return ack({error:'Slow down'});
+        const parsed=schema.safeParse(input);
+        if(!parsed.success) return ack({error:'Invalid request'});
+        enqueue(async()=>{
+          if(!current() || !socket.connected) return ack({error:'Reconnect'});
+          try { ack(await handler(parsed.data)); }
+          catch(err) {
+            console.error('[houses]',err);
+            ack({error:'House sync unavailable'});
+          }
+        });
+      });
+    }
+    houseEvent('houses:list',z.number().int().min(0).max(1000000),
+      page=>db.neighbors(userId,room.region,page,plots.length));
+    houseEvent('houses:save',z.object({
+      slot:z.number().int().min(1).max(3),
+      items:z.array(z.enum(catalogue.map(item=>item.id))).max(catalogue.length)
+    }).strict(),async({slot,items})=>{
+      if(new Set(items).size!==items.length ||
+         catalogue.some(i=>items.includes(i.id)&&i.needs&&!items.includes(i.needs)))
+        return {error:'Invalid layout'};
+      const ordered=catalogue.map(i=>i.id).filter(id=>items.includes(id));
+      if(await db.putHouse(userId,slot,ordered)) socket.to('houses:'+room.region).emit('houses:changed');
+      return {ok:true};
     });
     socket.on('watch:start',()=>{
       const p=current();

@@ -20,6 +20,7 @@ class DatabaseRepository {
     this.pool = null;
     this.usePostgres = false;
     this.memory = {
+      houses: new Map(),
       users: new Map(),
       sessions: new Map(),
       profiles: new Map(),
@@ -56,7 +57,7 @@ class DatabaseRepository {
         fs.mkdirSync(path.dirname(this.savePath), {recursive:true,mode:0o700});
         if (fs.existsSync(this.savePath)) {
           const data = JSON.parse(fs.readFileSync(this.savePath,'utf8'));
-          for (const key of ['users','profiles','sessions','entitlements']) this.memory[key] = new Map(data[key]);
+          for (const key of ['users','profiles','sessions','entitlements','houses']) this.memory[key] = new Map(data[key]);
           for (const sess of this.memory.sessions.values()) sess.expiresAt = new Date(sess.expiresAt);
           for (const [id,items] of this.memory.entitlements) this.memory.entitlements.set(id,new Set(items));
         }
@@ -91,8 +92,8 @@ class DatabaseRepository {
     try {
       const result = await fn();
       if (this.savePath) {
-        const {users,profiles,sessions,entitlements} = this.memory;
-        const json = JSON.stringify({users,profiles,sessions,entitlements},
+        const {users,profiles,sessions,entitlements,houses} = this.memory;
+        const json = JSON.stringify({users,profiles,sessions,entitlements,houses},
           (_,v) => v instanceof Map || v instanceof Set ? [...v] : v);
         const temp = this.savePath + '.tmp';
         await fs.promises.writeFile(temp,json,{mode:0o600});
@@ -373,6 +374,42 @@ class DatabaseRepository {
       p.selectedOutfit = outfitId;
       return this.getFullProfileByUserId(userId);
     });
+  }
+
+  // Only the display copy lives here. Progress and currencies never travel with a house.
+  async putHouse(owner,slot,items) {
+    if (this.usePostgres) {
+      const result=items.length
+        ? await this.pool.query(`INSERT INTO explore_houses(plot_id,owner_id,slot,items)
+            VALUES($1,$2,$3,$4) ON CONFLICT(owner_id,slot) DO UPDATE SET items=EXCLUDED.items
+            WHERE explore_houses.items IS DISTINCT FROM EXCLUDED.items`,[crypto.randomUUID(),owner,slot,items])
+        : await this.pool.query('DELETE FROM explore_houses WHERE owner_id=$1 AND slot=$2',[owner,slot]);
+      return !!result.rowCount;
+    }
+    return this._withMemoryLock(()=>{
+      const key=owner+':'+slot,old=this.memory.houses.get(key);
+      if(!items.length) return this.memory.houses.delete(key);
+      if(old && old.items.join()===items.join()) return false;
+      this.memory.houses.set(key,{owner,slot,id:old?.id||crypto.randomUUID(),items});
+      return true;
+    });
+  }
+
+  async neighbors(viewer,region,page,size) {
+    const offset=page*size;
+    let rows;
+    if(this.usePostgres) {
+      ({rows}=await this.pool.query(`SELECT h.plot_id AS id,p.display_name AS name,h.slot,h.items
+        FROM explore_houses h JOIN player_profiles p ON h.owner_id=p.user_id
+        WHERE p.server_region=$1 AND h.owner_id<>$2 ORDER BY h.plot_id LIMIT $3 OFFSET $4`,
+        [region,viewer,size+1,offset]));
+    } else {
+      rows=[...this.memory.houses.values()]
+        .filter(h=>h.owner!==viewer && this.memory.profiles.get(h.owner)?.serverRegion===region)
+        .sort((a,b)=>a.id.localeCompare(b.id)).slice(offset,offset+size+1)
+        .map(({owner,id,slot,items})=>({id,slot,items,name:this.memory.profiles.get(owner).name}));
+    }
+    return {region,page,more:rows.length>size,houses:rows.slice(0,size)};
   }
 
   async rankings(userId) {

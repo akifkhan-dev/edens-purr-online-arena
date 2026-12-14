@@ -19,6 +19,7 @@ const REQUIRED_FILES = [
   'src/services/paymentService.js',
   'src/server.js',
   'src/db/migrations/002_career.sql',
+  'src/db/migrations/003_houses.sql',
   'public/index.html',
   'public/club.css',
   'public/explore.css',

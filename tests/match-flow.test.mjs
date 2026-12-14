@@ -210,6 +210,7 @@ test('local development saves retain the same session, unlocks and rewards after
   const id=run(`
     const {userId}=await db.createGuestUserAndSession('hash');
     await db.updateAppearanceAndSettings(userId,{name:'Luna',sfxVolume:23});
+    await db.putHouse(userId,3,['deck','bed']);
     await db.unlockFreeOutfitWithPoints(userId,'com_1');
     await db.applyServerGameplayDelta(userId,{pointsDelta:48,levelDelta:2,kosDelta:2});
     console.log(userId);
@@ -218,6 +219,8 @@ test('local development saves retain the same session, unlocks and rewards after
     const id=await db.getUserIdBySessionHash('hash');
     console.log(JSON.stringify(await db.getFullProfileByUserId(id)));
   `));
+  const saved=JSON.parse(run("console.log(JSON.stringify(await db.neighbors('visitor','global',0,6)));"));
+  assert.deepEqual(saved.houses.map(h=>[h.name,h.slot,h.items]),[['Luna',3,['deck','bed']]]);
   assert.equal(p.userId,id);
   assert.equal(p.level,3);
   assert.equal(p.walletPoints,298);
@@ -393,4 +396,56 @@ test('a solo spectator can follow bots through round changes and leave', {timeou
   a.socket.emit('watch:start');
   await once(a.socket,'watch:unavailable');
   assert.equal(room.watched,false);
+});
+
+test('Explore publishes read-only plots across rooms, persists after disconnect and isolates regions', {timeout:10000},async t=>{
+  const {join}=await game(t);
+  const a=await join(),b=await join();
+  const move=async (client,region)=>{
+    client.socket.emit('room:switch_region',{region});
+    assert.equal((await once(client.socket,'room:joined'))[0].region,region);
+  };
+  await move(a,'eu');await move(b,'eu');
+  const send=(c,event,data)=>c.socket.timeout(2000).emitWithAck('houses:'+event,data);
+  const save=items=>send(a,'save',{slot:2,items});
+  const list=()=>send(b,'list',0);
+  const before=await a.profile();
+  const changed=once(b.socket,'houses:changed');
+  assert.deepEqual(await save(['deck','walls','bed']),{ok:true});
+  await changed;
+  assert.equal((await send(a,'list',0)).houses.length,0);
+  const [plot]=(await list()).houses;
+  assert.deepEqual(Object.keys(plot).sort(),['id','items','name','slot']);
+  assert.equal(plot.slot,2);
+  assert.deepEqual(plot.items,['deck','walls','bed']);
+  for(const input of [{slot:2,items:['bad']},{slot:2,items:['roof']},{slot:2,items:['deck','deck']},
+    {slot:0,items:[]},{slot:2,items:[],owner:a.joined.playerId},{slot:2,items:[],points:99}])
+    assert.ok((await send(b,'save',input)).error);
+  await send(b,'save',{slot:2,items:[]});
+  assert.deepEqual((await list()).houses,[plot]);
+  await save(['deck','walls']);
+  assert.equal((await list()).houses[0].id,plot.id);
+  assert.deepEqual((await list()).houses[0].items,['deck','walls']);
+  assert.equal((await a.profile()).walletPoints,before.walletPoints);
+  await move(b,'asia');assert.equal((await list()).houses.length,0);
+  a.socket.disconnect();await move(b,'eu');
+  assert.equal((await list()).houses.length,1);
+  const again=await join(a.cookie);
+  await send(again,'save',{slot:2,items:[]});
+  assert.deepEqual((await list()).houses,[]);
+});
+
+test('Explore neighborhood paging excludes own slots and has no duplicates', async t=>{
+  const {join}=await game(t);
+  const visitor=await join();
+  for(let n=0;n<3;n++){
+    const owner=await join();
+    for(let slot=1;slot<=3;slot++) await db.putHouse(owner.joined.playerId,slot,['deck']);
+    t.after(async()=>{for(let slot=1;slot<=3;slot++)await db.putHouse(owner.joined.playerId,slot,[]);});
+  }
+  const page=n=>visitor.socket.timeout(2000).emitWithAck('houses:list',n);
+  const first=await page(0),next=await page(1);
+  assert.equal(first.more,true);assert.equal(next.more,false);
+  assert.equal(first.houses.length,6);
+  assert.equal(new Set([...first.houses,...next.houses].map(h=>h.id)).size,9);
 });

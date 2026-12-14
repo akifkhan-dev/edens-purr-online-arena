@@ -26,10 +26,12 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 
 ## Explore & build
 
-Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. This is a solo game with your equipped cat, no countdown, opponents, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
+Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. Explore with your equipped cat, no countdown, opponents, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
 
 - Collect pink orbs for 35 house points and yarn balls for 20. Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
 - Open **Cat house** anywhere to preview your plot and spend points. Start with the floor, walls and roof. Fixtures install in preset locations. Store furniture and garden items and put them back for free. **Go home** returns you to the cottage.
+- Open **Neighbors** to visit a cottage or walk to a labeled plot. Browse six homes at a time. Players on the same server region see one another’s layouts across match rooms, even while the owner is offline. Only the owner can edit a house. The shop always changes your own plot.
+- Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
 ## Playing

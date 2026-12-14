@@ -47,3 +47,11 @@ body:has(#builder[open]) :is(#wander,#hud-overlay,#world-labels-container) {visi
  #builder .club-action {padding:8px 10px}
  #builder {padding:12px 14px max(10px,env(safe-area-inset-bottom))}
 }
+#wander #open-neighbors {background:#d9efe6;color:#164f49}
+#neighbors .share-house {display:flex;align-items:center;gap:9px;font-weight:800;font-size:14px}
+#neighbors input {accent-color:#146d65;width:18px;height:18px}
+#neighbors #house-sync {margin:3px 0 14px 27px}
+.plot-pages {display:flex;align-items:center;justify-content:space-between;padding:6px;border-radius:16px;background:#e1f3ec;font-size:13px;color:#17544b}
+.plot-pages button {width:36px;height:34px;background:white;font-size:22px;border-radius:12px}
+.plot-pages button:disabled {opacity:.4}
+#neighbor-list button {background:#146d65;color:white}
