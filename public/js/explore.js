@@ -117,7 +117,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -133,6 +133,8 @@ export function readWorld(value) {
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
   if(typeof w.name!=='string'||new Set(w.owned).size!==w.owned.length||
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
+  if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
+    w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
   if(!validBook(w))throw Error('Invalid journal');
   if(w.layout && Object.entries(w.layout).some(([id,p])=>!w.owned.includes(id)||!placeOK(w,id,p)))throw Error('Invalid furniture');
   if(w.garden && (!['Catnip','Flowers'].includes(w.garden.crop)||!Number.isFinite(w.garden.ready)))throw Error('Invalid garden');

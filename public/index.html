@@ -817,6 +817,7 @@
       <p>Choose a tunnel and walk through the arch to enter its world.</p>
       <div id="region-list"></div>
       <p id="weather-note"></p>
+      <h3>Beyond the island</h3><div id="voyages"></div>
     </dialog>
     <div id="trip" hidden><span id="trip-hint"></span><button id="trip-action" title="Interact (G)">Play</button><button hidden id="trip-extra">Plant flowers</button><button id="trip-cancel" aria-label="Stop activity">×</button></div>
     <dialog id="neighbors" class="eden-window" aria-label="Neighbors">
@@ -1326,7 +1327,7 @@
         import { initClub } from "./js/club.js";
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
-        import { steering, followHeading, boomLimit, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
+        import { movement, blocksView, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
         import {expedition} from './js/expedition.js';
         import {regions,regionAt} from './js/island-rules.js';
         import { initExplore, plots, trail } from "./js/explore.js";
@@ -5191,7 +5192,7 @@
             const {shell,upper,label}=model.userData;
             shell.visible=!preview;
             upper.visible=!preview||explore.upstairs;
-            if(label)label.visible=true;
+            if(label)label.visible=!blocksView(localPlayer.position,camera.position,model.position,5.8,9);
         }
         let homeModel,landmarks,trailModel;
         function setLighting(dusk) {
@@ -5241,7 +5242,6 @@
             localPlayer.position.set(x,0,z);
             localPlayer.rotationY=localPlayer.targetRotationY=heading;
             localPlayer.velocity.set(0,0,0);
-            controls.reset();manualUntil=0;
             camYaw=yaw;
             camPitch=pitch;
         }
@@ -5337,7 +5337,7 @@
 
         function updateExplorer(dt) {
             if(explore.building || explore.browsing) return;
-            const input=controls.read(keys,joyVector,camYaw);
+            const input=movement(keys,joyVector,camYaw);
             if(input.amount && !localPlayer.isPouncing) {
                 localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6;
                 localPlayer.velocity.z+=input.z*input.amount*13.5*dt*6;
@@ -7118,8 +7118,6 @@
         const keys = Object.create(null);
         const stick = document.getElementById('joystick-zone');
         const knob = document.getElementById('joystick-knob');
-        const controls=steering();
-        let manualUntil=0;
         let joyVector = {x:0,y:0};
         let camYaw = 0, camPitch = .48, previousX, previousY;
         const playable = () => gameStarted && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
@@ -7138,7 +7136,6 @@
         });
         const stopCamera = trackDrag(canvas, () => playable() || spotlightPreviewActive, (e,first) => {
             if (!first) {
-                manualUntil=performance.now()+1500;controls.reset();
                 camYaw -= (e.clientX - previousX)*.006;
                 camPitch = Math.max(.18,Math.min(1.15,camPitch+(e.clientY-previousY)*.005));
             }
@@ -7148,7 +7145,6 @@
 
         let bufferedHop = 0, bufferedBoop = 0;
         function clearControls() {
-            controls.reset();
             for (const key in keys) delete keys[key];
             bufferedHop = bufferedBoop = 0;
             stopStick();
@@ -7195,7 +7191,7 @@
             KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
             KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
             KeyQ: activateTopScorerSuperpower,
-            KeyR: () => { controls.reset();camYaw=Math.PI-localPlayer.rotationY;camPitch=.48; }
+            KeyR: () => { camYaw=0;camPitch=.48; }
         };
         window.addEventListener('keydown', e => {
             if (!playable() || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea,select')) return;
@@ -7458,7 +7454,7 @@
                 }
 
                 // 3. Local Player Movement & 10-Second Idle Freeze Penalty Tracker
-                const input = controls.read(keys,joyVector,camYaw);
+                const input = movement(keys,joyVector,camYaw);
                 const moveLen = input.amount;
                 const canControl = !localPlayer.unconsciousTimer && !localPlayer.napTimer && !localPlayer.freezeTimer;
                 if (canControl && moveLen) {
@@ -7597,11 +7593,6 @@
                 camera.lookAt(pos.x,pos.y+1,pos.z);
             } else {
                 const p=localPlayer.position;
-                const speed=Math.hypot(localPlayer.velocity.x,localPlayer.velocity.z);
-                if(speed>.55&&performance.now()>manualUntil){
-                    camYaw=followHeading(camYaw,localPlayer.rotationY,dt);
-                    camPitch+=(.42-camPitch)*(1-Math.exp(-2*dt));
-                }
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65&&Math.abs(p.z-model.position.z)<4;
                 const room=explore.active&&!journey.stage&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
                 const camDist=room?Math.max(10.2,5.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
@@ -7612,41 +7603,19 @@
                     room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5,
                     p.z+Math.cos(camYaw)*horizDist
                 );
-                if(room){
-                    // Keep the lens on the inside of the back and side walls.
-                    const center=room.position;
-                    desiredCamPos.x=Math.max(center.x-4.56,Math.min(center.x+4.56,desiredCamPos.x));
-                    desiredCamPos.z=Math.max(center.z-2.74,desiredCamPos.z);
-                    if(desiredCamPos.z<center.z+3.3&&Math.hypot(desiredCamPos.x-p.x,desiredCamPos.z-p.z)<3.7){
-                        desiredCamPos.z=center.z+6;
-                        desiredCamPos.x=p.x;
-                    }
-                }else{
-                    let reach=horizDist;
-                    const avoid=(at,r,h)=>{reach=Math.min(reach,boomLimit(p,desiredCamPos,at,r,h));};
-                    if(!journey?.stage){
-                        for(const {mesh,r,h} of sightProps)avoid(mesh.position,r*.78,h);
-                        if(homeModel){
-                            if(journey)for(const mesh of journey.entrances)if(mesh.visible)avoid(mesh.position,4,6);
-                            for(const gate of landmarks.children)avoid(gate.position,3.4,8);
-                            if(homeModel.userData.enclosed)avoid(homeModel.position,5.9,10);
-                            for(const m of neighborModels.values())if(m.userData.enclosed)avoid(m.position,5.9,10);
-                        }
-                    }
-                    if(journey)for(const o of journey.blocks)avoid(o,o.radius+.5,10);
-                    if(reach<horizDist){
-                        desiredCamPos.x=p.x-Math.sin(camYaw)*reach;
-                        desiredCamPos.z=p.z+Math.cos(camYaw)*reach;
-                        desiredCamPos.y=p.y+3.5+reach*.36;
-                    }
-                }
-                camera.position.lerp(desiredCamPos,1-Math.exp(-12*dt));
+                camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
                 camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5),p.z);
             }
 
+            const followed=spectating?focusCat().position:localPlayer.position;
+            for(const {mesh,r,h} of sightProps){
+                mesh.visible=!gameStarted||!blocksView(followed,camera.position,mesh.position,r,h);
+            }
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
                 showCottage(homeModel);
+                journey?.cutAway(camera.position);
+                for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
                 if(trailModel){
                     trailModel.visible=!explore.building;
                     trailModel.userData.animate(lowMotion.matches?0:arenaTime,camYaw);

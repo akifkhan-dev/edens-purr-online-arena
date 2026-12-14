@@ -26,6 +26,7 @@ const REQUIRED_FILES = [
   'public/js/explore.js',
   'public/js/expedition.js',
   'public/js/tunnel-world.js',
+  'public/js/voyages.js',
   'public/js/cat-actions.js',
   'public/js/discoveries.js',
   'public/js/discovery-rules.js',

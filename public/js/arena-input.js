@@ -58,35 +58,3 @@ export function graphicsOptions(mode,ratio,small) {
   return {mode,ratio:Math.min(ratio||1,caps[mode]),shadows:mode!=='low',
     size:mode==='high'||(mode==='auto'&&!small)?2048:1024};
 }
-
-// Hold the control basis during one continuous gesture. A following camera
-// must never turn a held strafe into an ever-tightening circle.
-export function steering(){
-  let basis;
-  return {
-    read(keys,stick,yaw){
-      const input=movement(keys,stick,basis??yaw);
-      if(input.amount)basis??=yaw;
-      else basis=undefined;
-      return input;
-    },
-    reset(){basis=undefined;}
-  };
-}
-export function followHeading(yaw,heading,dt){
-  const delta=Math.PI-heading-yaw;
-  return yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*(1-Math.exp(-5*dt));
-}
-
-// Limit the boom at the near edge of tall scenery, leaving the object intact.
-export function boomLimit(p,lens,obstacle,radius,height){
-  const dx=lens.x-p.x,dz=lens.z-p.z;
-  const length=Math.hypot(dx,dz)||1;
-  const x=obstacle.x-p.x,z=obstacle.z-p.z;
-  const along=(x*dx+z*dz)/length;
-  const cross=(x*dz-z*dx)/length;
-  if(along<=0||Math.abs(cross)>=radius)return length;
-  const edge=along-Math.sqrt(radius*radius-cross*cross);
-  if(edge>=length||p.y+1.6+(lens.y-p.y-1.6)*edge/length>height+.35)return length;
-  return Math.max(3.4,edge-.5);
-}

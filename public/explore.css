@@ -213,3 +213,7 @@ body:not(.roaming) #meteor {display:none}
  #course-help,#back-island {font-size:11px}
  #back-island {padding:8px}
 }
+#voyages {display:grid;gap:6px;margin-top:10px}
+#voyages p,#voyages button {margin:0;padding:10px 14px;border-radius:12px;text-align:left;background:#efe7fa;color:#594363;font-size:14px}
+#voyages button {background:#205c62;color:white;font-weight:700}
+#voyages button:hover {background:#347778}

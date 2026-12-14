@@ -563,7 +563,6 @@ test('furniture poses put the cat on its side, tuck its paws or blink, then rele
   assert.ok(cat.paws.every(p=>p.position.y===.8&&p.rotation.x===0));
 });
 
-import {steering,followHeading,boomLimit} from '../public/js/arena-input.js';
 import {approach,startPoint} from '../public/js/tunnel-world.js';
 import {regions as destinations} from '../public/js/island-rules.js';
 
@@ -578,19 +577,22 @@ test('all six entrances have distinct courses and safe return positions facing t
   }
 });
 
-test('follow camera takes shortest turn, keeps held input straight and avoids scenery',()=>{
-  const controls=steering(),stick={x:0,y:0};
-  let yaw=0;
-  for(let frame=0;frame<120;frame++){
-    const v=controls.read({KeyD:true},stick,yaw);
-    assert.equal(v.x,1);
-    assert.equal(v.z,0);
-    yaw=followHeading(yaw,Math.PI/2,1/60);
+import {voyages} from '../public/js/voyages.js';
+
+test('secret journeys have separate entrances clear of the six game tunnels',()=>{
+  assert.equal(voyages.length,5);
+  for(const v of voyages){
+    assert.ok(Math.hypot(v.x,v.z+4.5)<125);
+    for(const d of [...doors,...voyages.filter(p=>p!==v)])
+      assert.ok(Math.hypot(v.x-d.x,v.z-d.z)>8);
   }
-  controls.read({},stick,yaw);
-  assert.ok(controls.read({KeyW:true},stick,yaw).x>.999);
-  assert.ok(followHeading(Math.PI-.01,-.01,.05)>Math.PI-.01);
-  const cat={x:0,y:0,z:0},lens={x:0,y:8,z:15};
-  assert.equal(boomLimit(cat,lens,{x:0,z:9},2,10),6.5);
-  assert.equal(boomLimit(cat,lens,{x:0,z:9},2,1),15);
+});
+
+test('legacy saves remain readable and voyage milestones stay within their bounds',()=>{
+  const w=newWorld('Voyager');
+  assert.equal(readWorld(JSON.stringify(w)).voyages,undefined);
+  const values=[0,1,2,3,4];
+  assert.deepEqual(readWorld(JSON.stringify({...w,voyages:values})).voyages,values);
+  for(const voyages of [null,{},[],[1,2,3,4,5],[0,-1,0,0,0],[1,2,3,3.2,4],[1,2,3,'3',4]])
+    assert.throws(()=>readWorld(JSON.stringify({...w,voyages})),/Invalid voyage/);
 });

@@ -38,6 +38,18 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
+### Beyond the island
+
+Open **Map** and scroll past the tunnels for five clues. Seek out the unusual object in each clue and interact with it to discover a new world. Discovered worlds stay available for direct travel in that save slot. Use **Back to island** or Escape to return near the entrance.
+
+- **Pirate Paw Island** — read both pieces of the treasure map and dig up the cache.
+- **Cloud Kingdom** — gather sun sparks and fly the balloon between gardens. A full circuit brings you back to the first garden.
+- **Whisker Atlantis** — follow the songs to three pearls inside a permanent air bubble.
+- **Haunted Cat Mansion** — help three ghost cats open a passage behind a bookcase.
+- **Candyland** — spring up to a floating sweet, then search across two chocolate rivers.
+
+Each adventure saves three milestones and awards 150 house points once per slot. These destinations have no time limit. Reloading returns you to the entrance on the main island.
+
 ### Island adventures
 
 Open **Map** to travel near a tunnel. Walk into the arch to enter its world, then choose **Play** or **Fish**. Mini-games only run inside tunnels. **Back to island** returns you to the entrance. Saves resume outside the tunnel and keep rewards, personal bests and cooldowns. Successful timed activities have a 45-second cooldown.
@@ -77,7 +89,7 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 ## Playing
 
 - Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
-- Use WASD, the arrow keys or the joystick to move. The camera turns behind the moving cat and moves closer near obstacles. Hold a direction for a straight path. Release and steer again to use the new angle. Drag to look around. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
+- Use WASD, the arrow keys or the joystick to move. Drag to orbit the cat. Direction changes and obstacles leave the camera angle and distance alone. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
 - Press Space to boop in the direction of the pink arrow. Press E or Shift to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
 - P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
 - A warning means a bot has committed to a pounce. Move sideways or hop clear. A successful boop earns 35 points. A friendly high-paw gives each cat 15 points.

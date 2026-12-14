@@ -1,3 +1,5 @@
+import {voyages,buildVoyage,buildMarkers} from './voyages.js';
+import {blocksView} from './arena-input.js';
 import {doors} from './discovery-rules.js';
 import {names,makeCourse,approach,startPoint} from './tunnel-world.js';
 import {catActions,poseController} from './cat-actions.js';
@@ -148,6 +150,24 @@ function butterfly(T){
 export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   world.add(...props);scene.add(world);
+  // Cut a sight line through tall foreground scenery as the camera turns.
+  const focus=new T.Vector3();
+  function sightLine(group){
+    group.traverse(mesh=>{
+      if(!mesh.isInstancedMesh)return;
+      mesh.material.onBeforeCompile=shader=>{
+        shader.uniforms.focus={value:focus};
+        shader.vertexShader='varying vec3 scenery;\n'+shader.vertexShader.replace('#include <project_vertex>',
+          '#include <project_vertex>\n scenery=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+        shader.fragmentShader='varying vec3 scenery; uniform vec3 focus;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
+          `#include <clipping_planes_fragment>
+          vec3 ray=focus-cameraPosition;
+          float along=dot(scenery-cameraPosition,ray)/max(0.01,dot(ray,ray));
+          if(along>0. && along<.88 && scenery.y>.55 && distance(scenery,cameraPosition+along*ray)<2.7)discard;`);
+      };
+    });
+  }
+  props.forEach(sightLine);
   const actors=new T.Group();
   world.add(actors);
   let course=null;
@@ -195,19 +215,40 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
     el('tunnel-veil').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3)'}],
       {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
   }
-  function enter(door){
+  const markers=buildMarkers(T,world);
+  function travel(v){
+    if(course)return;
+    const state=w();
+    state.voyages??=[0,0,0,0,0];
+    const progress=()=>state.voyages[v.index];
+    function advance(){
+      const old=progress();
+      if(old>=4)return false;
+      state.voyages[v.index]++;
+      if(!explore.commit(old===3?150:0)){
+        state.voyages[v.index]=old;announce('Check save storage');return false;
+      }
+      audio.playCollect(3);
+      if(old===3)announce(v.name+' · +150 house pts');
+      return true;
+    }
+    if(!progress()&&!advance())return;
+    enter(null,buildVoyage(T,v,progress,advance,cat,show,announce));
+  }
+  function enter(door,trip){
     if(course)return;
     reset();clear();up=false;floor=cat.surface=0;
-    course=makeCourse(T,door,land);
+    course=trip||makeCourse(T,door,land);
+    sightLine(course.floor);
     course.scene.add(cat.root,actors);
     for(const p of peers.values())p.model.visible=false;
     const r=course.r;
-    warp({...startPoint(r),heading:Math.PI,yaw:0,pitch:.4});
+    warp({...(trip?.spawn||startPoint(r)),heading:Math.PI,yaw:0,pitch:.4});
     explore.save();
     cat.root.position.copy(pos);
     document.body.classList.add('in-course');
     el('take-drop').hidden=true;
-    info.textContent=names[r.id]+' · '+r.game;
+    info.textContent=trip?r.name:names[r.id]+' · '+r.game;
     el('course-help').textContent=r.hint;
     transition();poseTime=0;
   }
@@ -438,6 +479,14 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       guide.append(entry);
     }
     el('weather-note').textContent=prize.visible?crystalName()+' glows in '+regions[bonus.key%6].name+'. Look east of the camp path.':'A new weather crystal may appear when the sky changes.';
+    const list=el('voyages');list.replaceChildren();
+    for(const v of voyages){
+      const n=w().voyages?.[v.index]||0;
+      const item=document.createElement(n?'button':'p');
+      item.textContent=n?v.name+' · '+(n===4?'Complete':(n-1)+'/3')+' · Visit':'?  '+v.clue;
+      if(n)item.onclick=()=>{atlas.close();travel(v);};
+      list.append(item);
+    }
     atlas.showModal();
   }
   el('atlas-open').onclick=open;
@@ -576,6 +625,8 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       }
     }
     area=course?.r||regionAt(pos);
+    course?.move?.(t,dt);
+    focus.copy(pos);focus.y+=1.8;
     truffle.visible=!w().truffle;truffle.rotation.y=t;
     const ripe=!!w().garden&&w().garden.ready<=now();
     if(ripe&&!grown)explore.commit(0,true);
@@ -617,7 +668,8 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
-    if(play){
+    if(course?.prompt)course.prompt();
+    else if(play){
       game(course.r);
     }else if(actions.busy){
       panel.hidden=true;
@@ -637,15 +689,24 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       const best=w().bestTimes?.[area.id];
       show((best?'Best '+best+'s':area.game)+' · '+(wait>0?'Restarts in '+wait+'s':close?'Ready':d+' to start'),wait<=0&&close?(area.id===3?'Fish':'Play'):'',()=>begin(area));
     }
-    else if(!secrets.interact())interact();
+    else {
+      const v=voyages.find(v=>dist(pos,v)<3.8);
+      if(v)show(v.object,v.action,()=>travel(v));
+      else if(!secrets.interact())interact();
+    }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
   return {tick,release:poses.release,get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
-    get entrances(){return secrets.entrances;},
-    get blocks(){return (course?.floor||props[area?.id])?.userData.blocks||[];},
+    cutAway(lens){
+      if(course)return;
+      for(const g of [...secrets.entrances,...markers]){
+        if(markers.includes(g))g.visible=dist(pos,g.position)<55;
+        if(g.visible&&blocksView(pos,lens,g.position,3.6,7))g.visible=false;
+      }
+    },
     get upper(){return up;},get active(){return play;},
     stop(){
       cat.surface=0;el('go-home').removeEventListener('click',reset);
