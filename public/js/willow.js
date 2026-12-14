@@ -4,7 +4,7 @@ import {regions,dist,pack,pose} from './island-rules.js';
 import {visibleLayout} from './explore.js';
 import {buddy,station,gate,town,seventh,gathering,archive} from './willow-art.js';
 const el=id=>document.getElementById(id);
-export function willow({T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
+export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
   const w=explore.state,pos=cat.position,s=w.life??=freshLife();
   const ui=el('life-dialog'),body=el('life-content'),has=id=>w.owned.includes(id)&&!w.hidden.includes(id);
   function page(title){
@@ -42,6 +42,7 @@ export function willow({T,world,actors,cat,explore,enter,leave,current,clear,sho
     if(i===2&&s.adopted)add(s.ribbon?'Remove companion ribbon':'Tie a rose ribbon',()=>{if(change({ribbon:1-s.ribbon}))done('Companion style saved');});
     if(i===3)add('Visit the workshop',()=>{ui.close();leave();el('open-builder').click();});
     if(i===4){
+      add('Visit collection gallery',fair.museum);
       add('Inspect the six empty sockets',story);
       if(s.fragments||s.active===5)add('Open the museum trapdoor',()=>{
         ui.close();leave();enter(null,archive(T,kitten,pos,show,()=>{

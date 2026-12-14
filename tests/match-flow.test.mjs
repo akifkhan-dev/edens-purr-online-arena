@@ -529,3 +529,26 @@ test('weather changes on five-minute boundaries, independent of sunrise and midn
     assert.notEqual(cycle(start+300000).weather,weather);
   }
 });
+
+test('camp visitors share treasure progress and cannot duplicate a gift or vote for themselves',{timeout:8000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  const enter=async s=>{
+    s.emit('field:join');
+    const [state]=await once(s,'festival:state');
+    s.emit('field:pose',{x:-16,y:0,z:9,angle:0,course:16});
+    return state;
+  };
+  await enter(a);await enter(b);
+  const claim=s=>s.timeout(1500).emitWithAck('festival:act',{kind:'hunt',index:0});
+  const claims=await Promise.all([claim(a),claim(b)]);
+  assert.equal(claims.filter(Boolean).length,1);
+  const {socket:c}=await join();assert.equal((await enter(c)).cache,1);
+  await wait(360);
+  const gift=()=>a.timeout(1500).emitWithAck('festival:act',{kind:'gift',target:b.id});
+  const notice=once(b,'festival:friend');
+  assert.ok(await gift());assert.equal((await notice)[0].kind,'gift');
+  await wait(360);
+  assert.equal(await gift(),false);
+  assert.equal(await b.timeout(1500).emitWithAck('festival:act',{kind:'vote',target:b.id}),false);
+});

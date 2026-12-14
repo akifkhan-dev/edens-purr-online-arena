@@ -1,3 +1,4 @@
+import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
 import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
@@ -127,7 +128,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -145,6 +146,7 @@ export function readWorld(value) {
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
+  if(!validAlbum(w.album))throw Error('Invalid collection');
   if(!validLife(w.life))throw Error('Invalid village progress');
   if(!validBook(w))throw Error('Invalid journal');
   if(w.layout && Object.entries(w.layout).some(([id,p])=>!w.owned.includes(id)||!placeOK(w,id,p)))throw Error('Invalid furniture');
@@ -721,7 +723,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

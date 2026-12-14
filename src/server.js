@@ -1,3 +1,4 @@
+import {festivals} from './festival.js';
 import {randomBytes} from 'node:crypto';
 import {racePath,dist,week,pack,unpack} from '../public/js/island-rules.js';
 import 'dotenv/config';
@@ -214,6 +215,7 @@ export async function createEdenServer() {
 
   // One field per region, shared even across separate arena rooms.
   const fields=new Map(),races=new Map(),teas=new Map();
+  const festival=festivals(io);
   const raceInfo=r=>({start:r.start,now:Date.now(),count:r.players.size,winner:r.winner});
   const clock=setInterval(()=>{
     for(const [key,r] of races)if(Date.now()>r.start+60000||!r.players.size)races.delete(key);
@@ -248,10 +250,12 @@ export async function createEdenServer() {
       lastJoin=now;
       if(!fields.has(region))fields.set(region,newWorld('').drops);
       socket.join('field:'+region);
+      club.join();
       socket.emit('field:state',{drops:fields.get(region),now});
     });
     let lastPose=0,pose;
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(14).optional()}).strict();
+    const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(17).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -261,10 +265,10 @@ export async function createEdenServer() {
       if(!inField()||now-lastPose<95||!point.safeParse(data).success||Math.hypot(data.x,data.z)>128)return;
       lastPose=now;pose=data;
       if(data.course===13){
-        if(tea)socket.to(tea.channel).volatile.emit('field:peer',{...data,id:socket.id});
+        if(tea)socket.to(tea.channel).volatile.emit('field:peer',{...data,id:socket.id,name:club.name()});
         return;
       }
-      socket.to('field:'+room.region).volatile.emit('field:peer',{...data,id:socket.id});
+      socket.to('field:'+room.region).volatile.emit('field:peer',{...data,id:socket.id,name:club.name()});
       const r=races.get(room.region),entry=r?.players.get(socket.id);
       if(!entry||now<r.start||now>r.start+60000||r.winner)return;
       if(!entry.next&&dist(data,racePath[0])>4)return;
@@ -317,6 +321,7 @@ export async function createEdenServer() {
     socket.on('tea:leave',leaveTea);
     socket.on('disconnect',leaveTea);
     function leaveField(){
+      club.clear();
       leaveTea();
       quitRace();pose=null;
       if(room)socket.leave('field:'+room.region);

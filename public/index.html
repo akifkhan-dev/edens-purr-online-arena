@@ -778,6 +778,7 @@
       <small id="drop-clock"></small>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
       <button id="life-open">Willow</button>
+      <button id="festival-open">Explore together</button>
       <button id="journal-open" title="Discovery journal (J)">Journal</button>
       <button id="stairs" hidden>Switch floor</button>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
@@ -791,8 +792,13 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="festival" class="eden-window" aria-labelledby="festival-title">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="festival-title"></h2><div id="festival-content"></div>
+    </dialog>
     <div id="course-hud">
       <div><strong id="course-title"></strong><small id="course-help"></small></div>
+      <button id="festival-social" hidden>Social</button>
       <button id="back-island">← Back to island</button>
     </div>
     <div id="meteor" aria-hidden="true"></div>
@@ -5344,8 +5350,8 @@
             if(explore.building || explore.browsing) return;
             const input=movement(keys,joyVector,camYaw);
             if(input.amount && !localPlayer.isPouncing) {
-                localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6;
-                localPlayer.velocity.z+=input.z*input.amount*13.5*dt*6;
+                localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6*journey.speed;
+                localPlayer.velocity.z+=input.z*input.amount*13.5*dt*6*journey.speed;
                 localPlayer.targetRotationY=Math.atan2(input.x,input.z);
             }
             useMoves(dt,true);
@@ -7599,17 +7605,17 @@
             } else {
                 const p=localPlayer.position;
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65&&Math.abs(p.z-model.position.z)<4;
-                const room=explore.active&&!journey.stage&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
+                const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
                 const camDist=room?Math.max(10.2,5.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
                 const desiredCamPos=new THREE.Vector3(
                     p.x-Math.sin(camYaw)*horizDist,
-                    room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5,
+                    room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
                     p.z+Math.cos(camYaw)*horizDist
                 );
                 camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
-                camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5),p.z);
+                camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
             }
 
             const followed=spectating?focusCat().position:localPlayer.position;

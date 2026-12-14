@@ -1,3 +1,4 @@
+import {festival} from './festival.js';
 import {willow} from './willow.js';
 import {voyages,buildVoyage,buildMarkers} from './voyages.js';
 import {blocksView} from './arena-input.js';
@@ -216,7 +217,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     el('tunnel-veil').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3)'}],
       {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
   }
-  const village=willow({T,world,actors,cat,explore,enter,leave,current:()=>course,clear,show,kitten,socket,announce,renderer,camera,scene,up:()=>up,
+  const fair=festival({T,cat,world,actors,peers,explore,socket,renderer,scene,camera,show,enter,leave,current:()=>course,clear,announce,dispose});
+  const village=willow({fair,T,world,actors,cat,explore,enter,leave,current:()=>course,clear,show,kitten,socket,announce,renderer,camera,scene,up:()=>up,
     soak:()=>{
       pos.set(-10,0,-7);cat.velocity.set(0,0,0);
       rest={id:'pool',start:t,end:t+60,yaw:0,label:'Soak'};
@@ -322,6 +324,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   function finish(name,amount){
     if(amount&&play){
       const id=play.id;
+      if(id!==2&&id!==3)fair.find(id===1?2:3);
       w().bestTimes??={};
       const seconds=Math.max(1,Math.ceil((now()-play.start)/1000));
       w().bestTimes[id]=Math.min(w().bestTimes[id]||Infinity,seconds);
@@ -356,7 +359,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     announce(r.hint);
   }
   function sendPose(){
-    net?.volatile.emit('field:pose',{x:pos.x,z:pos.z,y:pos.y,angle:cat.rotationY,course:course?.r.id??-1});
+    net?.volatile.emit('field:pose',{x:pos.x,z:pos.z,y:pos.y,angle:cat.rotationY,course:course?.r.id??-1,...fair.pose()});
   }
   let shown=false;
   function show(text,label,fn,stop=false){
@@ -403,6 +406,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
         if(!close||g.caught.has(closest.name))return;
         g.caught.add(closest.name);closest.visible=false;
         const index=species.findIndex(a=>a[0]===closest.name);
+        fair.find(1,index>=0&&!(w().life.wings&(1<<index))?50+index:undefined);
         if(index>=0&&!(w().life.wings&(1<<index))){
           w().life.wings|=1<<index;explore.commit(0,true);
         }
@@ -419,7 +423,9 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       show(delta>=0?'A bite! Reel now!':'Watch the float…','Reel in',()=>{
         if(now()<g.bite||now()>g.bite+1450+1000*w().life.bait)return finish('The fish escaped',0);
         const caught=fish(Math.random(),sun.night);
-        w().life.fish|=1<<['Silver minnow','Rare sunfin','Moon koi'].indexOf(caught[0]);
+        const speciesId=['Silver minnow','Rare sunfin','Moon koi'].indexOf(caught[0]);
+        fair.find(0,(w().life.fish&(1<<speciesId))?undefined:speciesId);
+        fair.fish();w().life.fish|=1<<speciesId;
         finish(...caught);
         explore.commit(0,true);
         actions.reel(t,float,caught[0]);
@@ -539,7 +545,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
         extra='Plant flowers';
       }else if(crop.ready<=now())show(crop.crop+' ready','Harvest',()=>{
         if(!w().garden)return;
-        delete w().garden;
+        delete w().garden;fair.find(4);
         if(explore.commit(35,true))announce(crop.crop+' harvested · +35 house pts');
       });
       else show(crop.crop+' · '+Math.ceil((crop.ready-now())/1000)+'s','',null);
@@ -626,7 +632,10 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     if(moving&&t>foot&&pos.y<=floor+.15){
       const print=footprints.shift();footprints.push(print);
-      print.visible=true;print.userData.until=t+3.8;
+      print.visible=true;
+      const snow=area?.id===4||fair.snow;
+      print.userData.until=t+(snow?7:3.8);
+      print.children[0].material.color.setHex(snow?0x84b5dc:0x855837);
       print.position.set(pos.x+.24*(Math.floor(t*5)%2?1:-1),pos.y+.084,pos.z);
       print.rotation.y=cat.rotationY;foot=t+.2;
     }
@@ -684,14 +693,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);village.tick(t,dt,course);actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
+    climate();life(dt,moving);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
     if(course?.prompt)course.prompt();
     else if(play){
       game(course.r);
-    }else if(actions.busy){
+    }else if(actions.busy||fair.busy){
       panel.hidden=true;
     }else if(rest)show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);
     else if(!course&&prize.visible&&dist(prize.position,pos)<3){
@@ -712,14 +721,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(v)show(v.object,v.action,()=>travel(v));
-      else if(!village.interact(t)&&!secrets.interact())interact();
+      else if(!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,release:poses.release,get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,get perched(){return fair.perched;},get speed(){return fair.speed;},release:poses.release,get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers]){
@@ -730,7 +739,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     get upper(){return up;},get active(){return play;},
     stop(){
       cat.surface=0;el('go-home').removeEventListener('click',reset);
-      leave(true);village.stop();back.onclick=null;
+      leave(true);fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;
