@@ -57,6 +57,16 @@ Open **Map** in Explore to travel. Stand in the gold circle and choose **Play**.
 - After adding a roof, try the timber chalet or glasshouse wings. Purchase the second floor and use the stairs button near home. The expanded plot gives you more placement space. Buy seeds and visit the soil behind the house to plant flowers or catnip. Harvest after two minutes. Crop timers stay in your local save.
 - Open **Neighbors** to like a house and choose a preset reaction. Each visitor has one vote per house each week. Voting again changes the reaction. The top ten reset Monday at 00:00 UTC per server region. The database runs migration 004 on startup. In-memory votes and public layouts last until the server restarts.
 
+### Discovery journal
+
+Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden eggs, stardust, the next star and the merchant’s location. Approach a find and tap its action or press **G**. The journal, story rewards and stardust belong to that save slot. Neighbors can see the garden pieces you place. Your journal remains private.
+
+- Follow the green-eyed cat at night in Whispering Woods. Once started, the trail stays available through daylight and saves after each encounter. After befriending Midnight, look for a visitor at home at night.
+- Shooting stars fall at night on a 90-second clock. Find the star in the indicated region before the timer ends. One star per window per world grants one stardust and 30 house points.
+- Look for two hidden tunnel routes. Each is a two-way shortcut with a brief transition. A new route awards 50 house points once, in either direction.
+- Each region hides a patterned egg. Collect all six to unlock the hatchling nest. Each egg awards 40 house points and one stardust.
+- Saffron sets up a striped canopy for two minutes and spends one minute travelling between stops. Trade stardust for garden decorations. Use **Cat house → Garden** to store or replace them for free.
+
 ## Controls, graphics and recovery
 
 - Open **My cat & settings** to choose **Auto**, **Low**, **Medium** or **High**. Auto adjusts resolution as frame rates change. Low disables shadows and reduces ground detail. The graphics preset and joystick side are remembered on this device.

@@ -1,3 +1,4 @@
+import {validBook,goods,treasures,doors} from './discovery-rules.js';
 import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
 import {spacedDrop,ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
 
@@ -51,6 +52,8 @@ export const catalogue=[
   ['loft','Second floor',340,'roof','Structure'],
   ['solarium','Glasshouse wings',260,'roof','Design'],
   ['lodge','Timber chalet',220,'roof','Design'],
+  ...goods.map(g=>[g.id,g.name,0,'','Garden']),
+  ['nest','Hatchling nest',0,'','Garden'],
   ['moonarch','Moonbell arch',0,'','Garden'],
   ['lagoon','Lagoon blue',75,'roof','Paint'],
   ['plum','Mulberry',75,'roof','Paint']
@@ -59,7 +62,7 @@ export const catalogue=[
 export function install(state,id) {
   const item=catalogue.find(i=>i.id===id);
   if (!item) return false;
-  if(id==='moonarch' && !state.owned.includes(id)) return false;
+  if((id==='moonarch'||treasures.includes(id)) && !state.owned.includes(id)) return false;
   if (state.owned.includes(id)) {
     if (item.section==='Structure') return false;
     if (state.hidden.includes(id)) state.hidden=state.hidden.filter(i=>i!==id);
@@ -82,7 +85,7 @@ export function install(state,id) {
 export function previewLayout(w,id) {
   const sample={...w,points:Infinity,owned:[...w.owned],hidden:[...w.hidden]};
   const item=catalogue.find(i=>i.id===id);
-  if(!item || (id==='moonarch' && !w.owned.includes(id)))return;
+  if(!item || ((id==='moonarch'||treasures.includes(id)) && !w.owned.includes(id)))return;
   if(item.needs && !sample.owned.includes(item.needs))Object.assign(sample,previewLayout(sample,item.needs));
   if(!sample.owned.includes(id)||sample.hidden.includes(id))install(sample,id);
   return sample;
@@ -90,7 +93,7 @@ export function previewLayout(w,id) {
 
 function exclusions(player) {
   return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
-    ...sites,...trail,...arenaTrees,
+    ...sites,...trail,...arenaTrees,...doors.map(d=>({...d,clearance:6})),
     {x:83,z:45,clearance:23},{x:-83,z:49,clearance:12},{x:0,z:94,clearance:30},{x:0,z:-94,clearance:27}];
 }
 const arenaTrees=Array.from({length:30},(_,i)=>{
@@ -114,7 +117,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -130,6 +133,7 @@ export function readWorld(value) {
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
   if(typeof w.name!=='string'||new Set(w.owned).size!==w.owned.length||
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
+  if(!validBook(w))throw Error('Invalid journal');
   if(w.layout && Object.entries(w.layout).some(([id,p])=>!w.owned.includes(id)||!placeOK(w,id,p)))throw Error('Invalid furniture');
   if(w.garden && (!['Catnip','Flowers'].includes(w.garden.crop)||!Number.isFinite(w.garden.ready)))throw Error('Invalid garden');
   for(const scores of [w.bestTimes,w.cooldowns]){
@@ -606,10 +610,11 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     }
     for (const item of catalogue.filter(i=>i.section===section)) {
       const owned=state.owned.includes(item.id), fixed=item.section==='Structure';
-      const locked=item.id==='moonarch'&&!owned;
+      const locked=(item.id==='moonarch'||treasures.includes(item.id))&&!owned;
+      const clue=item.id==='moonarch'?'Finish the Moonbell Trail':item.id==='nest'?'Find six hidden eggs':'Trade with Saffron';
       const need=item.needs && !state.owned.includes(item.needs);
       const name=node('div','');
-      name.append(node('strong',item.name),node('small',locked?'Finish the Moonbell Trail':need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
+      name.append(node('strong',item.name),node('small',locked?clue:need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
       const buy=button(locked?'Locked':owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
         if (!writable() || !install(state,item.id)) return;
         preview=null;
@@ -703,7 +708,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('neighbors').open||el('atlas').open;},
+    get browsing(){return el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

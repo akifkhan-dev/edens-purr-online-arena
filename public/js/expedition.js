@@ -1,3 +1,4 @@
+import {discoveries} from './discoveries.js';
 import {regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
 import {studio} from './island-art.js';
 const el=id=>document.getElementById(id);
@@ -95,7 +96,7 @@ function land(T,r){
   }else{
     for(let i=0;i<16;i++){
       const [x,z]=circle(i,16,24);
-      if(z>0&&Math.abs(x)<6)continue;
+      if(Math.abs(x)<6)continue;
       solid(x,z,1.7);
       const h=4+(i%3)*2;
       disc(0xca9a65,x,h/2,z,1,h,1);
@@ -194,6 +195,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
   const peers=new Map();
   let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
   const pos=cat.position;
+  const secrets=discoveries({T,world,explore,pos,show,jump,clear,kitten,announce,audio});
   function reset(){
     if(play?.online)net?.emit('race:leave');
     play=null;act=null;panel.hidden=true;
@@ -555,7 +557,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);
+    climate();life(dt,moving);secrets.update(t,dt,sun,!!play);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -569,7 +571,7 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
         if(explore.commit(55))announce(crystalName()+' · +55 house pts');
       });
     }else if(rest)show('Relaxing · Move to stop','',null,true);
-    else if(!interact()&&area){
+    else if(!secrets.interact()&&!interact()&&area){
       const p=area.id===5?racePath[0]:at(area,0,[10,9,9,10,16,13][area.id]);
       const d=destination(p);
       const wait=Math.ceil(((w().cooldowns?.[area.id]||0)-now())/1000);
@@ -579,10 +581,10 @@ export function expedition({T,scene,cat,explore,warp,dispose,light,sky,socket,an
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,get upper(){return up;},get active(){return play;},
+  return {tick,cutAway:secrets.cutAway,get upper(){return up;},get active(){return play;},
     stop(){
       cat.surface=0;el('go-home').removeEventListener('click',reset);
-      reset();detach();atlas.close();panel.hidden=true;
+      secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;
       world.parent?.remove(world);dispose(world);
     }};

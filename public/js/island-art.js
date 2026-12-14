@@ -293,6 +293,41 @@ export function cottage(T,state) {
     ball(rose,6.8,1.34,8.54,1.68,.219,.71);
     finish();
   }
+  if(has('starwell')){
+    for(const [y,r] of [[.25,1.8],[1.3,1.08],[2.37,.64]]){
+      disc(0x7669a8,-4.9,y,11.4,r,.39,r);
+      disc(0x51e1fc,-4.9,y+.21,11.4,r*.9,.08,r*.9);
+      disc(gold,-4.9,y+.58,11.4,.18,.9,.18);
+      for(let i=0;i<6;i++)ball(0x9eefff,-4.9+Math.cos(i)*r*.9,y+.39,11.4+Math.sin(i)*r*.9,.08,.14,.08);
+    }
+    for(let i=0;i<5;i++)ball(gold,-4.9-.34*Math.sin(i*1.257),3.28+.34*Math.cos(i*1.257),11.4,.21,.48,.17,i*1.257);
+  }
+  if(has('windbells')){
+    disc(oak,5.34,1.96,11.32,.12,3.92,.12);
+    box(oak,4.65,3.92,11.32,1.72,.17,.17);
+    disc(gold,4.48,3.6,11.32,.61,.14,.61);
+    for(let i=0;i<5;i++){
+      const x=3.99+i*.24;
+      disc(cream,x,3.25,11.32,.024,.65,.024);
+      ball([rose,gold,mint,0x57cbff,0x9655d9][i],x,2.55+.14*Math.cos(i*1.6),11.32,.1,.49,.1);
+    }
+  }
+  if(has('nightbloom'))for(let i=0;i<5;i++){
+    const x=-6.75+.68*i,z=5.68+.24*Math.sin(i);
+    disc(mint,x,.56,z,.07,1.1,.07);
+    for(let n=0;n<6;n++)ball(0x6655cd,x+.27*Math.sin(n*1.047),1.1,z+.27*Math.cos(n*1.047),.16,.3,.17);
+    ball(gold,x,1.36,z,.15,.18,.15);
+  }
+  if(has('nest')){
+    disc(0xc57d42,5.3,.24,5.7,1.23,.38,1.23);
+    for(let i=0;i<12;i++)ball(0xfdd494,5.3+Math.cos(i*.524),.51,5.7+Math.sin(i*.524),.29,.19,.29);
+    ball(gold,5.3,.88,5.7,.73,.74,.7);
+    ball(0xff8645,5.3,.92,6.39,.19,.12,.21);
+    for(const s of [-1,1]){
+      ball(0x31192b,5.3+s*.3,1.15,6.27,.08,.11,.08);
+      ball(cream,5.3+s*.67,.91,5.7,.24,.38,.37);
+    }
+  }
   if(has('moonarch')){
     const arch=root.userData.arch=new T.Group();
     root.add(arch);

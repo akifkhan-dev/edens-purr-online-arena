@@ -180,3 +180,23 @@ body:has(dialog[open]) #trip {visibility:hidden}
  #trip:not([hidden]) {bottom:82px;font-size:11px}
  #wander #save-status,#wander #house-counts {display:none}
 }
+
+#wander #journal-open {background:#493766;color:#ffe4a5}
+#journal .news {background:linear-gradient(115deg,#332952,#455678);border-radius:16px;padding:13px 15px}
+#journal .news small {color:#fff0c7;line-height:1.6}
+#journal .news small+small {color:#c0f4e3}
+#journal .pages {display:flex;gap:8px;margin:14px 0 10px}
+#journal .pages button,#offers button {font-weight:800;background:#f4e7e0;border-radius:14px;padding:10px 14px;flex:1;font-size:14px}
+#journal .pages [aria-pressed=true],#offers button:enabled {background:#146862;color:white}
+#journal-entries {list-style:none;padding:0;display:grid;gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#journal-entries li {border:1px dashed #dabdaf;border-radius:14px;padding:11px;background:#fff7eb;font-size:14px}
+#journal-entries .found {border:1px solid #94d4bc;background:#ebfbf3;color:#195e58}
+#journal-entries small {margin-top:5px;line-height:1.4}
+#offers {display:grid;gap:10px}
+#offers button:disabled {color:#725369}
+#tunnel-veil {position:fixed;inset:0;background:repeating-radial-gradient(circle,#271b3d 0 5%,#332a51 6% 10%,#50406a 11% 12%);opacity:0;pointer-events:none;z-index:80}
+@media(max-width:420px){#journal-entries {grid-template-columns:1fr}}
+
+#meteor {position:fixed;top:23vh;left:50vw;width:26vw;height:3px;pointer-events:none;z-index:12;opacity:0;background:linear-gradient(90deg,#fff6c5,transparent)}
+#meteor::before {content:'';position:absolute;left:0;top:-4px;width:10px;height:10px;border-radius:50%;background:white;box-shadow:0 0 9px 5px #ffdc87}
+body:not(.roaming) #meteor {display:none}

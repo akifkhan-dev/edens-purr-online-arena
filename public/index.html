@@ -777,6 +777,7 @@
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
       <small id="drop-clock"></small>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="journal-open" title="Discovery journal (J)">Journal</button>
       <button id="stairs" hidden>Switch floor</button>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
       <button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
@@ -789,6 +790,23 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <div id="meteor" aria-hidden="true"></div>
+    <div id="tunnel-veil" aria-hidden="true"></div>
+    <dialog id="journal" class="eden-window" aria-labelledby="journal-title">
+      <form method="dialog"><button aria-label="Close journal">×</button></form>
+      <h2 id="journal-title">Discovery journal</h2>
+      <p id="journal-stats"></p>
+      <div class="news"><small id="sky-clue"></small><small id="trade-clue"></small></div>
+      <div class="pages"><button data-page="stories">Island stories</button><button data-page="eggs">Hidden eggs</button></div>
+      <ul id="journal-entries"></ul>
+    </dialog>
+    <dialog id="caravan" class="eden-window" aria-labelledby="shop-name">
+      <form method="dialog"><button aria-label="Close merchant">×</button></form>
+      <h2 id="shop-name">Saffron’s travelling shop</h2>
+      <p id="purse"></p>
+      <div id="offers"></div>
+      <p>Gather fallen stars and hidden eggs to earn stardust. Your finds go straight to Cat house → Garden.</p>
+    </dialog>
     <dialog id="atlas" class="eden-window" aria-label="Island map and activities">
       <form method="dialog"><button aria-label="Close map">×</button></form>
       <h2>Island adventures</h2>
@@ -796,7 +814,7 @@
       <div id="region-list"></div>
       <p id="weather-note"></p>
     </dialog>
-    <div id="trip" hidden><span id="trip-hint"></span><button id="trip-action">Play</button><button hidden id="trip-extra">Plant flowers</button><button id="trip-cancel" aria-label="Stop activity">×</button></div>
+    <div id="trip" hidden><span id="trip-hint"></span><button id="trip-action" title="Interact (G)">Play</button><button hidden id="trip-extra">Plant flowers</button><button id="trip-cancel" aria-label="Stop activity">×</button></div>
     <dialog id="neighbors" class="eden-window" aria-label="Neighbors">
       <form method="dialog"><button aria-label="Close neighbors">×</button></form>
       <h2>Neighbors</h2>
@@ -5289,7 +5307,7 @@
                   clear:clearControls,audio,low:quality.mode==='low'});
                 journey.tick(0,false);
 
-                showViralClipMoment('Tap the island map to discover six adventures.');
+                showViralClipMoment('Open your journal for island clues.');
             },
             exit() {
                 journey?.stop();journey=null;
@@ -7165,6 +7183,11 @@
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
             Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
             KeyF: () => { if(explore.active)explore.take(); },
+            KeyJ: () => { if(explore.active)document.getElementById('journal-open').click(); },
+            KeyG: () => {
+                const action=document.getElementById('trip-action');
+                if(explore.active&&!action.hidden&&!action.parentElement.hidden)action.click();
+            },
             KeyB: () => { if(explore.active)document.getElementById('open-builder').click(); },
             KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
             KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
@@ -7585,6 +7608,7 @@
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
                 cutAway(homeModel);
+                journey?.cutAway(camera.position);
                 for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
                 if(trailModel){
                     trailModel.visible=!explore.building;

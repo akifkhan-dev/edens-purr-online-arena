@@ -310,7 +310,7 @@ test('building enforces costs and prerequisites and storage never charges twice'
   assert.equal(install(w,'deck'),false);
   w.points=catalogue.reduce((sum,item)=>sum+item.cost,0);
   assert.equal(install(w,'roof'),false);
-  for(const {id} of catalogue) assert.equal(install(w,id),id!=='moonarch');
+  for(const {id} of catalogue) assert.equal(install(w,id),id!=='moonarch'&&!treasures.includes(id));
   assert.equal(w.points,0);
   assert.equal(install(w,'deck'),false);
   assert.ok(install(w,'bed'));
@@ -476,4 +476,58 @@ test('slot rotation retains the previous good copy and rejects stale or corrupt 
   storage.setItem=()=>{throw Error('quota')};
   assert.throws(()=>writeSlot(storage,'a',a,b),/quota/);
   assert.equal(m.get('a'),a);
+});
+
+import {discover,eggs,doors,goods,trail as catPath,treasures,merchantAt,starAt} from '../public/js/discovery-rules.js';
+test('island discoveries respect proximity, time, duplicate claims and save boundaries',()=>{
+  const w=newWorld('Juniper'),ms=9000;
+  const at=p=>({...p,y:p.y||0});
+  const act=(type,i,p,night=true,time=ms)=>{
+    const result=discover(w,at(p),time,night,type,i);
+    if(result){
+      w.owned=result.owned;w.journal=result.journal;w.points+=result.points;
+    }
+    return result;
+  };
+  assert.equal(act('cat',0,catPath[0],false),undefined);
+  assert.equal(act('cat',1,catPath[1]),undefined);
+  assert.equal(act('star',0,starAt(ms),false),undefined);
+  assert.equal(act('star',0,starAt(ms),true,3000),undefined);
+  assert.ok(act('star',0,starAt(ms)));
+  assert.equal(act('star',0,starAt(ms)),undefined);
+  assert.equal(act('egg',4,{...eggs[4],y:0}),undefined);
+  assert.equal(act('egg',1,eggs[0]),undefined);
+  assert.equal(act('trade',0,merchantAt(ms)),undefined);
+  assert.equal(act('meet',0,merchantAt(ms),true,121000),undefined);
+  assert.ok(act('meet',0,merchantAt(ms)));
+  assert.equal(act('trade',0,merchantAt(ms)),undefined);
+  for(const [i,p] of catPath.entries())assert.ok(act('cat',i,p));
+  for(const [i,p] of eggs.entries()){
+    assert.ok(act('egg',i,p));
+    assert.equal(act('egg',i,p),undefined);
+  }
+  for(const [i,d] of doors.entries())assert.equal(act('door',i,d).points,i%2?0:50);
+  for(const [i,g] of goods.entries()){
+    assert.ok(act('trade',i,merchantAt(ms)));
+    assert.equal(act('trade',i,merchantAt(ms)),undefined);
+    assert.ok(w.owned.includes(g.id));
+  }
+  assert.equal(w.journal.dust,2);
+  assert.equal(w.journal.paths,3);
+  assert.ok(w.owned.includes('nest'));
+  assert.deepEqual(readWorld(JSON.stringify(w)),w);
+  assert.throws(()=>readWorld(JSON.stringify({...w,journal:{...w.journal,dust:-1}})));
+  assert.equal(newWorld('Maple').journal,undefined);
+});
+
+test('the travelling shop closes in transit and timed finds expire',()=>{
+  const w=newWorld('Acorn');
+  const stall=merchantAt(119999),next=merchantAt(180000);
+  assert.equal(stall.open,true);
+  assert.equal(merchantAt(120000).open,false);
+  assert.equal(next.open,true);
+  assert.notEqual(stall.region,next.region);
+  assert.equal(discover(w,{...stall,y:0},180000,false,'meet'),undefined);
+  assert.equal(discover(w,{...starAt(96000),y:0},96000,true,'star',0),undefined);
+  assert.ok(discover(w,{...starAt(96000),y:0},96000,true,'star',1));
 });
