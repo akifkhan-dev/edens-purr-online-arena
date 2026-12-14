@@ -40,20 +40,20 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 
 ### Island adventures
 
-Open **Map** in Explore to travel. Stand in the gold circle and choose **Play**. Timed activities save personal bests and award house points with a 45-second cooldown after success. You can leave a course freely.
+Open **Map** to travel near a tunnel. Walk into the arch to enter its world, then choose **Play** or **Fish**. Mini-games only run inside tunnels. **Back to island** returns you to the entrance. Saves resume outside the tunnel and keep rewards, personal bests and cooldowns. Successful timed activities have a 45-second cooldown.
 
 | Destination | Activity | Things to look for |
 | --- | --- | --- |
-| Whispering Woods | Hide and seek | Greet three kittens. Check the side trail for a golden truffle. |
+| Whispering Woods | Hide and seek | Greet three kittens. |
 | Crystal Caves | Treasure dig | Watch the distance meter. Dig within two metres of the chest. |
-| Sunflower Fields | Butterfly chase | Catch three different butterflies from five species in 60 seconds. A fishing pond sits west of the flowers. |
+| Sunflower Fields | Butterfly chase | Catch three different butterflies from five species in 60 seconds. |
 | Moonlight Lake | Fishing | Choose **Fish**, watch the line and press **Reel in** as the float dips. Moon koi appear only here at night. |
 | Snowpaw Mountains | Cat parkour | Hop across five slippery shelves in order. The dots mark their order. |
-| Forgotten Ruins | Yarn race | Visit seven rings in order. The coloured temple seals hide a separate reward. |
+| Forgotten Ruins | Yarn race | Visit seven rings in order. |
 
 - Join the same server region and start Yarn Race within the same ten-second countdown. The server checks reported positions in checkpoint order and announces one winner. Solo runs work as time trials. Online races use one running server process and client-reported movement. They are for casual play.
 - A day lasts twelve minutes and each weather pattern lasts five minutes on the shared island clock. The sky button cycles through night, day and automatic time. Check the map for the current weather collectible.
-- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact. Nap, Curl up and Loaf each last 60 seconds. Move or use the stop button to get up early.
+- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact. Nap, Curl up and Loaf each last 60 seconds. The countdown sits above the movement joystick. Move or use the stop button to get up early.
 - After adding a roof, try the timber chalet or glasshouse wings. Purchase the second floor and use the stairs button near home. The expanded plot gives you more placement space. Buy seeds and visit the soil behind the house to plant flowers or catnip. Harvest after two minutes. Crop timers stay in your local save.
 - Open **Neighbors** to like a house and choose a preset reaction. Each visitor has one vote per house each week. Voting again changes the reaction. The top ten reset Monday at 00:00 UTC per server region. The database runs migration 004 on startup. In-memory votes and public layouts last until the server restarts.
 
@@ -63,7 +63,7 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 
 - Follow the green-eyed cat at night in Whispering Woods. Once started, the trail stays available through daylight and saves after each encounter. After befriending Midnight, look for a visitor at home at night.
 - Shooting stars fall at night on a 90-second clock. Find the star in the indicated region before the timer ends. One star per window per world grants one stardust and 30 house points.
-- Look for two hidden tunnel routes. Each is a two-way shortcut with a brief transition. A new route awards 50 house points once, in either direction.
+- Each of the six tunnels awards 50 house points on first discovery. Look for the golden truffle and the temple seals on the main island.
 - Each region hides a patterned egg. Collect all six to unlock the hatchling nest. Each egg awards 40 house points and one stardust.
 - Saffron sets up a striped canopy for two minutes and spends one minute travelling between stops. Trade stardust for garden decorations. Use **Cat house → Garden** to store or replace them for free.
 
@@ -77,7 +77,7 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 ## Playing
 
 - Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
-- Use WASD, the arrow keys or the joystick to move. Drag the arena to turn the camera. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
+- Use WASD, the arrow keys or the joystick to move. The camera turns behind the moving cat and moves closer near obstacles. Hold a direction for a straight path. Release and steer again to use the new angle. Drag to look around. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
 - Press Space to boop in the direction of the pink arrow. Press E or Shift to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
 - P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
 - A warning means a bot has committed to a pounce. Move sideways or hop clear. A successful boop earns 35 points. A friendly high-paw gives each cat 15 points.

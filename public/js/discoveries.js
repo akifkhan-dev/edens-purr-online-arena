@@ -1,4 +1,4 @@
-import {blocksView} from './arena-input.js';
+import {names} from './tunnel-world.js';
 import {studio} from './island-art.js';
 import {regions,dist,cycle} from './island-rules.js';
 import {book,discover,doors,trail,eggs,goods,merchantAt,starAt,nearby} from './discovery-rules.js';
@@ -44,7 +44,7 @@ function stall(T,world,kitten){
     }
   });
 }
-export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce,audio}){
+export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announce,audio}){
   const w=()=>explore.state,clock=()=>explore.serverTime;
   const clues=['Green eyes','A streak of gold','Roots and stone','Blue lanterns','The striped canopy','A little heartbeat','Under the leaves','Three colours','A distant chime'];
   const journal=el('journal'),shop=el('caravan'),button=el('journal-open');
@@ -75,7 +75,7 @@ export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce
   const tail=prop(T,world,({ball})=>{
     for(let i=1;i<=14;i++)ball(ivory,i*.85,i*.52,0,.48-i*.026,.4-i*.025,.4-i*.025);
   });
-  let night=false,notice=-1,tab='stories',lastBook,visibleCat=-1,openForTrade=false;
+  let night=false,notice=-1,tab='stories',lastBook,visibleCat=-1;
   const visit={x:-3.7,z:1.4};
   let petAgain=0;
   function claim(kind,i){
@@ -95,8 +95,8 @@ export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce
     return [
       [n,'Midnight','Midnight visits your cottage after dark.',j.cat?'Keep following the green eyes through the woods.':'At night, look down the path in Whispering Woods.'],
       [j.stars>0,'Shooting stars',j.stars+' gathered · Each fallen star yields stardust.','Watch the night sky. A golden star lands every 90 seconds.'],
-      [j.paths&1,'The root tunnel','Whispering Woods ↔ Forgotten Ruins','Walk south along the winding forest trail, past the trees.'],
-      [j.paths&2,'The tide tunnel','Sunflower Fields ↔ Moonlight Lake','Look for blue lanterns south of the flower fields.'],
+      [j.paths&1,'The root tunnel','Whispering Woods · Kitten Grove','Walk south along the winding forest trail, past the trees.'],
+      [j.paths&2,'The tide tunnel','Sunflower Fields · Flutter Meadow','Look for blue lanterns south of the flower fields.'],
       [j.met,'Saffron','A travelling cat who trades stardust for garden pieces.','Look for the striped canopy. Saffron stays for two minutes.'],
       [j.eggs===63,'Hatchling nest','A tiny friend lives in your garden.','Find all six patterned eggs to unlock a garden companion.'],
       [w().truffle,'Golden truffle','A rare find in the woods.','Look down the smaller branching forest path.'],
@@ -115,6 +115,7 @@ export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce
     const j=book(w());
     const rows=entries(j),found=eggs.filter((_,i)=>j.eggs&(1<<i)).length;
     el('journal-stats').textContent=rows.filter(r=>r[0]).length+' of '+rows.length+' stories  ·  '+found+'/6 eggs  ·  ✦ '+j.dust+' stardust';
+    el('journal-stats').textContent+='  ·  '+doors.filter(d=>j.paths&(1<<d.route)).length+'/6 tunnels';
     const list=el('journal-entries');list.replaceChildren();
     for(const b of journal.querySelectorAll('[data-page]'))b.setAttribute('aria-pressed',String(b.dataset.page===tab));
     const pages=tab==='stories'?rows:eggs.map((e,i)=>[j.eggs&(1<<i),e.name+' egg',regions[i].name,regions[i].name+' · '+e.hint]);
@@ -155,7 +156,8 @@ export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce
       g.visible=!(j.eggs&(1<<i))&&dist(pos,eggs[i])<15;
       if(g.visible){g.position.y=eggs[i].y+1.1+.17*Math.sin(t*2);g.rotation.y=t*.7;}
     });
-    openForTrade=m.open;
+    arches.forEach((g,i)=>g.visible=dist(pos,doors[i])<65);
+    cart.visible=m.open&&dist(pos,m)<45;
     cart.position.set(m.x,0,m.z);
     const home=j.cat===trail.length;
     const goal=home?visit:trail[j.cat];
@@ -195,22 +197,18 @@ export function discoveries({T,world,explore,pos,show,jump,clear,kitten,announce
       watch(shop,()=>{const next=merchantAt(clock());if(!next.open||next.visit!==m.visit)shop.close();else el('purse').textContent='✦ '+book(w()).dust+' stardust · Leaving in '+next.remaining+'s';});
     });
     else{
-      const door=doors.find(d=>nearby(pos,d,4));
+      const door=doors.find(d=>nearby(pos,d,7));
       if(!door)return false;
-      const exit=doors[door.index^1];
-      show(j.paths&(1<<door.route)?regions[exit.region].name:'A lantern flickers under the hill','Enter tunnel',()=>{
-        if(!claim('door',door.index))return;
-        jump({x:exit.x,z:exit.z+Math.sign(exit.z)*6});
-        el('tunnel-veil').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3)'}],{duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:780});
-      });
+      const walkIn=()=>{
+        if(!(book(w()).paths&(1<<door.route))&&!claim('door',door.index))return;
+        enter(door);
+      };
+      if(nearby(pos,door,2.05))walkIn();
+      else show(names[door.region]+' · Tunnel',nearby(pos,door,4)?'Enter tunnel':'',walkIn);
     }
     return true;
   }
-  function cutAway(lens){
-    arches.forEach((g,i)=>g.visible=dist(pos,doors[i])<37&&!blocksView(pos,lens,g.position,4.7,5.6));
-    cart.visible=openForTrade&&dist(pos,cart.position)<45&&!blocksView(pos,lens,cart.position,2.6,4.4);
-  }
-  return {update,interact,cutAway,stop(){
+  return {update,interact,entrances:[...arches,cart],stop(){
     for(const effect of el('meteor').getAnimations())effect.cancel();
     clearInterval(timer);journal.onclose=shop.onclose=null;
     journal.close();shop.close();el('offers').replaceChildren();button.onclick=null;delete button.dataset.ready;

@@ -495,7 +495,7 @@ test('island discoveries respect proximity, time, duplicate claims and save boun
   assert.equal(act('star',0,starAt(ms),true,3000),undefined);
   assert.ok(act('star',0,starAt(ms)));
   assert.equal(act('star',0,starAt(ms)),undefined);
-  assert.equal(act('egg',4,{...eggs[4],y:0}),undefined);
+  assert.equal(act('egg',4,{...eggs[4],y:5.5}),undefined);
   assert.equal(act('egg',1,eggs[0]),undefined);
   assert.equal(act('trade',0,merchantAt(ms)),undefined);
   assert.equal(act('meet',0,merchantAt(ms),true,121000),undefined);
@@ -506,14 +506,17 @@ test('island discoveries respect proximity, time, duplicate claims and save boun
     assert.ok(act('egg',i,p));
     assert.equal(act('egg',i,p),undefined);
   }
-  for(const [i,d] of doors.entries())assert.equal(act('door',i,d).points,i%2?0:50);
+  for(const [i,d] of doors.entries()){
+    assert.equal(act('door',i,d).points,50);
+    assert.equal(act('door',i,d).points,0);
+  }
   for(const [i,g] of goods.entries()){
     assert.ok(act('trade',i,merchantAt(ms)));
     assert.equal(act('trade',i,merchantAt(ms)),undefined);
     assert.ok(w.owned.includes(g.id));
   }
   assert.equal(w.journal.dust,2);
-  assert.equal(w.journal.paths,3);
+  assert.equal(w.journal.paths,63);
   assert.ok(w.owned.includes('nest'));
   assert.deepEqual(readWorld(JSON.stringify(w)),w);
   assert.throws(()=>readWorld(JSON.stringify({...w,journal:{...w.journal,dust:-1}})));
@@ -558,4 +561,36 @@ test('furniture poses put the cat on its side, tuck its paws or blink, then rele
   assert.equal(cat.eyeGroup.visible,true);
   assert.equal(cat.visualGroup.rotation.x,0);
   assert.ok(cat.paws.every(p=>p.position.y===.8&&p.rotation.x===0));
+});
+
+import {steering,followHeading,boomLimit} from '../public/js/arena-input.js';
+import {approach,startPoint} from '../public/js/tunnel-world.js';
+import {regions as destinations} from '../public/js/island-rules.js';
+
+test('all six entrances have distinct courses and safe return positions facing the arch',()=>{
+  assert.deepEqual(doors.map(d=>d.region).sort(),[0,1,2,3,4,5]);
+  for(const door of doors){
+    const p=approach(door),r=destinations[door.region],start=startPoint(r);
+    assert.equal(Math.hypot(p.x-door.x,p.z-door.z),9);
+    assert.ok(Math.abs(p.x+9*Math.sin(p.heading)-door.x)<1e-6);
+    assert.equal(p.z+9*Math.cos(p.heading),door.z);
+    assert.ok(Math.hypot(start.x-r.x,start.z-r.z)<28);
+  }
+});
+
+test('follow camera takes shortest turn, keeps held input straight and avoids scenery',()=>{
+  const controls=steering(),stick={x:0,y:0};
+  let yaw=0;
+  for(let frame=0;frame<120;frame++){
+    const v=controls.read({KeyD:true},stick,yaw);
+    assert.equal(v.x,1);
+    assert.equal(v.z,0);
+    yaw=followHeading(yaw,Math.PI/2,1/60);
+  }
+  controls.read({},stick,yaw);
+  assert.ok(controls.read({KeyW:true},stick,yaw).x>.999);
+  assert.ok(followHeading(Math.PI-.01,-.01,.05)>Math.PI-.01);
+  const cat={x:0,y:0,z:0},lens={x:0,y:8,z:15};
+  assert.equal(boomLimit(cat,lens,{x:0,z:9},2,10),6.5);
+  assert.equal(boomLimit(cat,lens,{x:0,z:9},2,1),15);
 });

@@ -1,11 +1,11 @@
 // Shared by Explore, the neighborhood validator and the race server.
 export const regions=[
-  ['Whispering Woods',-83,-49,'Hide and seek','Find three kittens among the trees. Follow the side trail for a rare truffle.'],
+  ['Whispering Woods',-83,-49,'Hide and seek','Find three kittens among the trees.'],
   ['Crystal Caves',0,-94,'Treasure dig','Use the warmth meter to locate buried gems.'],
-  ['Sunflower Fields',83,-49,'Butterfly chase','Catch three of five species in 60s. Fish at the west pond.'],
+  ['Sunflower Fields',83,-49,'Butterfly chase','Catch three of five species in 60s.'],
   ['Moonlight Lake',83,49,'Fishing','Cast from the pier. Find moon koi after dark.'],
   ['Snowpaw Mountains',0,94,'Cat parkour','Hop up the five numbered ice shelves in order.'],
-  ['Forgotten Ruins',-83,49,'Yarn race','Pass each gold hoop in order. Or solve the three seals by the temple.']
+  ['Forgotten Ruins',-83,49,'Yarn race','Pass each gold hoop in order.']
 ].map(([name,x,z,game,hint],id)=>({id,name,x,z,game,hint}));
 export const dist=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 export const regionAt=p=>regions.find(r=>dist(p,r)<34);

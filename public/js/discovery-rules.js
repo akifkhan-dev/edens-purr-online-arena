@@ -6,11 +6,11 @@ export const eggs=[
   ['Prism',6,-105,0xc79cff,'Search the right side of the chamber beyond the arch.'],
   ['Honey',101,-60,0xffcb37,'Follow the tall flowers towards the striped hives.'],
   ['Lotus',69,42,0xfa8bd6,'Look among the lily pads west of the pier.'],
-  ['Frost',-6,82,0x87eaff,'Climb to the shelf marked with five dots.'],
+  ['Frost',-6,82,0x87eaff,'Look northwest of the snowy clearing.'],
   ['Sunstone',-96,46,0xff8051,'Check the west side of the stepped temple.']
-].map(([name,x,z,color,hint],i)=>({name,x,z,color,hint,y:i===4?5.5:0}));
+].map(([name,x,z,color,hint],i)=>({name,x,z,color,hint,y:0}));
 export const trail=[[-80,-45],[-84,-52],[-82,-59],[-79,-65],[-83,-72]].map(([x,z])=>({x,z}));
-export const doors=[[-83,-20],[-83,20],[83,-20],[83,20]].map(([x,z],i)=>({x,z,index:i,route:i>>1,region:[0,5,2,3][i]}));
+export const doors=[[-83,-20],[-83,20],[83,-20],[83,20],[0,-68],[0,66]].map(([x,z],i)=>({x,z,index:i,route:[0,2,1,3,4,5][i],region:[0,5,2,3,1,4][i]}));
 export const goods=[
   {id:'starwell',name:'Starlight fountain',cost:3},
   {id:'windbells',name:'Prism wind chimes',cost:2},
@@ -37,7 +37,7 @@ export function validBook(w){
   const count=eggs.filter((_,i)=>j.eggs&(1<<i)).length;
   const spent=goods.reduce((sum,g)=>sum+(w.owned.includes(g.id)?g.cost:0),0);
   const earned=count+j.stars+(j.cat===trail.length?2:0);
-  return (j.met||!spent)&&j.dust===earned-spent&&(j.stars===0)===(j.last===-1)&&j.eggs>=0&&j.eggs<64&&j.paths>=0&&j.paths<4&&j.cat>=0&&j.cat<=trail.length&&
+  return (j.met||!spent)&&j.dust===earned-spent&&(j.stars===0)===(j.last===-1)&&j.eggs>=0&&j.eggs<64&&j.paths>=0&&j.paths<64&&j.cat>=0&&j.cat<=trail.length&&
     j.dust>=0&&j.stars>=0&&j.last>=-1&&(j.eggs===63)===w.owned.includes('nest');
 }
 export function nearby(p,target,r=3){
@@ -69,7 +69,7 @@ export function discover(w,p,ms,night,kind,i){
       const d=doors[i];
       if(!d||!nearby(p,d,4))return;
       if(!(j.paths&(1<<d.route)))points=50;
-      j.paths|=1<<d.route;label='Passage to '+regions[doors[i^1].region].name;break;
+      j.paths|=1<<d.route;label='Tunnel discovered';break;
     }
     case 'meet':
     case 'trade':{

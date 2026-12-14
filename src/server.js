@@ -250,7 +250,7 @@ export async function createEdenServer() {
       socket.emit('field:state',{drops:fields.get(region),now});
     });
     let lastPose=0,pose;
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(5).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
