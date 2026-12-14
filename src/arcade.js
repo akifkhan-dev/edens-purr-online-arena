@@ -11,7 +11,7 @@ export function duelLobby(){
     socket.on('arcade:leave',leave);
     socket.on('disconnect',leave);
     socket.on('arcade:queue',id=>{
-      if(!active()||![23,26].includes(id)||position()?.course!==id||match)return;
+      if(!active()||![23,26,33].includes(id)||position()?.course!==id||match)return;
       leave();key=region()+':'+id;
       const other=waiting.get(key);
       if(!other||!other.active()||other.position()?.course!==id){
@@ -48,7 +48,7 @@ export function duelLobby(){
           if(tag){
             if(i!==shadow||d>3.7)return;
             shadow=1-i;protectedUntil=ms+2200;
-          }else if(d>15||(d>2&&x*Math.sin(a.angle)+z*Math.cos(a.angle)<d*.65))return;
+          }else if(id===33?d>4.6:d>15||(d>2&&x*Math.sin(a.angle)+z*Math.cos(a.angle)<d*.65))return;
           last[i]=ms;scores[i]++;send(i);
           if(!tag&&scores[i]>=5)game.end(i);
         }

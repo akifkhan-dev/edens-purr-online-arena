@@ -38,6 +38,14 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
+### Festivals, photos and friends
+
+- Open **Calendar** to play any of six festival trails. The first clear of the featured trail in each save awards 100 house points, themed headwear and a garden ornament. The in-game schedule uses UTC months. New Year runs in January and February, cherry blossom in March through May, summer beach in June through August, Halloween in September and October, Diwali in November and Christmas in December. These are game seasons, independent of actual holiday dates.
+- Open **Camera** on the island to frame nearby cats, choose a pose, turn, tilt, zoom or switch to cat-eye view. Download full-size pictures separately. The private album holds six compressed pictures per local save. Back up favourites before clearing browser data.
+- Both players open **Friends** on the same regional server. Share a PURR code, send a request and refresh to accept it. Invite a friend to a cottage with a deck, gift a trade crate or stand within nine metres to sit, nap or hop together. Check in together at three marked gates for lanterns and the twin star halo. Friendships use the same regional ledger as the trading post.
+- Look west of home at night. A blue-eyed visitor appears briefly and leaves a trail to another island. Trail progress saves between visits.
+- Watch grass bend, birds take flight, snow and sand retain paw prints, and rain bounce off cottage roofs. Enable sound for local ambience.
+
 ### My cat and the Lantern Deep
 
 - **My cat → Personality & friendships** lets you choose among six temperaments. Favourite snacks and resting spots develop through use. Walk together for one bond point every four seconds, up to 100. Your cat greets you after an hour away.
@@ -55,11 +63,14 @@ Open the Explore atlas, choose a game and walk through its arch. Press Play insi
 - Hop across sinking stones in The Floor Is Lava or race over the roofs in Rooftop Run.
 - Deliver four orders in Cat Café, dodge bees for six jars in Honey Heist or catch four mice in Mouse Chase.
 - Collect both keys in Midnight Maze, steer through six of eight gates in River Rush or clear all ten pins in two rolls in Cat Bowling. Move sideways to set the starting point, slide Aim to change the dotted path, then press Roll. A precise pocket hit can score a strike.
+- Swat the dot in Laser Pointer Chase, race two laps in Cat Kart Racing, cook two recipes in Kitchen Chaos or collect six pearls in Aquarium Adventure.
+- Try Pillow Fight solo or queue against another player. Land five close-range hits. Follow clues in Cat Detective and remember four symbols in Escape Room.
+- Avoid eight barriers in Minecart Madness, fly through eight hoops in Cloud Gliding or sneak past sleeping cats in Midnight Mischief.
 - In Snowball Showdown and Shadow Tag, choose Play solo or Find rival. Online rivals must queue for the same game in the same server region. After a three-second countdown, score five snowball hits or lead when time runs out. In Shadow Tag, pass the shadow to your rival and stay clear until the 45-second round ends.
 
 Midnight Maze opens in first person. Use **Cat view** or **Chase view** (V) to switch. Drag or use Z/C to look around in first person. The same switch is available during Hide and Seek, Treasure Dig, Butterfly Chase, Mouse Chase, River Rush, Whisker Atlantis and the Haunted Cat Mansion. Wins trigger confetti unless reduced motion is enabled. The result banner also shows losses.
 
-Each new game awards 85 house points per win with a 45-second replay cooldown. Open the level button for XP, titles, rewards and 20 achievements. Each win adds 65 XP, the first win in each of the 16 games adds 60 more, and each achievement adds 60 XP. Pickups, building, journeys and collections also count. Explore levels run from 1 to 100, with cosmetic rewards starting at level 6. Progress belongs to each browser save slot and includes existing recorded progress. Arena rankings are independent.
+Each new game awards 85 house points per win with a 45-second replay cooldown. Open the level button for XP, titles, rewards and 20 achievements. Each win adds 65 XP, the first win in each of the 26 games adds 60 more, and each achievement adds 60 XP. Pickups, building, journeys and collections also count. Explore levels run from 1 to 100, with cosmetic rewards starting at level 6. Progress belongs to each browser save slot and includes existing recorded progress. Arena rankings are independent.
 
 ### Explore together
 

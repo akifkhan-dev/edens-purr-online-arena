@@ -1,3 +1,4 @@
+import {nightGame} from './night-games.js';
 import {grove,label} from './willow-art.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
@@ -20,15 +21,15 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
   const i=d.i,room=grove(T,d.id,d.name,d.hint,approach(d));
   const {art:{ball,disc,box,ring,finish},floor}=room;
   const w=explore.state,pos=cat.position,now=()=>explore.serverTime;
-  const sky=[0xe39570,0xffc89d,0x91ddf2,0xdab7ef,0x51467e,0xb7dafa,0x282049,0x82c9f7,0x393269,0x2f1a54][i];
+  const sky=[0xe39570,0xffc89d,0x91ddf2,0xdab7ef,0x51467e,0xb7dafa,0x282049,0x82c9f7,0x393269,0x2f1a54,0x29184f,0xffb572,0xf6ba9a,0x126699,0xe19ae5,0xac6849,0x473862,0x412142,0x67bbff,0x211638][i];
   room.scene.background.setHex(sky);room.scene.fog.color.setHex(sky);
-  disc([0xeb4423,0xd79062,0x95bc4c,0xd9af75,0x242045,0xd5edff,0x373365,0x28a3cc,0x372455,0x2d275a][i],0,.04,0,30,.07,30);
+  disc([0xeb4423,0xd79062,0x95bc4c,0xd9af75,0x242045,0xd5edff,0x373365,0x28a3cc,0x372455,0x2d275a,0x171332,0x61bd75,0xe5936a,0x168faa,0xb56ca9,0x955d50,0x282342,0x503031,0x67bbff,0x241433][i],0,.04,0,30,.07,30);
   const part=(x,y,z,draw)=>{
     const g=new T.Group();floor.add(g);g.position.set(x,y,z);
     const kit=studio(T,g);draw(kit);kit.finish();return g;
   };
   const moveTo=p=>{pos.set(p.x,0,p.z);cat.velocity.set(0,0,0);cat.hopCount=0;};
-  let active=false,start=0,limit=[48,75,65,55,45,45,86,30,45,70][i],score=0,result='',next=0;
+  let active=false,start=0,limit=[48,75,65,55,45,45,86,30,45,70,60,46,80,72,45,66,75,32,32,55][i],score=0,result='',next=0;
   let init=()=>{},update=()=>{},prompt=()=>{},cleanup=()=>{},waiting=false,match=null;
   const elapsed=()=>(now()-start)/1000;
   const left=()=>Math.ceil(limit-elapsed());
@@ -188,12 +189,24 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       mouse.position.set(pos.x>0?-11:11,0,pos.z>0?-9:9);
     });
   }
-  if(i===5||i===8){
+  if(i>=10&&i!==14){
+    ({init,prompt,update,cleanup}=nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,announce}));
+  }
+  if(i===5||i===8||i===14){
+    const pillow=i===14,range=pillow?4.6:15;
+    function push(source,target,velocity){
+      const yaw=Math.atan2(target.x-source.x,target.z-source.z);
+      if(velocity)velocity.set(32*Math.sin(yaw),6,32*Math.cos(yaw));
+      else{target.x+=5*Math.sin(yaw);target.z+=5*Math.cos(yaw);}
+    }
     const tag=i===8,net=socket(),bot=kitten(T,tag?ink:0x6d7798);
     floor.add(bot);bot.scale.setScalar(1.65);bot.position.z=-8;
     for(let j=0;j<20;j++){
       const x=Math.sin(j*.314)*24,z=Math.cos(j*.314)*24;
-      if(tag){
+      if(pillow){
+        box(j%2?rose:mint,x,1,z,5.2,2,4);
+        ball(cream,x,2.3,z,2.4,.64,1.4);
+      }else if(tag){
         disc(ink,x,4,z,1.27,8,1.27);ball(0xb552ff,x,8,z,1.12,1.12,1.12);
       }else{
         for(let k=0;k<4;k++)box(cream,x,1+k*1.9,z,4.1,1.76,3.14);
@@ -201,7 +214,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       }
     }
     const mark=part(0,0,0,k=>k.box(tag?0xff40bc:gold,0,0,0,.79,.79,.76,.78));
-    const snow=part(0,0,0,k=>k.ball(0xffffff,0,0,0,.57,.57,.57));
+    const snow=part(0,0,0,k=>pillow?k.box(cream,0,0,0,2,1,1.3,.3):k.ball(0xffffff,0,0,0,.57,.57,.57));
     const rival=()=>match?peers.get(match.opponent)?.model.position:bot.position;
     let shadow=false,botScore=0,shot=null,botTurn=0,queuedAt=0,retryAt=0;
     function fire(a,b){
@@ -217,6 +230,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       shadow=msg.shadow===msg.side;score=msg.scores[msg.side];botScore=msg.scores[1-msg.side];
       const p=rival();
       if(msg.hit!==-1&&p){
+        if(pillow&&msg.hit!==msg.side)push(p,pos,cat.velocity);
         if(!tag)msg.hit===msg.side?fire(pos,p):fire(p,pos);
         ping();
       }
@@ -245,14 +259,17 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       const p=rival();if(!p)return;
       if(!match){
         const run=tag&&shadow;
-        const x=run?16*Math.sin(t):tag?pos.x:11*Math.sin(t*.56);
-        const z=run?13*Math.cos(t):tag?pos.z:-4+6*Math.sin(t*.79);
+        const x=run?16*Math.sin(t):tag||pillow?pos.x:11*Math.sin(t*.56);
+        const z=run?13*Math.cos(t):tag||pillow?pos.z:-4+6*Math.sin(t*.79);
         const yaw=Math.atan2(x-p.x,z-p.z),step=Math.min(Math.hypot(x-p.x,z-p.z),dt*(tag?8:5.6));
         p.x+=Math.sin(yaw)*step;p.z+=Math.cos(yaw)*step;bot.rotation.y=yaw;
         if(tag&&!shadow&&elapsed()>botTurn&&near(p,2.7)){shadow=true;next=elapsed()+1.25;ping();}
-        if(!tag&&elapsed()>botTurn&&near(p,15)){
+        if(!tag&&elapsed()>botTurn&&near(p,range)){
           botTurn=elapsed()+3.15;fire(p,pos);
-          if(Math.hypot(cat.velocity.x,cat.velocity.z)<6&&pos.y<1&&++botScore===5)return end(false,'Rival scored five');
+          if((pillow||Math.hypot(cat.velocity.x,cat.velocity.z)<6)&&pos.y<1){
+            if(pillow)push(p,pos,cat.velocity);
+            if(++botScore===5)return end(false,'Rival scored five');
+          }
         }
       }
       mark.visible=true;
@@ -268,15 +285,15 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       const p=rival();
       if(!p)return show('Waiting for rival');
       const ready=elapsed()>=next;
-      const aligned=near(p,2)||(p.x-pos.x)*Math.sin(cat.rotationY)+(p.z-pos.z)*Math.cos(cat.rotationY)>=dist(pos,p)*.65;
-      const enabled=ready&&(tag?shadow&&near(p,3.7):near(p,15)&&aligned);
-      hud(tag?(shadow?'You’re it · Catch your rival':'Keep away from the shadow'):score+' : '+botScore+' · '+(near(p,15)?aligned?'In range':'Face your rival':'Move closer'),
-        enabled?(tag?'Tag':'Throw'):'',()=>{
+      const aligned=pillow||near(p,2)||(p.x-pos.x)*Math.sin(cat.rotationY)+(p.z-pos.z)*Math.cos(cat.rotationY)>=dist(pos,p)*.65;
+      const enabled=ready&&(tag?shadow&&near(p,3.7):near(p,range)&&aligned);
+      hud(tag?(shadow?'You’re it · Catch your rival':'Keep away from the shadow'):score+' : '+botScore+' · '+(near(p,range)?aligned?'In range':'Face your rival':'Move closer'),
+        enabled?(tag?'Tag':pillow?'Bop':'Throw'):'',()=>{
           next=elapsed()+.93;
           if(match){net.emit('arcade:action');return;}
           ping();
           if(tag){shadow=false;botTurn=elapsed()+2.2;}
-          else{fire(pos,p);if(++score===5)end(true,'Snowball champion');}
+          else{fire(pos,p);if(pillow)push(pos,p);if(++score===5)end(true,'Snowball champion');}
         });
     };
     room.timeout=()=>{if(!match)end(tag&&!shadow||!tag&&score>botScore,'Time up');};

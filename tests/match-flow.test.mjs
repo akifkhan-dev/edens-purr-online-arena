@@ -632,3 +632,34 @@ test('market reserves stock, settles once, checks guestbook plots and limits bon
   assert.equal((await trade(a,'view')).notes.length,1);
   assert.equal((await trade(a,'view')).notes[0].item,2);
 });
+
+test('friend requests protect gifts, house invites and co-op trail rewards',{timeout:9000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  const send=(s,op,code,args)=>s.timeout(1800).emitWithAck('circle',{op,code,...args});
+  for(const s of [a,b]){s.emit('field:join');await once(s,'field:state');}
+  const alice=(await send(a,'list')).code,bob=(await send(b,'list')).code;
+  assert.ok((await send(a,'gift',bob,{item:0})).error);
+  await send(a,'ask',bob);
+  assert.equal((await send(b,'list')).inbox[0].code,alice);
+  assert.equal((await send(b,'accept',alice)).friends.length,1);
+  assert.equal((await send(a,'gift',bob,{item:0})).stock[0],0);
+  assert.equal((await send(b,'list')).stock[0],2);
+  assert.ok((await send(a,'quest',bob)).error);
+  for(const [i,[x,z]] of [[100,0],[14,106],[-100,0]].entries()){
+    for(const s of [a,b])s.emit('field:pose',{x,z,y:0,angle:0,course:-1});
+    await wait(145);
+    assert.equal((await send(a,'quest',bob)).friends[0].progress,i+1);
+  }
+  assert.equal((await send(b,'list')).stock[10],1);
+  assert.ok((await send(a,'quest',bob)).error);
+  const action=once(b,'circle:notice');
+  await send(a,'play',bob,{move:'Nap'});
+  assert.equal((await action)[0].move,'Nap');
+  const invite=once(b,'circle:notice');
+  const house=await a.timeout(1500).emitWithAck('tea:enter',{items:['deck'],invite:bob});
+  assert.equal((await invite)[0].invite,house.code);
+  assert.equal((await b.timeout(1500).emitWithAck('tea:enter',{code:house.code})).code,house.code);
+  await send(a,'remove',bob);
+  assert.equal((await send(b,'list')).friends.length,0);
+});

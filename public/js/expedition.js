@@ -1,3 +1,4 @@
+import {afterglow} from './afterglow.js';
 import {haven} from './haven.js';
 import {arcades,rankPanel} from './explore-rank.js';
 import {arches,playroom} from './arcade.js';
@@ -231,6 +232,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const arcadeGates=arches(T,world);
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
+  const extras=afterglow({T,world,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -684,8 +686,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       const print=footprints.shift();footprints.push(print);
       print.visible=true;
       const snow=area?.id===4||fair.snow;
-      print.userData.until=t+(snow?7:3.8);
-      print.children[0].material.color.setHex(rank.level>=41?0xff7462:rank.level>=6?0x39d4b5:snow?0x84b5dc:0x855837);
+      print.userData.until=t+(snow||area?.id===3?7:3.8);
+      print.children[0].material.color.setHex(rank.level>=41?0xff7462:rank.level>=6?0x39d4b5:snow?0x84b5dc:area?.id===3?0xad784f:0x855837);
       if(rank.level>=21){
         if(!print.userData.spark){
           const spark=mesh(new T.BoxGeometry(.15,.15,.15),gold);
@@ -752,7 +754,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
+    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -780,14 +782,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(v)show(v.object,v.action,()=>travel(v));
-      else if(!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
+      else if(!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,skills,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -800,7 +802,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

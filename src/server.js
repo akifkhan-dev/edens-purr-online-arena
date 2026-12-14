@@ -295,7 +295,7 @@ export async function createEdenServer() {
     let lastPose=0,pose;
     const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
     const quitDuel=duels(socket,()=>room?.region,inField,()=>pose);
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(28).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(40).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -389,6 +389,8 @@ export async function createEdenServer() {
       for(const channel of socket.rooms) if(channel.startsWith('houses:')) socket.leave(channel);
       socket.join('houses:'+room.region);
       socket.join(room.roomId);
+      socket.data.contact=profile.friendCode;
+      socket.data.position=()=>inField()?pose:null;
       const p = room.addOrReconnectPlayer(userId,socket.id,profile);
       socket.emit('room:joined', {
         roomId:room.roomId, region:room.region, playerId:userId, profile,
@@ -451,8 +453,8 @@ export async function createEdenServer() {
     }
     houseEvent('tea:enter',z.union([
       z.object({code:z.string().regex(/^[0-9A-F]{6}$/)}).strict(),
-      z.object({items:z.array(z.string().max(350)).max(catalogue.length+1)}).strict()
-    ]),async({code,items})=>{
+      z.object({items:z.array(z.string().max(350)).max(catalogue.length+1),invite:z.string().regex(/^PURR-[A-F0-9]{10}$/).optional()}).strict()
+    ]),async({code,items,invite})=>{
       if(!inField())return {error:'Enter Explore first'};
       let group;
       if(items){
@@ -467,8 +469,42 @@ export async function createEdenServer() {
         if(!group||group.region!==room.region||group.host===socket.id)return {error:'Check the code and server'};
         if(io.sockets.adapter.rooms.get(group.channel)?.size>=8)return {error:'The cottage is full'};
       }
+      if(invite){
+        const peer=[...io.sockets.sockets.values()].find(s=>s.data.contact===invite&&s.rooms.has('field:'+room.region));
+        const friends=await db.exchange(room.region,userId,club.name(),{kind:'friends',op:'list',own:socket.data.contact},pose);
+        if(!socket.connected||!inField()||group.region!==room.region||!peer?.connected||!friends.friends?.some(f=>f.code===invite)){
+          return {error:'Invite an online friend in this region.'};
+        }
+        peer.emit('circle:notice',{op:'house',name:club.name(),invite:group.code});
+      }
       leaveTea();tea=group;teas.set(code,group);socket.join(group.channel);
       return {code,items:group.items};
+    });
+    houseEvent('circle',z.object({
+      op:z.enum(['list','ask','accept','decline','remove','gift','quest','play']),
+      code:z.string().regex(/^PURR-[A-F0-9]{10}$/).optional(),
+      item:z.number().int().min(0).max(11).optional(),
+      move:z.enum(['Sit','Nap','Hop']).optional()
+    }).strict(),async req=>{
+      if(!inField())return {error:'Enter Explore first'};
+      const own=socket.data.contact;
+      const online=new Map();
+      for(const id of io.sockets.adapter.rooms.get('field:'+room.region)||[]){
+        const peer=io.sockets.sockets.get(id);
+        if(peer?.data.contact)online.set(peer.data.contact,peer);
+      }
+      const peer=online.get(req.code),other=peer?.data.position();
+      if(req.op==='play'&&(!req.move||pose?.course!==-1||other?.course!==-1||dist(pose,other)>9))return {error:'Stand within 9 m on the island.'};
+      const result=await db.exchange(room.region,userId,club.name(),{...req,kind:'friends',own,point:!!peer,other},pose);
+      if(result.error)return result;
+      if(req.op!=='list'&&peer){
+        const msg={op:req.op,code:own,name:club.name(),move:req.move,item:req.item};
+        if(req.op==='play')msg.at=Date.now()+800;
+        peer.emit('circle:notice',{...msg,peer:socket.id});
+        if(req.op==='play')socket.emit('circle:notice',{...msg,peer:peer.id});
+      }
+      for(const p of result.friends)p.online=online.has(p.code);
+      return result;
     });
     houseEvent('market:act',z.object({
       kind:z.enum(['view','order','swap','cancel','craft','bonus','note']),

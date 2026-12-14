@@ -661,7 +661,7 @@ test('Explore levels credit legacy progress per save and cap at 100',()=>{
 
 test('Arcade records survive reload, reject invalid data and enforce per-game cooldowns',()=>{
   const w=newWorld('Arcade');
-  assert.equal(new Set(arcades.map(d=>d.id)).size,10);
+  assert.equal(new Set(arcades.map(d=>d.id)).size,20);
   assert.ok(recordWin(w,0,20,1000));
   assert.equal(recordWin(w,0,4,45999),false);
   assert.ok(recordWin(w,0,12,46000));
@@ -739,4 +739,23 @@ test('shared trophy, aquarium and market displays omit private local inventories
   assert.deepEqual(unpack(data).display,[5,3,1,14]);
   assert.doesNotMatch(data.join(),/Secret|basket|meals|bonds/);
   assert.throws(()=>unpack(['tank','@{"_show":[88,0,0,0]}']));
+});
+
+import {seasonAt,validStory} from '../public/js/afterglow.js';
+test('original arcade records migrate in order without using the underground course id',()=>{
+  const w=newWorld('Veteran');
+  w.arcade=Array(10).fill(null);w.arcade[9]={until:2000,wins:3,best:5};
+  const upgraded=readWorld(JSON.stringify(w));
+  assert.equal(upgraded.arcade.length,20);
+  assert.ok(recordWin(upgraded,19,20,20000));
+  assert.equal(upgraded.arcade[9].best,5);
+  assert.ok(arcades.every(d=>d.id!==28&&d.id<39));
+});
+test('festival calendar covers six themes, validates unlocks and bounds private photos',()=>{
+  assert.equal(new Set(Array.from({length:12},(_,i)=>seasonAt(Date.UTC(2026,i,1)))).size,6);
+  const s={badges:1,hat:0,step:0,follow:false,legend:false,pics:[],halo:false};
+  assert.ok(validStory(s));
+  for(const change of [{follow:true},{hat:2},{step:6},{pics:['https://example.org/image']},{pics:Array(7).fill('data:image/jpeg;base64,ABC=')}]){
+    assert.equal(validStory({...s,...change}),false);
+  }
 });

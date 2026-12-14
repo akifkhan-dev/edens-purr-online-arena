@@ -222,6 +222,14 @@ export function cottage(T,state) {
   }
   const live=[],life=state.life||{fish:state.display?.[0],wings:state.display?.[1]};
   root.userData.live=t=>{for(const fn of live)fn(t);};
+  if(state.story?.badges){
+    for(let i=0;i<6;i++)if(state.story.badges&(1<<i)){
+      const x=-4.5+1.8*i;
+      disc(oak,x,.68,-5.2,.09,1.36,.09);
+      ball([gold,0xf589ad,mint,0xf76219,0xffae0a,rose][i],x,1.55,-5.2,.46,.48,.46);
+      ring(cream,x,1.55,-5.2,.6,.6,.6);
+    }
+  }
   if(has('wing')){
     box(0xcf9967,9,.09,0,6.2,.2,6.2);
     box(cream,9,2.25,-3,6.2,4.5,.22);

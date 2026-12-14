@@ -158,7 +158,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     });
     if(has('hearth'))add(s.fire?'Put out fire':'Light fire',()=>{if(change({fire:1-s.fire},0,true))home();});
     add('Use Neighbors to turn public house sharing on or off. A housewarming shares the placed furniture with code holders until the host leaves.');
-    add('Housewarming',invite);
+    add('Housewarming',()=>invite());
   }
   let channel,busy=false,stopped=false;
   function closed(){
@@ -168,7 +168,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     channel?.off('tea:end',closed);channel?.off('disconnect',closed);
     channel?.emit('tea:leave');channel=null;
   }
-  function invite(){
+  function invite(friend,joinCode){
     page('Housewarming');
     if(!socket()?.connected)return add('Connect to the same server as your friends first.');
     const input=document.createElement('input');input.maxLength=6;input.placeholder='Six-character invitation code';
@@ -179,13 +179,14 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
       try{
         const result=await net.timeout(5000).emitWithAck('tea:enter',data);
         if(result.error)return add(result.error);
-        if(stopped||!ui.open||!body.contains(input)||current()){net.emit('tea:leave');return;}
+        if(stopped||!ui.open||(!joinCode&&!body.contains(input))||current()){net.emit('tea:leave');return;}
         channel=net;net.on('tea:end',closed);net.on('disconnect',closed);
         ui.close();enter(null,gathering(T,result.items,result.code));
       }catch{net?.emit('tea:leave');add('Could not connect. Try again.');}
       finally{busy=false;}
     }
-    if(has('deck'))add('Host at my cottage',()=>request({items:pack(w,visibleLayout({...w,shared:true}))}));
+    if(joinCode){request({code:joinCode});return;}
+    if(has('deck'))add(friend?'Invite friend now':'Host at my cottage',()=>request({items:pack(w,visibleLayout({...w,shared:true})),invite:friend}));
     else add('Build a floor before hosting.');
     body.append(input);add('Join a friend',()=>request({code:input.value.trim().toUpperCase()}));
   }
@@ -332,7 +333,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     }
     return false;
   }
-  return {tick,interact,disconnect,companion,stop(){
+  return {tick,interact,disconnect,companion,invite,stop(){
     stopped=true;bind(null);disconnect();ui.close();body.replaceChildren();
     el('life-open').onclick=el('visit-willow').onclick=null;
   }};

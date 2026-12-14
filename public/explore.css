@@ -263,3 +263,13 @@ body:not(.roaming) #meteor {display:none}
 #house-items .floor-map {position:relative;display:block;min-height:148px;width:100%;border-radius:14px;background-color:#265658;background-image:linear-gradient(#ffffff24 1px,transparent 1px),linear-gradient(90deg,#ffffff24 1px,transparent 1px);background-size:6.25% 12.5%;touch-action:none;cursor:move}
 .floor-map :is(span,small) {position:absolute;transform:translate(-50%,-50%);color:#fff;font-size:24px;pointer-events:none}
 .floor-map span {color:#ffbb63}
+.extras section {display:grid;gap:9px}
+.extras :is(section button,input,select,p),#lens button {padding:11px 14px;border-radius:15px;color:#38214c;background:#f5e8dc;text-align:left;white-space:pre-line;line-height:1.42}
+.extras section button,#lens button,#wander #camera,#wander #photo-start {font-weight:800;color:white;background:#276761}
+.extras img {width:100%;border-radius:14px}
+.taking-photo :is(#hud-overlay,#wander,#trip,#take-drop,#world-labels-container,#meteor){visibility:hidden!important}
+#lens:not([hidden]) {display:flex;position:fixed;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:86;gap:6px;flex-wrap:wrap;align-items:center;justify-content:center;width:min(680px,96vw);border-radius:20px;padding:12px;background:#251639db;color:white}
+#lens label {display:grid;font-size:12px;text-align:center}
+#lens input {width:min(27vw,150px);accent-color:#ffb758;touch-action:none}
+#lens button {font-size:13px;padding:7px 10px}
+#lens #photo-save {background:#ffcb70;color:#361b31}

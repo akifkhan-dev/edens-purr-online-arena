@@ -1,3 +1,4 @@
+import {validStory} from './afterglow.js';
 import {validHaven,crops} from './haven-rules.js';
 import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
@@ -137,7 +138,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade,w.haven]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade,w.haven,w.story]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -155,8 +156,10 @@ export function readWorld(value) {
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
+  if(!validStory(w.story))throw Error('Invalid calendar or album');
   if(!validHaven(w.haven))throw Error('Invalid garden or skills');
   if(!validArcade(w))throw Error('Invalid arcade record');
+  if(w.arcade?.length===10)w.arcade.push(...Array(10).fill(null));
   if(!validAlbum(w.album))throw Error('Invalid collection');
   if(!validLife(w.life))throw Error('Invalid village progress');
   if(!validBook(w))throw Error('Invalid journal');
@@ -771,7 +774,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('circle').open||el('memories').open||el('almanac').open||el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

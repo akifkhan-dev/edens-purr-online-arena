@@ -778,6 +778,10 @@
       <small id="drop-clock"></small>
       <button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="calendar-open">Calendar</button>
+      <button id="friends-open">Friends</button>
+      <button id="photo-start">Camera</button>
+      <button id="house-album">Photos</button>
       <button id="my-cat">My cat</button>
       <button id="life-open">Willow</button>
       <button id="festival-open">Explore together</button>
@@ -794,6 +798,17 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="circle" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Friends</h2><section></section></dialog>
+    <dialog id="almanac" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Island calendar</h2><section></section></dialog>
+    <dialog id="memories" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>House album</h2><section></section></dialog>
+    <section id="lens" hidden>
+      <label>Turn<input id="photo-yaw" type="range" min="-180" max="180"></label>
+      <label>Tilt<input id="photo-pitch" type="range" min="-8" max="70"></label>
+      <label>Zoom<input id="photo-zoom" type="range" min="18" max="85"></label>
+      <button id="photo-view">Cat eyes</button><button id="photo-pose">Pose</button>
+      <button id="photo-save">Save to album</button><button id="photo-download">Download</button>
+      <button id="photo-album">Album</button><button id="photo-exit">Close</button><small id="photo-status"></small>
+    </section>
     <dialog id="haven" class="eden-window" aria-labelledby="haven-title">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="haven-title"></h2><div id="haven-body"></div>
@@ -2569,13 +2584,15 @@
             devicePref('hand',hand.checked?'right':'left');
         };
         hand.onchange();
-        const d = 128;
+        const d = 145;
         dirLight.shadow.camera.left = -d;
         dirLight.shadow.camera.right = d;
         dirLight.shadow.camera.top = d;
         dirLight.shadow.camera.bottom = -d;
         dirLight.shadow.camera.near = 5;
-        dirLight.shadow.camera.far = 220;
+        dirLight.shadow.camera.far = 250;
+        dirLight.shadow.normalBias=.055;
+        dirLight.shadow.radius=2;
         scene.add(dirLight);
 
         // Dedicated Center-Stage 3D Spotlight & Rim Lights (Activated during 3D Outfit Spotlight Preview!)
@@ -5370,7 +5387,7 @@
         });
 
         function updateExplorer(dt) {
-            if(explore.building || explore.browsing) return;
+            if(explore.building || explore.browsing || journey?.lens.active) return;
             if(eyes)camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
             if(input.amount && !localPlayer.isPouncing) {
@@ -7167,9 +7184,9 @@
         const viewButton=document.getElementById('cat-view');
         const message=document.getElementById('game-result');
         function setView(id){
-            eyes=id===24;lens();
+            eyes=id===24||id===32;lens();
             eyePitch=.07;
-            viewButton.hidden=![0,1,2,8,9,21,24,25,28].includes(id);
+            viewButton.hidden=![0,1,2,8,9,21,24,25,28,30,32,34,35,36,37,38].includes(id);
             viewButton.textContent=eyes?'Chase view':'Cat view';
             clearTimeout(resultTimer);message.hidden=true;
             if(confettiPieces.length&&explore.active)confettiTime=0;
@@ -7186,7 +7203,7 @@
             clearTimeout(resultTimer);resultTimer=setTimeout(()=>message.hidden=true,3200);
         }
         let camYaw = 0, camPitch = .48, previousX, previousY;
-        const playable = () => gameStarted && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
+        const playable = () => gameStarted && !journey?.lens.active && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
         const stopStick = trackDrag(stick, playable, (e, first) => {
             if (first) audio.init();
             const rect = stick.getBoundingClientRect();
@@ -7699,6 +7716,7 @@
                     trailModel.userData.animate(lowMotion.matches?0:arenaTime,camYaw);
                 }
             }
+            journey?.lens.frame();
             camera.updateMatrixWorld();
             viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
             for(const model of neighborModels.values()) {

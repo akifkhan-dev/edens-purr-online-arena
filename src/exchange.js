@@ -1,9 +1,11 @@
+import {friendship} from './friends.js';
 import {randomUUID} from 'node:crypto';
 import {goods,recipes,notes,burrows} from '../public/js/haven-rules.js';
 
 export function transact(book,user,name,req,pose,host,now=Date.now()){
   const {kind,item,want,id}=req;
   const cat=book.cats[user]??={stock:[1,1,1,1,0,0,0,0,2,0,0,0],times:{},notes:[]};
+  if(kind==='friends')return friendship(book,user,name,req,pose,now);
   const own=o=>o.seller===user;
   const error=message=>({error:message});
   if(kind==='order'){
