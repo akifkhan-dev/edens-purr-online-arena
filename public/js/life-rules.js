@@ -35,7 +35,8 @@ export function validLife(s){
   if(!s||typeof s!=='object'||Array.isArray(s))return false;
   const max={adopted:63,active:5,fragments:63,quests:127,fish:7,wings:31,herbs:99,meals:999,
     tv:2,fire:1,chapter:2,halo:1,ribbon:1,bait:1};
-  return Object.entries(max).every(([k,m])=>Number.isInteger(s[k])&&s[k]>=(k==='active'?-1:0)&&s[k]<=m)&&
+  return (s.metFriends===undefined||(Number.isInteger(s.metFriends)&&s.metFriends>=0&&s.metFriends<=63))&&
+    Object.entries(max).every(([k,m])=>Number.isInteger(s[k])&&s[k]>=(k==='active'?-1:0)&&s[k]<=m)&&
     (s.active===-1||bit(s.adopted,s.active))&&(!s.chapter||s.fragments===63)&&(!s.halo||s.chapter===2)&&
     typeof s.photo==='string'&&s.photo.length<=80000&&(!s.photo||/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(s.photo));
 }

@@ -2,10 +2,10 @@ export const ISLAND_RADIUS=128;
 export const PICKUP_COUNT=40;
 
 // Pick the clearest of several candidates if a placement is crowded.
-export function spacedDrop(others,avoid=[],random=Math.random) {
+export function spacedDrop(others,avoid=[],random=Math.random,radius=ISLAND_RADIUS) {
   let best,score=-1;
   for(let i=0;i<160;i++){
-    const a=random()*Math.PI*2, r=24+random()*(ISLAND_RADIUS-31);
+    const a=random()*Math.PI*2, r=24+random()*(radius-31);
     const x=Math.cos(a)*r,z=Math.sin(a)*r;
     let gap=Infinity;
     for(const p of others)gap=Math.min(gap,(x-p.x)**2+(z-p.z)**2);

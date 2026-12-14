@@ -1,7 +1,7 @@
 // Shared by Explore, the neighborhood validator and the race server.
 export const regions=[
   ['Whispering Woods',-83,-49,'Hide and seek','Find three kittens among the trees.'],
-  ['Crystal Caves',0,-94,'Treasure dig','Use the warmth meter to locate buried gems.'],
+  ['Crystal Caves',0,-94,'Treasure dig','Follow the warmth meter and dig up two gems.'],
   ['Sunflower Fields',83,-49,'Butterfly chase','Catch three of five species in 60s.'],
   ['Moonlight Lake',83,49,'Fishing','Cast from the pier. Find moon koi after dark.'],
   ['Snowpaw Mountains',0,94,'Cat parkour','Hop up the five numbered ice shelves in order.'],

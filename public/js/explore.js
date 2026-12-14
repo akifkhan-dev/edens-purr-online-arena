@@ -3,8 +3,10 @@ import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
 import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
-import {spacedDrop,ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
+import {spacedDrop, PICKUP_COUNT} from './bot-arena.js';
 
+export const EXPLORE_RADIUS=144;
+export const HOME_SCALE=1.18;
 export const sites=[
   {name:'Moon gate',x:0,z:-109,color:0xc23853},
   {name:'Honey hills',x:100,z:0,color:0xf59a24},
@@ -113,7 +115,7 @@ const arenaTrees=Array.from({length:30},(_,i)=>{
   return {x:r*Math.cos(a),z:r*Math.sin(a),clearance:5};
 });
 export function scatter(others,player,random=Math.random) {
-  return spacedDrop(others,exclusions(player),random);
+  return spacedDrop(others,exclusions(player),random,EXPLORE_RADIUS);
 }
 export function newWorld(name) {
   const drops=[];
@@ -142,7 +144,7 @@ export function readWorld(value) {
   if (w?.version!==1 || !Number.isSafeInteger(w.points) || w.points<0 ||
       ![w.owned,w.hidden,w.visited,w.drops].every(Array.isArray) ||
       !w.player || ![w.player.heading,w.player.pitch,w.player.yaw].every(Number.isFinite) ||
-      ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
+      ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=EXPLORE_RADIUS)) throw Error('Invalid save');
   if(typeof w.name!=='string'||new Set(w.owned).size!==w.owned.length||
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
@@ -214,7 +216,8 @@ export function constrainToCottage(pos,plot={x:0,z:-7}) {
     else pos.z=plot.z+7+cz+(z<0?-halfZ:halfZ);
   }
 }
-const walls=[[0,-10.15,5.84,.83],[-5,-7,.83,3.94],[5,-7,.83,3.94]];
+const walls=[[0,-7-3.15*HOME_SCALE,5*HOME_SCALE+.84,.83],
+  ...[-1,1].map(side=>[side*5*HOME_SCALE,-7,.83,3.11*HOME_SCALE+.83])];
 
 const el=id=>document.getElementById(id);
 function node(tag,text,cls='') {

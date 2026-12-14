@@ -8,7 +8,7 @@ export const arcades=[
   ['Midnight Maze','Lantern Labyrinth',-31,25,0x7847b3,'Find both keys, then reach the north gate.'],
   ['River Rush','Driftwood Bend',-13,25,0x197c9b,'Steer left and right through at least six of eight gates.'],
   ['Shadow Tag','Eclipse Court',19,24,0x863988,'Avoid the shadow. Tag a rival up close to pass it on.'],
-  ['Cat Bowling','Neon Alley',38,21,0xbd3170,'Line up behind the stripe and roll. Knock down eight pins in three tries.']
+  ['Cat Bowling','Neon Alley',38,21,0xbd3170,'Move sideways, slide Aim and clear all ten pins in two rolls.']
 ].map(([name,world,x,z,color,hint],i)=>({name,world,x,z,color,hint,i,id:i+18}));
 export const ranks=[[1,'Curious Kitten'],[6,'Little Wanderer'],[11,'Paw Explorer'],[21,'Master Adventurer'],[31,'Island Guardian'],[41,'Legendary Whisker'],[51,'Celestial Cat'],[76,'Guardian of Eden']];
 export const perks=[[6,'Mint paw prints'],[11,'Explorer pennant'],[21,'Stargazer trail'],[31,'Guardian garland'],[41,'Sunset paw prints'],[51,'Celestial spark trail'],[76,'Guardian arch'],[100,'Golden constellation']];
@@ -21,7 +21,7 @@ export function levelOf(xp){
 const bits=n=>(n||0).toString(2).split('1').length-1;
 export function stats(w){
   const games=Object.keys(w.bestTimes||{}).length+(w.arcade||[]).filter(Boolean).length;
-  const life=w.life||{},album=w.album||{},friends=bits(life.adopted),stones=bits(life.fragments);
+  const life=w.life||{},album=w.album||{},friends=bits(life.adopted|life.metFriends),stones=bits(life.fragments);
   const goals=[
     ['First steps',w.visited.length,1],['Gatekeeper',w.visited.length,4],
     ['Yarn basket',w.yarn,25],['Orb hunter',w.orbs,25],['Moonbell keeper',w.trailStep,3],

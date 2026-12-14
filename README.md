@@ -40,12 +40,14 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 
 ### Tunnel arcade and Explore levels
 
-Open the Explore atlas, choose a game and walk through its arch. Press Play inside the tunnel world. Back to island returns you to the entrance. The island itself has no time limit.
+Open the Explore atlas, choose a game and walk through its arch. Press Play inside the tunnel world. Back to island returns you to the entrance. The island itself has no time limit. Explore has a radius of 144 metres and cottages are 18% wider and deeper. Arena retains its 128-metre radius.
 
 - Hop across sinking stones in The Floor Is Lava or race over the roofs in Rooftop Run.
 - Deliver four orders in Cat Café, dodge bees for six jars in Honey Heist or catch four mice in Mouse Chase.
-- Collect both keys in Midnight Maze, steer through six of eight gates in River Rush or knock down eight pins in three rolls in Cat Bowling.
+- Collect both keys in Midnight Maze, steer through six of eight gates in River Rush or clear all ten pins in two rolls in Cat Bowling. Move sideways to set the starting point, slide Aim to change the dotted path, then press Roll. A precise pocket hit can score a strike.
 - In Snowball Showdown and Shadow Tag, choose Play solo or Find rival. Online rivals must queue for the same game in the same server region. After a three-second countdown, score five snowball hits or lead when time runs out. In Shadow Tag, pass the shadow to your rival and stay clear until the 45-second round ends.
+
+Midnight Maze opens in first person. Use **Cat view** or **Chase view** (V) to switch. Drag or use Z/C to look around in first person. The same switch is available during Hide and Seek, Treasure Dig, Butterfly Chase, Mouse Chase, River Rush, Whisker Atlantis and the Haunted Cat Mansion. Wins trigger confetti unless reduced motion is enabled. The result banner also shows losses.
 
 Each new game awards 85 house points per win with a 45-second replay cooldown. Open the level button for XP, titles, rewards and 20 achievements. Each win adds 65 XP, the first win in each of the 16 games adds 60 more, and each achievement adds 60 XP. Pickups, building, journeys and collections also count. Explore levels run from 1 to 100, with cosmetic rewards starting at level 6. Progress belongs to each browser save slot and includes existing recorded progress. Arena rankings are independent.
 
@@ -65,7 +67,7 @@ The server keeps regional activities in memory. Run a single server process for 
 
 Select **Willow** in Explore, use **Map → Visit Willow Village** or walk to the station north of the cottage. The seven shop cats walk to lunch, stroll in the evening and sleep according to the shared island clock. You can wake them gently. Talk at the storefront or approach a cat on its walk. Each cat has one errand worth 60 house points. Ask Tilly for a train to a regional tunnel entrance.
 
-- **Companions** gives a clue for each animal. Walk close and choose **Adopt**. Select one to follow you. The others rest and play in the garden. Pip gathers herbs, Ember detects buried treasure, Sol extends the fragment trail, Lumi lights dark places, Pebble improves traction and Wisp reveals secret paths.
+- **Companions** gives a clue for each animal. Walk close and choose **Adopt**. Select one to follow you. Use **Release** to return a pet to the wild, or **Swap** to exchange your travelling pet for an available one. Online, each companion is reserved by one active Explore session per regional server. Leaving releases the reservation. The saved roster remains, and a returning pet waits if another explorer is using it. Offline play is local. Past adoptions still count toward achievements. The others rest and play in the garden. Pip gathers herbs, Ember detects buried treasure, Sol extends the fragment trail, Lumi lights dark places, Pebble improves traction and Wisp reveals secret paths.
 - **Stone journal** records six inscriptions. Follow Nyx and the glowing prints in the original regions. Ask Oona about the museum. Finish the crossing to unlock the starlight mantle, then switch it on or off in the journal.
 - **Cat house** adds a kitchen, fireplace, animated TV, snapshot frame, aquarium, butterfly garden, spa wing, wallpaper and sea glass flooring. Furniture uses the existing movement, rotation and floor controls. Get herbs near the station, from Pip or at Maple’s bakery. Cook beside the kitchen and visit Chai. Catches recorded after this update appear in the tank and garden.
 - **Willow → Life at home** controls the TV and fire even when furniture overlaps. Equip a frame and take a snapshot to replace the picture. This small picture stays in the local save and is omitted from shared layouts.
@@ -91,7 +93,7 @@ Open **Map** to travel near a tunnel. Walk into the arch to enter its world, the
 | Destination | Activity | Things to look for |
 | --- | --- | --- |
 | Whispering Woods | Hide and seek | Greet three kittens. |
-| Crystal Caves | Treasure dig | Watch the distance meter. Dig within two metres of the chest. |
+| Crystal Caves | Treasure dig | Watch the distance meter. Dig within two metres of each of two buried gems. |
 | Sunflower Fields | Butterfly chase | Catch three different butterflies from five species in 60 seconds. |
 | Moonlight Lake | Fishing | Choose **Fish**, watch the line and press **Reel in** as the float dips. Moon koi appear only here at night. |
 | Snowpaw Mountains | Cat parkour | Hop across five slippery shelves in order. The dots mark their order. |

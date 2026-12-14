@@ -803,10 +803,13 @@
     </dialog>
     <div id="course-hud">
       <div><strong id="course-title"></strong><small id="course-help"></small></div>
+      <button id="cat-view" hidden>Cat view</button>
       <button id="arcade-duel" hidden>Find rival</button>
       <button id="festival-social" hidden>Social</button>
       <button id="back-island">← Back to island</button>
     </div>
+    <label id="lane" hidden>Aim <input type="range" id="lane-aim" min="-5" max="5" step=".1" value="0" aria-label="Aim at pins"></label>
+    <div id="game-result" role="status" hidden></div>
     <div id="meteor" aria-hidden="true"></div>
     <div id="tunnel-veil" aria-hidden="true"></div>
     <dialog id="journal" class="eden-window" aria-labelledby="journal-title">
@@ -1350,7 +1353,7 @@
         import {expedition} from './js/expedition.js';
         import {arcades} from './js/explore-rank.js';
         import {regions,regionAt} from './js/island-rules.js';
-        import { initExplore, plots, trail } from "./js/explore.js";
+        import { EXPLORE_RADIUS, HOME_SCALE, initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import { safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
@@ -2793,7 +2796,11 @@
             const biomeBadge = document.getElementById('hud-biome-badge');
             if (biomeBadge) biomeBadge.textContent = biome.badge;
 
-            obstaclesGroup.add(meadow(THREE,ISLAND_RADIUS,biome.treeColors,quality.mode==='low'));
+            const radius=explore.active?EXPLORE_RADIUS:ISLAND_RADIUS;
+            islandMesh.scale.set(radius/ISLAND_RADIUS,1,radius/ISLAND_RADIUS);
+            const rimScale=(radius-.6)/(ISLAND_RADIUS-.6);
+            rimMesh.scale.set(rimScale,rimScale,1);
+            obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,quality.mode==='low'));
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 30; i++) {
                 const angle = (i / 30) * Math.PI * 2 + (arenaLevel() * 0.2);
@@ -4675,10 +4682,11 @@
                     this.velocity.z *= damping;
 
                     const distFromCenter = Math.hypot(this.position.x, this.position.z);
-                    if (distFromCenter > ISLAND_RADIUS - 2.2) {
+                    const boundary=explore.active&&!journey?.stage?EXPLORE_RADIUS:ISLAND_RADIUS;
+                    if (distFromCenter > boundary - 2.2) {
                         const angle = Math.atan2(this.position.z, this.position.x);
-                        this.position.x = Math.cos(angle) * (ISLAND_RADIUS - 2.3);
-                        this.position.z = Math.sin(angle) * (ISLAND_RADIUS - 2.3);
+                        this.position.x = Math.cos(angle) * (boundary - 2.3);
+                        this.position.z = Math.sin(angle) * (boundary - 2.3);
                         this.velocity.x = -Math.cos(angle) * 12;
                         this.velocity.z = -Math.sin(angle) * 12;
                     }
@@ -5322,7 +5330,7 @@
                 scene.add(landmarks);
                 journey=expedition({T:THREE,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
                   light:setLighting,sky:weatherSky,socket:()=>multiplayerBridge?.socket,announce:showViralClipMoment,
-                  clear:clearControls,audio,low:quality.mode==='low'});
+                  clear:clearControls,audio,low:quality.mode==='low',outcome,view:setView});
                 journey.tick(0,false);
 
                 showViralClipMoment('Open your journal for island clues.');
@@ -5357,6 +5365,7 @@
 
         function updateExplorer(dt) {
             if(explore.building || explore.browsing) return;
+            if(eyes)camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
             if(input.amount && !localPlayer.isPouncing) {
                 localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6*journey.speed;
@@ -6977,10 +6986,13 @@
                 model.podiumOnly=true;
                 return model;
             },document.getElementById('podium-labels'));
+            launchConfetti(5);
+        }
+        function launchConfetti(seconds){
             confettiCanvas.width = window.innerWidth;
             confettiCanvas.height = window.innerHeight;
             confettiPieces = [];
-            confettiTime = lowMotion.matches ? 0 : 5;
+            confettiTime = lowMotion.matches ? 0 : seconds;
             const colors = ['#ff4d79', '#ffbe0b', '#00f5d4', '#9b5de5', '#00bbf9', '#ff8fab'];
             for (let i = 0; i < 220; i++) {
                 confettiPieces.push({
@@ -7139,6 +7151,34 @@
         const stick = document.getElementById('joystick-zone');
         const knob = document.getElementById('joystick-knob');
         let joyVector = {x:0,y:0};
+        let eyes=false,eyePitch=.07,resultTimer,snapView=false;
+        function lens(){
+            camera.fov=eyes?72:48;
+            camera.near=eyes?.12:.5;
+            camera.updateProjectionMatrix();
+            snapView=true;
+        }
+        const viewButton=document.getElementById('cat-view');
+        const message=document.getElementById('game-result');
+        function setView(id){
+            eyes=id===24;lens();
+            eyePitch=.07;
+            viewButton.hidden=![0,1,2,8,9,21,24,25].includes(id);
+            viewButton.textContent=eyes?'Chase view':'Cat view';
+            clearTimeout(resultTimer);message.hidden=true;
+            if(confettiPieces.length&&explore.active)confettiTime=0;
+        }
+        viewButton.onclick=()=>{
+            eyes=!eyes;lens();
+            viewButton.textContent=eyes?'Chase view':'Cat view';
+            viewButton.blur();
+        };
+        function outcome(win,note){
+            message.textContent=(win?'★ You did it! ':'Better luck next time! ')+note;
+            message.classList.toggle('victory',win);message.hidden=false;
+            if(win){launchConfetti(3);audio.playCollect(4);}
+            clearTimeout(resultTimer);resultTimer=setTimeout(()=>message.hidden=true,3200);
+        }
         let camYaw = 0, camPitch = .48, previousX, previousY;
         const playable = () => gameStarted && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
         const stopStick = trackDrag(stick, playable, (e, first) => {
@@ -7156,6 +7196,11 @@
         });
         const stopCamera = trackDrag(canvas, () => playable() || spotlightPreviewActive, (e,first) => {
             if (!first) {
+                if(eyes){
+                    camYaw+=(e.clientX-previousX)*.005;
+                    eyePitch=Math.max(-.9,Math.min(1.2,eyePitch+(e.clientY-previousY)*.004));
+                    previousX=e.clientX;previousY=e.clientY;return;
+                }
                 camYaw -= (e.clientX - previousX)*.006;
                 camPitch = Math.max(.18,Math.min(1.15,camPitch+(e.clientY-previousY)*.005));
             }
@@ -7216,10 +7261,11 @@
         window.addEventListener('keydown', e => {
             if (!playable() || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea,select')) return;
             if(journey?.stage){
+                if(e.code==='KeyV'&&!viewButton.hidden){if(!e.repeat)viewButton.click();return;}
                 if(e.code==='Escape'){document.getElementById('back-island').click();return;}
                 if(['KeyF','KeyB','KeyJ','KeyT','KeyH'].includes(e.code))return;
             }
-            if (!actions[e.code] && !/^(Key[WASD]|Arrow(Left|Right|Up|Down))$/.test(e.code)) return;
+            if (!actions[e.code] && !/^(Key[WASDZC]|Arrow(Left|Right|Up|Down))$/.test(e.code)) return;
             e.preventDefault();
             if (e.repeat || keys[e.code]) return;
             keys[e.code] = true;
@@ -7402,7 +7448,7 @@
 
         function updateGame(dt) {
             if (gameStarted && sharedBots && !multiplayerBridge.connected && !winnerCutsceneActive) return;
-            if (winnerCutsceneActive) {
+            if (winnerCutsceneActive || confettiPieces.length) {
                 if (confettiPieces.length) {
                     confettiTime-=dt;
                     if (confettiTime<=0) {
@@ -7410,7 +7456,7 @@
                         confettiCtx.clearRect(0,0,confettiCanvas.width,confettiCanvas.height);
                     } else animateConfetti();
                 }
-                return;
+                if(winnerCutsceneActive)return;
             }
             if (localBoopWindow.length && Date.now()-localBoopWindow[0] >= 15000) {
                 localBoopWindow = localBoopWindow.filter(t => Date.now()-t < 15000);
@@ -7607,15 +7653,19 @@
                 const lift=explore.upstairs?5:0;
                 camera.position.set(0,lift+4+distance*(explore.interior?.72:.4),-7+distance);
                 camera.lookAt(wide?distance*camera.aspect*.18:0,lift+(wide?3:3-distance*.23),-7);
+            } else if (eyes&&explore.active&&journey?.stage) {
+                const p=localPlayer.position;
+                camera.position.set(p.x,p.y+2.32,p.z);
+                camera.lookAt(p.x+Math.sin(camYaw),p.y+2.32-Math.tan(eyePitch),p.z-Math.cos(camYaw));
             } else if (spectating) {
                 const pos=focusCat().position;
                 camera.position.lerp(new THREE.Vector3(pos.x,pos.y+10,pos.z+15),Math.min(1,dt*7));
                 camera.lookAt(pos.x,pos.y+1,pos.z);
             } else {
                 const p=localPlayer.position;
-                const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65&&Math.abs(p.z-model.position.z)<4;
+                const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65*HOME_SCALE&&Math.abs(p.z-model.position.z)<4*HOME_SCALE;
                 const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
-                const camDist=room?Math.max(10.2,5.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
+                const camDist=room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
                 const desiredCamPos=new THREE.Vector3(
@@ -7623,7 +7673,8 @@
                     room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
                     p.z+Math.cos(camYaw)*horizDist
                 );
-                camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
+                if(snapView){camera.position.copy(desiredCamPos);snapView=false;}
+                else camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
                 camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
             }
 
@@ -7632,7 +7683,7 @@
                 mesh.visible=!gameStarted||!blocksView(followed,camera.position,mesh.position,r,h);
             }
             if (homeModel) {
-                localPlayer.root.visible=!explore.building;
+                localPlayer.root.visible=!explore.building&&!eyes;
                 showCottage(homeModel);
                 homeModel.userData.live?.(arenaTime);
                 journey?.cutAway(camera.position);
@@ -7672,7 +7723,7 @@
             camera.aspect = window.innerWidth / window.innerHeight;
             camera.updateProjectionMatrix();
             renderer.setSize(window.innerWidth, window.innerHeight);
-            if (winnerCutsceneActive) {
+            if (confettiPieces.length) {
                 confettiCanvas.width = window.innerWidth;
                 confettiCanvas.height = window.innerHeight;
             }

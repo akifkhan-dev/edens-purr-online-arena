@@ -13,7 +13,7 @@ import cors from 'cors';
 import { Server as SocketIOServer } from 'socket.io';
 import { z } from 'zod';
 
-import { newWorld, claimDrop, refreshDrops, catalogue, plots, validPaint } from '../public/js/explore.js';
+import { EXPLORE_RADIUS, newWorld, claimDrop, refreshDrops, catalogue, plots, validPaint } from '../public/js/explore.js';
 import { db } from './db/database.js';
 import {
   sessionMiddleware,
@@ -218,6 +218,16 @@ export async function createEdenServer() {
   const fields=new Map(),races=new Map(),teas=new Map();
   const festival=festivals(io);
   const duels=duelLobby();
+  // The saved roster outlives a session. Only cats in this field reserve pets.
+  const rosters=new Map();
+  function availability(region){
+    const members=rosters.get(region);
+    if(!members)return;
+    let taken=0;
+    for(const mask of members.values())taken|=mask;
+    for(const [client,own] of members)client.emit('friends:busy',taken&~own);
+    if(!members.size)rosters.delete(region);
+  }
   const raceInfo=r=>({start:r.start,now:Date.now(),count:r.players.size,winner:r.winner});
   const clock=setInterval(()=>{
     for(const [key,r] of races)if(Date.now()>r.start+60000||!r.players.size)races.delete(key);
@@ -244,6 +254,32 @@ export async function createEdenServer() {
     };
     let lastClaim=0,lastJoin=0;
     const request=z.object({i:z.number().int().min(0),x:z.number().finite(),z:z.number().finite(),y:z.number().finite()}).strict();
+    let petRegion;
+    function releaseRoster(){
+      if(rosters.get(petRegion)?.delete(socket))availability(petRegion);
+      petRegion=undefined;
+    }
+    socket.on('disconnect',releaseRoster);
+    socket.on('friends:reserve',(data,reply)=>{
+      const {mask,need}=data||{};
+      if(typeof reply!=='function')return;
+      if(!inField()||!Number.isInteger(mask)||mask<0||mask>63||!Number.isInteger(need)||need<0||(mask&need)!==need)return reply(false);
+      const region=room.region;
+      if(petRegion!==region)releaseRoster();
+      petRegion=region;
+      if(!rosters.has(region))rosters.set(region,new Map());
+      const members=rosters.get(region);
+      let busy=0;
+      for(const [client,bits] of members)if(client!==socket)busy|=bits;
+      // No release until we know the replacement is free.
+      if(need&busy)return reply(false);
+      const assigned=mask&~busy;
+      if(members.get(socket)!==assigned){
+        members.set(socket,assigned);
+        availability(region);
+      }
+      reply(true);
+    });
     socket.on('field:join',()=>{
       const p=current(),now=Date.now();
       if(!p || p.inMatch || p.watching || room.code)return;
@@ -253,6 +289,7 @@ export async function createEdenServer() {
       if(!fields.has(region))fields.set(region,newWorld('').drops);
       socket.join('field:'+region);
       club.join();
+      socket.emit('friends:ready');
       socket.emit('field:state',{drops:fields.get(region),now});
     });
     let lastPose=0,pose;
@@ -265,7 +302,7 @@ export async function createEdenServer() {
     }
     socket.on('field:pose',data=>{
       const now=Date.now();
-      if(!inField()||now-lastPose<95||!point.safeParse(data).success||Math.hypot(data.x,data.z)>128)return;
+      if(!inField()||now-lastPose<95||!point.safeParse(data).success||Math.hypot(data.x,data.z)>EXPLORE_RADIUS)return;
       lastPose=now;pose=data;
       if(data.course===13){
         if(tea)socket.to(tea.channel).volatile.emit('field:peer',{...data,id:socket.id,name:club.name()});
@@ -275,7 +312,7 @@ export async function createEdenServer() {
       const r=races.get(room.region),entry=r?.players.get(socket.id);
       if(!entry||now<r.start||now>r.start+60000||r.winner)return;
       if(!entry.next&&dist(data,racePath[0])>4)return;
-      if(now-entry.at<300 || dist(data,racePath[entry.next])>3.4)return;
+      if(now-entry.at<300 || dist(data,racePath[entry.next])>3.05)return;
       entry.at=now;
       entry.next++;
       socket.emit('race:gate',entry.next);
@@ -324,7 +361,7 @@ export async function createEdenServer() {
     socket.on('tea:leave',leaveTea);
     socket.on('disconnect',leaveTea);
     function leaveField(){
-      quitDuel();
+      releaseRoster();quitDuel();
       club.clear();
       leaveTea();
       quitRace();pose=null;

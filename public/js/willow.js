@@ -44,7 +44,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     if(i===4){
       add('Visit collection gallery',fair.museum);
       add('Inspect the six empty sockets',story);
-      if(s.fragments||s.active===5)add('Open the museum trapdoor',()=>{
+      if(s.fragments||companion()===5)add('Open the museum trapdoor',()=>{
         ui.close();leave();enter(null,archive(T,kitten,pos,show,()=>{
           page('Torn diary · The last tide');
           add('“The sea took our streets before midnight. I entrusted a black kitten with the crossing. Her paw prints will glow when a stone is near.”');
@@ -77,13 +77,61 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     });
     else add('The crossing is open. Willow remembers.');
   }
+  let field,unavailable=0,pending=false;
+  const denied=i=>i>=0&&bit(unavailable,i);
+  const companion=()=>denied(s.active)?-1:s.active;
+  function restore(){
+    if(field?.connected&&!pending)field.emit('friends:reserve',{mask:s.adopted,need:0},()=>{});
+  }
+  function receive(mask){
+    const freed=unavailable&~mask&s.adopted;
+    unavailable=mask;
+    if(freed)restore();
+    if(ui.open&&el('life-title').textContent==='Trail companions')pets();
+  }
+  function bind(next){
+    field?.off('friends:busy',receive);field?.off('friends:ready',restore);
+    field=next;unavailable=0;
+    field?.on('friends:busy',receive);field?.on('friends:ready',restore);
+    restore();
+  }
+  async function revise(drop,take){
+    if(pending||stopped)return;
+    const need=take<0?0:1<<take;
+    const mask=(s.adopted&~(drop<0?0:1<<drop))|need;
+    const active=take>=0?take:s.active===drop?-1:s.active;
+    const net=field;
+    if((net||typeof window.io==='function')&&!net?.connected)return announce('Reconnect to change companions');
+    pending=true;
+    let saved=false;
+    try{
+      if(net&&!await net.timeout(3500).emitWithAck('friends:reserve',{mask,need})){
+        announce('Companion unavailable · Choose another');return;
+      }
+      if(stopped||net!==field)return;
+      saved=change({metFriends:(s.metFriends||0)|s.adopted|mask,adopted:mask,active});
+      if(saved){
+        if(ui.open)ui.close();
+        announce(take<0?friends[drop].name+' returned to the wild':friends[take].name+' · '+friends[take].gift);
+      }
+    }catch{announce('Could not reach the village · Try again');}
+    finally{pending=false;if(!saved&&!stopped)restore();}
+  }
   function pets(){
     page('Trail companions');
+    add('Release a friend back into the wild or swap your travelling friend. Online, companions are shared while players are on this server.');
     for(const f of friends){
       const found=bit(s.adopted,f.i);
-      add(f.type+' · '+(found?f.gift:f.clue));
+      add(f.name+' · '+f.type+' · '+(denied(f.i)?'With another explorer':found?f.gift:f.clue));
+      if(found)add('Release '+f.name,()=>{
+        if(confirm('Return '+f.name+' to the wild? Your achievements stay.'))revise(f.i,-1);
+      });
+      if(denied(f.i))continue;
+      if(!found&&s.active>=0)add('Swap '+friends[s.active].name+' for '+f.name,()=>{
+        if(confirm('Return '+friends[s.active].name+' to the wild and travel with '+f.name+'?'))revise(s.active,f.i);
+      });
       if(found)add(f.i===s.active?'Let '+f.name+' rest at home':'Travel with '+f.name,()=>{
-        if(change({active:f.i===s.active?-1:f.i}))done(s.active===-1?'Resting at home':f.name+' joined you');
+        if(!pending&&change({active:f.i===s.active?-1:f.i}))done(s.active===-1?'Resting at home':f.name+' joined you');
       });
     }
   }
@@ -177,14 +225,15 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   let previous=-1,walk=0,herbAt=0;
   const last=pos.clone();
   function tick(t,dt,stage){
+    if(field!==socket())bind(socket());
     const d=last.distanceTo(pos);last.copy(pos);
-    if(!stage&&s.active===0&&d<1&&s.herbs<99){
+    if(!stage&&companion()===0&&d<1&&s.herbs<99){
       walk+=d;
       if(walk>=140){walk=0;if(change({herbs:s.herbs+1}))announce('Pip found a wild herb');}
     }
     wild.forEach((g,i)=>{
       const adopted=bit(s.adopted,i);
-      g.visible=!stage&&(!adopted||s.active!==i);
+      g.visible=!stage&&!denied(i)&&(!adopted||s.active!==i);
       if(!g.visible)return;
       if(adopted){
         const awake=t%32>21;
@@ -195,11 +244,11 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
           g.position.x+=Math.sin(a+i)*1.34;g.position.z+=Math.cos(a+i);
           g.rotation.y=a+i+Math.PI/2;g.position.y+=.18*Math.abs(Math.sin(6*a));
         }
-      }else{g.position.y=.2+.18*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
+      }else{g.position.x=friends[i].x;g.position.z=friends[i].z;g.scale.y=1;g.position.y=.2+.18*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
       g.visible=dist(g.position,pos)<46;
     });
-    stones.forEach((g,i)=>{g.visible=!stage&&!bit(s.fragments,i)&&dist(g.position,pos)<(s.active===2?64:22);g.rotation.y=t;});
-    const active=s.active;
+    stones.forEach((g,i)=>{g.visible=!stage&&!bit(s.fragments,i)&&dist(g.position,pos)<(companion()===2?64:22);g.rotation.y=t;});
+    const active=companion();
     team.forEach((g,i)=>g.visible=i===active);
     ribbon.visible=active>=0&&!!s.ribbon;light.visible=active===3;
     if(active>=0){
@@ -229,10 +278,10 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     }else trail.forEach(g=>g.visible=false);
   }
   function interact(t){
-    const f=friends.find(f=>!bit(s.adopted,f.i)&&dist(pos,f)<3.5);
+    const f=friends.find(f=>!denied(f.i)&&!bit(s.adopted,f.i)&&dist(pos,f)<3.5);
     if(f){
       show(f.name+' · '+f.type,'Adopt',()=>{
-        if(change({adopted:s.adopted|(1<<f.i),active:f.i}))announce(f.name+' · '+f.gift);
+        revise(-1,f.i);
       });return true;
     }
     const a=shards.find(a=>!bit(s.fragments,a.i)&&dist(pos,a)<3.2);
@@ -282,8 +331,8 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     }
     return false;
   }
-  return {tick,interact,disconnect,stop(){
-    stopped=true;disconnect();ui.close();body.replaceChildren();
+  return {tick,interact,disconnect,companion,stop(){
+    stopped=true;bind(null);disconnect();ui.close();body.replaceChildren();
     el('life-open').onclick=el('visit-willow').onclick=null;
   }};
 }

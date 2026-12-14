@@ -266,12 +266,12 @@ test('a second touch cannot steal or release a drag, and interrupted input reset
 
 import {PICKUP_COUNT,LIMIT} from '../public/js/bot-arena.js';
 import {PHYSICS_CONSTANTS} from '../src/config/catalog.js';
-import {catalogue,constrainToCottage,gather,install,newWorld,readWorld,sites} from '../public/js/explore.js';
+import {EXPLORE_RADIUS,catalogue,constrainToCottage,gather,install,newWorld,readWorld,sites} from '../public/js/explore.js';
 
 test('exploration rewards use their own wallet, replace pickups and persist across loads',()=>{
   const world=newWorld('Home'),other=newWorld('Lake');
   assert.equal(world.drops.length,PICKUP_COUNT);
-  assert.ok(world.drops.every(p=>Math.hypot(p.x,p.z)<LIMIT));
+  assert.ok(world.drops.every(p=>Math.hypot(p.x,p.z)<EXPLORE_RADIUS));
   const here={...world.drops[0],y:0};
   assert.deepEqual(gather(world,here),[]);
   assert.equal(gather(world,here,0)[0].points,35);
@@ -324,12 +324,12 @@ test('the cottage entrance stays open and the walls stop movement',()=>{
   const p={x:0,z:-4};
   constrainToCottage(p);
   assert.deepEqual(p,{x:0,z:-4});
-  p.x=4.65;
+  p.x=5.65;
   constrainToCottage(p);
-  assert.ok(p.x<4.65);
-  p.x=0;p.z=-9.77;
+  assert.ok(p.x<5.65);
+  p.x=0;p.z=-10.37;
   constrainToCottage(p);
-  assert.ok(p.z>-9.77);
+  assert.ok(p.z>-10.37);
 });
 
 test('Shared plots reserve space, honor stored furniture and use translated wall collisions',async()=>{
@@ -341,9 +341,9 @@ test('Shared plots reserve space, honor stored furniture and use translated wall
   assert.deepEqual(visibleLayout(w),[]);
   for(const p of plots) {
     assert.ok(w.drops.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>=12));
-    const cat={x:p.x+4.9,z:p.z};
+    const cat={x:p.x+5.8,z:p.z};
     constrainToCottage(cat,p);
-    assert.ok(cat.x<p.x+4.2);
+    assert.ok(cat.x<p.x+5.1);
     assert.ok(arenaLayout(1,1).pads.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>14));
   }
 });
@@ -674,4 +674,31 @@ test('Arcade records survive reload, reject invalid data and enforce per-game co
   assert.equal(exploreStats(loaded).badges,3);
   w.arcade[0].best=-1;
   assert.throws(()=>readWorld(JSON.stringify(w)));
+});
+
+import {laneSlope,laneHit} from '../public/js/arcade.js';
+
+test('aimed bowling can split the rack, strike or miss, regardless of frame rate',()=>{
+  const rack=[];
+  for(let r=0;r<4;r++)for(let j=0;j<=r;j++)rack.push({x:(j-r/2)*2.2,z:-7-r*2.24});
+  const hit=(origin,aim)=>pin=>laneHit(origin,laneSlope(origin,aim),pin);
+  const left=hit(0,-1.7),right=hit(0,1.7);
+  assert.ok(rack.every(p=>left(p)||right(p)));
+  assert.ok(rack.some(p=>left(p)&&!right(p)));
+  assert.ok(rack.every(hit(0,.6)));
+  assert.ok(rack.some(p=>!hit(5,5)(p)));
+  assert.ok(laneSlope(3,-1)<0);
+});
+
+test('the extended shore saves without affecting Arena, and releasing pets preserves XP',()=>{
+  const w=newWorld('Shore');
+  w.player.x=136;w.player.z=0;
+  w.life={...freshLife(),active:1,adopted:3};
+  const before=exploreStats(w);
+  w.life={...w.life,active:-1,adopted:0,metFriends:3};
+  assert.deepEqual(exploreStats(readWorld(JSON.stringify(w))),before);
+  assert.equal(ISLAND_RADIUS,128);
+  assert.equal(EXPLORE_RADIUS,144);
+  assert.throws(()=>readWorld(JSON.stringify({...w,player:{...w.player,x:145}})));
+  assert.equal(validLife({...w.life,metFriends:64}),false);
 });

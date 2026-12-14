@@ -140,7 +140,7 @@ export function catActions(T,world,cat,audio){
     butterflies.forEach((fly,i)=>{
       fly.visible=!g.caught.has(fly.name);
       if(!fly.visible)return;
-      const angle=i*2*Math.PI/5+t*.16;
+      const angle=i*2*Math.PI/5+t*.16+.13*Math.sin(t*1.3+i);
       const radius=15+6*Math.sin(t*.47+i*3);
       fly.position.set(r.x+Math.sin(angle)*radius,2.55+.6*Math.sin(t*2.7+i),r.z+Math.cos(angle)*radius);
       fly.scale.x=.64+.36*Math.sin(t*(14+i)+i);

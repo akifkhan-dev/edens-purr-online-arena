@@ -1,5 +1,5 @@
 import {pose} from './island-rules.js';
-import {sites,plots} from './explore.js';
+import {sites,plots,HOME_SCALE} from './explore.js';
 
 // Build each prop in local coordinates. Repeated shapes share an instanced draw.
 export function studio(T,root) {
@@ -94,6 +94,7 @@ export function shrine(T,site) {
 export function cottage(T,state) {
   const root=new T.Group();
   root.position.z=-7;
+  root.scale.set(HOME_SCALE,1,HOME_SCALE);
   const {box,ball,disc,ring,finish}=studio(T,root);
   const has=id=>state.owned.includes(id)&&!state.hidden.includes(id);
   const upper=root.userData.upper=new T.Group();
@@ -103,7 +104,9 @@ export function cottage(T,state) {
   function furnish(id,cx,cz){
     const [x,z,angle,f]=pose(state,id);
     const group=root.userData[id]=new T.Group();
-    group.position.set(x,f*5,z);group.rotation.y=angle;
+    // Keep existing furniture coordinates and animation anchors in world units.
+    group.position.set(x/HOME_SCALE,f*5,z/HOME_SCALE);
+    group.scale.set(1/HOME_SCALE,1,1/HOME_SCALE);group.rotation.y=angle;
     (f?upper:root).add(group);
     const kit=studio(T,group);
     for(const shape of ['box','disc','ball']){
@@ -483,8 +486,8 @@ export function meadow(T,radius,colors,simple=false) {
   const {ball,finish}=studio(T,root);
   // Curved drifts with alternating daisies and lavender, and low mossy stones.
   for(let j=0;j<(simple?10:24);j++){
-    const a=j*2.39996, radius=38+(j*31%76);
-    const cx=radius*Math.cos(a),cz=radius*Math.sin(a);
+    const a=j*2.39996, patchRadius=38+(j*31%(radius-46));
+    const cx=patchRadius*Math.cos(a),cz=patchRadius*Math.sin(a);
     if([...sites,...plots].some(p=>Math.hypot(p.x-cx,p.z-cz)<20))continue;
     for(let n=-4;n<=4;n++){
       const x=cx+Math.cos(a)*n*.84-Math.sin(a)*Math.sin(n);

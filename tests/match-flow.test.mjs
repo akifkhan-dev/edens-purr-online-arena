@@ -582,3 +582,25 @@ test('Snowball duels count five hits and Shadow Tag ends cleanly on disconnect',
   b.disconnect();
   assert.ok((await done)[0].draw);
 });
+
+test('field pets have one owner, swaps are atomic and leaving frees companions',{timeout:8000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  for(const s of [a,b]){
+    s.emit('field:join');await once(s,'friends:ready');
+  }
+  const reserve=(s,mask,need=mask)=>s.timeout(1500).emitWithAck('friends:reserve',{mask,need});
+  const results=await Promise.all([reserve(a,1),reserve(b,1)]);
+  assert.equal(results.filter(Boolean).length,1);
+  const [owner,other]=results[0]?[a,b]:[b,a];
+  assert.ok(await reserve(other,2));
+  assert.equal(await reserve(owner,2),false);
+  assert.equal(await reserve(other,1),false);
+  assert.ok(await reserve(owner,4));
+  assert.ok(await reserve(other,1));
+  assert.equal(await reserve(other,64),false);
+  const free=once(other,'friends:busy');
+  owner.emit('field:leave');
+  assert.deepEqual(await free,[0]);
+  assert.ok(await reserve(other,4));
+});

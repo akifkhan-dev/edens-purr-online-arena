@@ -151,7 +151,7 @@ function butterfly(T){
   ball(0x452439,0,0,0,.11,.52,.17);finish();return g;
 }
 
-export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low}){
+export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   world.add(...props);scene.add(world);
   // Cut a sight line through tall foreground scenery as the camera turns.
@@ -246,7 +246,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     const d=arcades.find(d=>dist(pos,d)<6);
     if(!d)return false;
     if(dist(pos,d)<2.18){
-      enter(null,playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio}));
+      enter(null,playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio,outcome}));
     }else show(d.name+' · Walk through the arch');
     return true;
   }
@@ -282,6 +282,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     cat.root.position.copy(pos);
     document.body.classList.add('in-course');
     el('take-drop').hidden=true;
+    view(r.id);
     info.textContent=trip?r.name:names[r.id]+' · '+r.game;
     el('course-help').textContent=r.hint;
     transition();poseTime=0;
@@ -292,7 +293,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     scene.add(cat.root);world.add(actors);
     for(const p of peers.values())p.model.visible=false;
     if(course.r.id===13)village.disconnect();
-    course.release?.();course.stop?.();el('arcade-duel').hidden=true;
+    view(null);course.release?.();course.stop?.();el('arcade-duel').hidden=true;
     const pose=course.returnPose;
     dispose(course.scene);course=null;
     document.body.classList.remove('in-course');
@@ -358,8 +359,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       w().cooldowns??={};w().cooldowns[id]=now()+45000;
     }
     reset();
-    if(amount&&explore.commit(amount)){audio.playCollect(4);announce(name+' · +'+amount+' house pts');}
-    else announce(amount?'Check save storage':name);
+    if(amount&&!explore.commit(amount))return announce('Check save storage');
+    outcome(!!amount,amount?name+' · +'+amount+' pts':name);
   }
   function jump(p){
     reset();up=false;idle=0;floor=0;rest=null;clear();
@@ -368,7 +369,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   function begin(r){
     if(!course||course.r!==r||play||now()<w().cooldowns?.[r.id])return;
     const id=r.id;
-    play={id,start:now(),i:0,limit:[90,65,60,16,65,60][id]};
+    play={id,start:now(),i:0,limit:[78,58,60,16,55,60][id]};
     if(id===0){
       const phase=Math.random()*tau;
       kittens.forEach((k,i)=>{
@@ -405,11 +406,12 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   }
   function game(r){
     const g=play,elapsed=(now()-g.start)/1000,left=Math.ceil(g.limit-elapsed);
-    if(left<=0)return finish('Time up · Try again',0);
+    if(left<=0)return finish('Time up',0);
     const title=r.game+' · '+left+'s · ';
     if(g.id===0){
-      const close=kittens.find(k=>k.visible&&dist(k.position,pos)<3.5);
-      show(title+g.i+'/3 found',close?'Greet kitten':'',()=>{
+      const close=kittens.find(k=>k.visible&&dist(k.position,pos)<3.2);
+      const nearest=Math.min(...kittens.filter(k=>k.visible).map(k=>dist(k.position,pos)));
+      show(title+g.i+'/3 found · '+(nearest<7?'Purring nearby':Math.ceil(nearest)+' m'),close?'Greet kitten':'',()=>{
         if(!close?.visible)return;
         close.visible=false;audio.playCollect(++g.i);
         if(g.i===3)finish('All kittens home',85);
@@ -418,17 +420,20 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(g.id===1){
       const d=dist(g.spot,pos);
       chest.position.set(g.spot.x,.06,g.spot.z);
-      chest.visible=d<(w().life.active===1?12:3);
+      chest.visible=d<(village.companion()===1?12:3);
       if(actions.busy)return show('Digging…','',null,true);
-      show(title+(d<2?'Right here!':d<5?'Hot':d<10?'Warm':'Cold')+' · '+Math.ceil(d)+' m','Dig',()=>{
-        if(dist(pos,g.spot)<2)finish('Buried amethyst',65);
+      show(title+g.i+'/2 · '+(d<2?'Right here!':d<5?'Hot':d<10?'Warm':'Cold')+' · '+Math.ceil(d)+' m','Dig',()=>{
+        if(dist(pos,g.spot)<2){
+          if(++g.i===2)finish('Twin amethysts',75);
+          else{g.spot=at(r,g.spot.x>r.x?-6:6,Math.random()*12-6);audio.playCollect(2);}
+        }
         else{g.start-=2000;announce('Empty spot · −2s');}
         actions.scoop(t);
       },true);
     }
     if(g.id===2){
       const {closest,range}=actions.chase(g,r,t);
-      const close=range<3.6;
+      const close=range<3.25;
       show(title+g.i+'/3 · '+closest.name+' · '+Math.ceil(range)+' m',close?'Catch':'',()=>{
         if(!close||g.caught.has(closest.name))return;
         g.caught.add(closest.name);closest.visible=false;
@@ -443,12 +448,12 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     if(g.id===3){
       const delta=now()-g.bite;
-      if(delta>1450+1000*w().life.bait||dist(pos,at(r,0,10))>6)return finish('The fish escaped',0);
+      if(delta>1250+1000*w().life.bait||dist(pos,at(r,0,10))>6)return finish('The fish escaped',0);
       float.position.y=delta>=0?.09:.7+.15*Math.sin(t*5);
       actions.cast(g,r,float);
       if(delta>=0&&!g.sound){audio.playCollect(3);g.sound=true;}
-      show(delta>=0?'A bite! Reel now!':'Watch the float…','Reel in',()=>{
-        if(now()<g.bite||now()>g.bite+1450+1000*w().life.bait)return finish('The fish escaped',0);
+      show(delta>=0?'A bite! Reel now!':delta> -650?'Ripples… wait!':'Watch the float…','Reel in',()=>{
+        if(now()<g.bite||now()>g.bite+1250+1000*w().life.bait)return finish('The fish escaped',0);
         const caught=fish(Math.random(),sun.night);
         const speciesId=['Silver minnow','Rare sunfin','Moon koi'].indexOf(caught[0]);
         fair.find(0,(w().life.fish&(1<<speciesId))?undefined:speciesId);
@@ -461,7 +466,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(g.id===4){
       const step=shelves[g.i];
       show(title+'Hop to '+(g.i+1)+'/5 · '+destination(step,step.y+.15),'',null,true);
-      if(dist(pos,step)<2.95&&Math.abs(pos.y-step.y)<.12&&cat.velocity.y<=0){
+      if(dist(pos,step)<2.72&&Math.abs(pos.y-step.y)<.12&&cat.velocity.y<=0){
         audio.playCollect(++g.i);if(g.i===5)finish('Summit reached',105);
       }
     }
@@ -472,7 +477,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       const d=destination(next);
       if(elapsed<0)return show('Start in '+Math.ceil(-elapsed)+'s · '+(g.count||1)+' racers · Stay in the ring','',null,true);
       show(title+'Ring '+(g.i+1)+'/7 · '+d,'',null,true);
-      if(!g.online&&dist(pos,next)<3.4){audio.playCollect(2);if(++g.i===7)finish('Time trial complete',75);}
+      if(!g.online&&dist(pos,next)<3.05){audio.playCollect(2);if(++g.i===7)finish('Time trial complete',75);}
     }
   }
   function climate(){
@@ -571,7 +576,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       }
     }
     const home=point(0,-7);
-    const plant=point(-5.6,-13);
+    const plant=point(-6.6,-14.08);
     if(has('seeds')&&dist(pos,plant)<4){
       const crop=w().garden;
       if(!crop){
@@ -710,14 +715,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
         pos.x=b.x+b.radius*Math.cos(a);pos.z=b.z+b.radius*Math.sin(a);
       }
     }
-    if(up&&(Math.abs(pos.x)>5.4||Math.abs(pos.z+7)>3.35))up=false;
+    if(up&&(Math.abs(pos.x)>6.3||Math.abs(pos.z+7)>3.95))up=false;
     floor=up?5:0;
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
       if(d<=7)floor=.37+.68*Math.min(4,Math.floor(7-d));
     }
     if(area?.id===4){
-      if(!cat.isPouncing&&w().life.active!==4){cat.velocity.x*=1.052;cat.velocity.z*=1.052;}
+      if(!cat.isPouncing&&village.companion()!==4){cat.velocity.x*=1.052;cat.velocity.z*=1.052;}
       if(course)for(const step of shelves)if(dist(pos,step)<3.08&&pos.y>=step.y-.36&&cat.velocity.y<=0)floor=step.y;
     }
     if(pos.y<=floor && cat.velocity.y<=0){
