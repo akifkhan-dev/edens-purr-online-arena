@@ -10,7 +10,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
   }
   function close(){
     if(!open)return;
-    open=false;restore();base=null;bar.hidden=true;
+    open=false;api.onShot=null;api.onClose?.();restore();base=null;bar.hidden=true;
     document.body.classList.remove('taking-photo');
     camera.fov=eye.fov;camera.near=eye.near;camera.updateProjectionMatrix();cat.root.visible=true;
   }
@@ -18,6 +18,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
     clear();open=true;bar.hidden=false;first=false;pose=0;
     el('photo-yaw').value='0';el('photo-pitch').value='16';el('photo-zoom').value='45';
     el('photo-view').textContent='Cat eyes';el('photo-pose').textContent='Pose · Natural';
+    el('photo-status').textContent=api.onShot?'Save or download your assignment':'';
     eye={fov:camera.fov,near:camera.near};
     const v=cat.visualGroup;
     base={p:v.position.clone(),r:v.rotation.clone(),s:v.scale.clone(),h:cat.headGroup.rotation.clone(),e:cat.eyeGroup.scale.clone()};
@@ -36,7 +37,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
       const d=11*Math.cos(pitch);
       camera.position.set(p.x+d*Math.sin(yaw),p.y+1.8+11*Math.sin(pitch),p.z+d*Math.cos(yaw));
       camera.lookAt(p.x,p.y+1.8,p.z);
-      if(pose)v.rotation.y=yaw;
+      if(pose||api.portrait)v.rotation.y=yaw;
       if(pose===1)cat.headGroup.rotation.z=.35;
       if(pose===2){v.scale.y*=.68;cat.eyeGroup.scale.y=.08;}
       if(pose===3){v.position.y+=1;cat.headGroup.rotation.x=-.3;}
@@ -49,7 +50,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
   function capture(full){
     frame();renderer.render(current()?.scene||scene,camera);
     const source=renderer.domElement;
-    if(full)return download(source.toDataURL('image/jpeg',.95));
+    if(full){download(source.toDataURL('image/jpeg',.95));shot();return;}
     if(w.story.pics.length>=6){el('photo-status').textContent='Album full · Remove a photo first';return;}
     const c=document.createElement('canvas');
     const scale=Math.min(1,360/Math.max(source.width,source.height));
@@ -59,6 +60,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
     if(pic.length>80000){el('photo-status').textContent='Photo too large · Try Download';return;}
     w.story.pics.push(pic);
     if(!explore.commit()){w.story.pics.pop();el('photo-status').textContent='Storage full';return;}
+    shot();
     el('photo-status').textContent='Saved · '+w.story.pics.length+'/6';
   }
   function gallery(){
@@ -81,5 +83,7 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
     'photo-pose':()=>{pose=(pose+1)%4;el('photo-pose').textContent='Pose · '+['Natural','Curious','Sleepy','Leap'][pose];},
     'photo-save':()=>capture(false),'photo-download':()=>capture(true),'photo-album':gallery,'house-album':gallery};
   for(const [id,fn] of Object.entries(handlers))el(id).onclick=fn;
-  return {frame,get active(){return open;},stop(){close();album.close();body.replaceChildren();for(const id in handlers)el(id).onclick=null;}};
+  function shot(){const cb=api.onShot;api.onShot=null;cb?.();}
+  const api={frame,get active(){return open;},stop(){close();album.close();body.replaceChildren();for(const id in handlers)el(id).onclick=null;}};
+  return api;
 }

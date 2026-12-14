@@ -759,3 +759,44 @@ test('festival calendar covers six themes, validates unlocks and bounds private 
     assert.equal(validStory({...s,...change}),false);
   }
 });
+
+test('all six careers require ordered stops, correct district and delay, and pay once',async()=>{
+  const {jobs,spots,trade,wallet,validWallet,stockFor}=await import('../public/js/town-rules.js');
+  const a=wallet(),at=i=>({x:spots[i][1],z:spots[i][2],course:spots[i][3]??41});
+  let now=1800000000000;
+  for(const [item,[,steps]] of jobs.entries()){
+    assert.equal(trade(a,{op:'start',item},at(0),now),undefined);
+    for(const [step,[site]] of steps.entries()){
+      const work={op:'work',step,item};
+      assert.ok(trade(a,work,at(site),now));
+      now+=15000;
+      assert.ok(trade(a,work,{course:-1,x:0,z:0},now));
+      assert.equal(trade(a,work,at(site),now),undefined);
+      assert.ok(trade(a,work,at(site),now));
+      assert.ok(validWallet(a));
+    }
+  }
+  assert.equal(a.crystals,2);
+  assert.deepEqual(a.done,[1,1,1,1,1,1]);
+  for(const [i,item] of stockFor(now).entries()){
+    assert.ok(trade(a,{op:'buy',item},at(0),now));
+    assert.equal(trade(a,{op:'buy',item},at(i+2),now),undefined);
+    assert.ok(validWallet(a));
+    assert.ok(trade(a,{op:'buy',item},at(i+2),now));
+    assert.equal(trade(a,{op:'resell',item},at(0),now),undefined);
+    assert.ok(trade(a,{op:'resell',item},at(0),now));
+  }
+  assert.notDeepEqual(stockFor(now),stockFor(now+604800000));
+});
+
+test('family growth, guardians, offline wallets and old Explore slots survive reload',async()=>{
+  const {newWorld,readWorld}=await import('../public/js/explore.js');
+  const {wallet,growth}=await import('../public/js/town-rules.js');
+  const w=readWorld(JSON.stringify(newWorld('Legacy')));
+  const k={parent:-1,name:'Miso',bond:1,born:1000,next:0,tricks:1,colour:42,patch:3,pattern:1};
+  w.family={kids:[k],active:0,practice:wallet()};
+  assert.deepEqual(readWorld(JSON.stringify(w)).family,w.family);
+  assert.ok(growth(k,1000)<1);assert.equal(growth(k,172801000),1);
+  k.parent=0;assert.throws(()=>readWorld(JSON.stringify(w)));
+  k.parent=-1;w.family.practice.coins=-1;assert.throws(()=>readWorld(JSON.stringify(w)));
+});

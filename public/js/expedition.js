@@ -1,3 +1,4 @@
+import {town} from './town.js';
 import {afterglow} from './afterglow.js';
 import {haven} from './haven.js';
 import {arcades,rankPanel} from './explore-rank.js';
@@ -44,6 +45,11 @@ function land(T,r,course=false){
       disc(0x553c35,x,h/2,z,.73,h,.73);
       for(let k=0;k<3;k++)ball([0x19634f,0x308968,0x75b255][k],x+Math.cos(k*2)*1.26,h+k,z+Math.sin(k*2),3.1,2.55,3);
       for(let k=0;k<5;k++)ball(0x147557,x+Math.sin(k)*2,h-1.8,z+Math.cos(k)*2,.24,1.64,.27);
+      for(let b=0;b<5;b++){
+        const u=x+Math.sin(b*1.257)*2.2,v=z+Math.cos(b*1.257)*2.2;
+        ball(b%2?0x78b84b:0x429762,u,h+1+Math.sin(b*3),v,1.62,1.58,1.63);
+        ball(i%2?0xf4894e:gold,u,h-.5,v,.26,.34,.27);
+      }
       ball(gold,x+1,1,z,.18,.18,.18);
     }
   }else if(r.id===1){
@@ -233,6 +239,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
   const extras=afterglow({T,world,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
+  const borough=town({T,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -754,7 +761,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);if(!course)secrets.update(t,dt,sun,false);
+    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -789,7 +796,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,reflect:borough.reflect,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -802,7 +809,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

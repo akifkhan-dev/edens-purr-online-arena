@@ -663,3 +663,24 @@ test('friend requests protect gifts, house invites and co-op trail rewards',{tim
   await send(a,'remove',bob);
   assert.equal((await send(b,'list')).friends.length,0);
 });
+
+test('regional player shops escrow stock and only one buyer can purchase a crate',async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join(),{socket:c}=await join();
+  const act=(s,op,args)=>s.timeout(1800).emitWithAck('town:act',{op,...args});
+  for(const s of [a,b,c]){s.emit('field:join');await once(s,'field:state');}
+  assert.ok((await act(a,'start',{item:1})).error);
+  a.emit('field:pose',{course:41,x:-12,z:12,y:0,angle:0});await wait(135);
+  assert.equal((await act(a,'snack',{item:0})).wallet.snacks[0],1);
+  const sale=await act(a,'list',{item:0,price:10});
+  assert.equal(sale.stock[0],0);
+  const id=sale.stalls[0].id;
+  assert.ok((await act(a,'take',{id})).error);
+  const buys=await Promise.all([b,c].map(s=>act(s,'take',{id})));
+  assert.equal(buys.filter(r=>r.error).length,1);
+  const won=buys.find(r=>!r.error);
+  assert.equal(won.wallet.coins,20);assert.equal(won.stock[0],2);
+  assert.equal((await act(a,'view')).wallet.coins,37);
+  assert.ok((await act(a,'withdraw',{id})).error);
+  assert.equal((await act(a,'start',{item:0})).wallet.task.step,0);
+});

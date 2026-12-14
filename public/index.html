@@ -778,6 +778,7 @@
       <small id="drop-clock"></small>
       <button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="town-open">Town &amp; family</button>
       <button id="calendar-open">Calendar</button>
       <button id="friends-open">Friends</button>
       <button id="photo-start">Camera</button>
@@ -798,6 +799,8 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="borough" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Bellflower</h2><section></section></dialog>
+    <dialog id="screening" class="eden-window"><canvas width="720" height="360"></canvas><form method="dialog"><button>Leave cinema</button></form></dialog>
     <dialog id="circle" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Friends</h2><section></section></dialog>
     <dialog id="almanac" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Island calendar</h2><section></section></dialog>
     <dialog id="memories" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>House album</h2><section></section></dialog>
@@ -826,6 +829,7 @@
       <button id="cat-view" hidden>Cat view</button>
       <button id="arcade-duel" hidden>Find rival</button>
       <button id="festival-social" hidden>Social</button>
+      <button id="town-guide" hidden>Town</button>
       <button id="back-island">← Back to island</button>
     </div>
     <label id="lane" hidden>Aim <input type="range" id="lane-aim" min="-5" max="5" step=".1" value="0" aria-label="Aim at pins"></label>
@@ -3715,6 +3719,7 @@
                 const cfg = CAT_BREEDS[breedKey];
                 const [bodyColor,bellyColor,patchColor1,patchColor2]=collection.find(i=>i.id===this.skin)?.colors ||
                     [cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2];
+                this.familyCoat={colour:new THREE.Color(bodyColor).getHex(),patch:new THREE.Color(patchColor1??bellyColor).getHex(),pattern:cfg.siameseMask?2:patchColor1?1:0};
                 const sitting = !!cfg.sittingPose;
                 const offset = cfg.shortLegs && !sitting ? -.14 : 0;
                 const width = cfg.stockyBuild || cfg.cloudUltraFluff ? 1.08 : (cfg.sleekBuild ? .91 : 1);
@@ -5303,8 +5308,10 @@
             scene.fog.color.setHex(night?0x534772:color);
             scene.fog.density=weather==='Mist'?.022:weather==='Snow'?.012:night?.009:.005;
             if(phase==='Sunset'||phase==='Sunrise'){
-                hemiLight.color.setHex(0xffbea4);
-                dirLight.color.setHex(0xffac63);
+                scene.fog.density=weather==='Mist'?.022:.008;
+                hemiLight.color.setHex(0xffc6aa);
+                dirLight.color.setHex(0xffad72);
+                dirLight.intensity=1.05;
             }
         }
         const explore=initExplore({
@@ -7728,6 +7735,7 @@
             localPlayer.updateVisibility();
             botPlayers.forEach(bot => bot.updateVisibility());
             remotePlayers.forEach(rp => rp.updateVisibility());
+            if(journey&&!journey.stage)journey.reflect();
             renderer.render(journey?.stage||scene, camera);
         }
 

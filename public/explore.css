@@ -273,3 +273,10 @@ body:not(.roaming) #meteor {display:none}
 #lens input {width:min(27vw,150px);accent-color:#ffb758;touch-action:none}
 #lens button {font-size:13px;padding:7px 10px}
 #lens #photo-save {background:#ffcb70;color:#361b31}
+
+#wander #town-open,#town-guide,#screening button {border-radius:15px;background:#86405c;color:#fff4db;padding:9px 13px;font-weight:800}
+#borough h2 {color:#71334d;letter-spacing:-.03em}
+#borough section button:hover {background:#88445e}
+#screening canvas {width:100%;border-radius:16px;margin:0 auto 12px}
+.taking-photo #course-hud {visibility:hidden!important}
+@media(max-width:620px){#course-hud:has(#town-guide:not([hidden])) #course-help{display:none}}

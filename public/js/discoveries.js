@@ -22,6 +22,14 @@ export function passage(T,world,d){
       for(const z of [-1.24,1.24])ball(d.route?0x6cf4ff:gold,s*3.1,1.8,z,.3,.38,.3);
     }
     for(let i=-3;i<=3;i++)disc(0xb49a89,0,.07,i,2,.06,.52);
+    for(const s of [-1,1]){
+      for(let j=0;j<6;j++){
+        const x=s*(3.6+.53*Math.sin(j));
+        ball(j%2?teal:0x66a358,x,2.91+.42*Math.cos(j),Math.sin(j*3)*1.34,.46,.52,.51);
+        ball(j%2?gold:ivory,x,3+.43*Math.cos(j),1.32,.13,.14,.14);
+      }
+      for(let j=0;j<12;j++)ball(j%2?gold:ivory,2.41*Math.cos(j*.52),.34+3.5*Math.abs(Math.sin(j*.52)),s*.85,.074,.074,.074);
+    }
     ball(0x191738,0,.3,0,2.88,4.13,.85);
   });
   g.position.set(d.x,0,d.z);

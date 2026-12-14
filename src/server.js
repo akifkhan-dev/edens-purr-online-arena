@@ -295,7 +295,7 @@ export async function createEdenServer() {
     let lastPose=0,pose;
     const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
     const quitDuel=duels(socket,()=>room?.region,inField,()=>pose);
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(40).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(43).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -506,6 +506,11 @@ export async function createEdenServer() {
       for(const p of result.friends)p.online=online.has(p.code);
       return result;
     });
+    houseEvent('town:act',z.object({
+      op:z.enum(['view','start','quit','work','snack','eat','buy','equip','resell','sell','list','withdraw','take']),
+      item:z.number().int().min(0).max(11).optional(),step:z.number().int().min(0).max(5).optional(),
+      price:z.number().int().min(1).max(99).optional(),id:z.string().uuid().optional()
+    }).strict(),req=>inField()?db.exchange(room.region,userId,club.name(),{kind:'town',...req},pose):{error:'Enter Explore first'});
     houseEvent('market:act',z.object({
       kind:z.enum(['view','order','swap','cancel','craft','bonus','note']),
       item:z.number().int().min(0).max(11).optional(),want:z.number().int().min(0).max(11).optional(),
