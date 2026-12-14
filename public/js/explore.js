@@ -7,6 +7,27 @@ export const sites=[
   {name:'Lagoon arch',x:0,z:100,color:0x159e99}
 ];
 
+// The next landmark only appears when the previous bell has rung.
+export const trail=[
+  {name:'Dawn bell',x:6,z:30,action:'walk',hint:'Walk into the glowing circle',color:0xffad41},
+  {name:'Sky bell',x:51,z:31,action:'hop',hint:'Hop inside the circle',color:0x46dfee},
+  {name:'Moon bell',x:68,z:-27,action:'purr',hint:'Purr inside the circle (💖 or P)',color:0xbd8aff}
+];
+
+export function ringBell(w,p,action) {
+  const stage=w.trailStep??0, bell=trail[stage];
+  if(!bell || action!==bell.action || Math.hypot(p.x-bell.x,p.z-bell.z)>4.5) return;
+  const complete=stage+1===trail.length;
+  const points=complete?150:50;
+  w.trailStep=stage+1;
+  w.points+=points;
+  if(complete && !w.owned.includes('moonarch')) w.owned.push('moonarch');
+  return {name:bell.name,points,complete,step:w.trailStep};
+}
+
+export const paints=['lagoon','plum'];
+export const validPaint=items=>paints.filter(id=>items.includes(id)).length<=1;
+
 // Shell pieces remain installed. Furnishings can be put away and restored for free.
 export const catalogue=[
   ['deck','Honey oak floor',40,'','Structure'],
@@ -20,12 +41,18 @@ export const catalogue=[
   ['path','Stepping stones',50,'','Garden'],
   ['pots','Daisy planters',90,'','Garden'],
   ['fence','Picket fence',120,'','Garden'],
-  ['lamps','Firefly lanterns',150,'','Garden']
+  ['lamps','Firefly lanterns',150,'','Garden'],
+  ['pond','Lily pond',110,'','Garden'],
+  ['swing','Porch swing',140,'','Garden'],
+  ['moonarch','Moonbell arch',0,'','Garden'],
+  ['lagoon','Lagoon blue',75,'roof','Paint'],
+  ['plum','Mulberry',75,'roof','Paint']
 ].map(([id,name,cost,needs,section])=>({id,name,cost,needs,section}));
 
 export function install(state,id) {
   const item=catalogue.find(i=>i.id===id);
   if (!item) return false;
+  if(id==='moonarch' && !state.owned.includes(id)) return false;
   if (state.owned.includes(id)) {
     if (item.section==='Structure') return false;
     if (state.hidden.includes(id)) state.hidden=state.hidden.filter(i=>i!==id);
@@ -35,7 +62,19 @@ export function install(state,id) {
     state.points-=item.cost;
     state.owned.push(id);
   }
+  if(paints.includes(id) && !state.hidden.includes(id)){
+    for(const other of paints) if(other!==id && state.owned.includes(other) && !state.hidden.includes(other)) state.hidden.push(other);
+  }
   return true;
+}
+
+export function previewLayout(w,id) {
+  const sample={...w,points:Infinity,owned:[...w.owned],hidden:[...w.hidden]};
+  const item=catalogue.find(i=>i.id===id);
+  if(!item || (id==='moonarch' && !w.owned.includes(id)))return;
+  if(item.needs && !sample.owned.includes(item.needs))Object.assign(sample,previewLayout(sample,item.needs));
+  if(!sample.owned.includes(id)||sample.hidden.includes(id))install(sample,id);
+  return sample;
 }
 
 export function scatter(others,player,random=Math.random) {
@@ -43,7 +82,7 @@ export function scatter(others,player,random=Math.random) {
     const a=random()*Math.PI*2;
     const r=17+random()*(ISLAND_RADIUS-23);
     const x=Math.cos(a)*r, z=Math.sin(a)*r;
-    if (plots.some(p=>Math.hypot(p.x-x,p.z-z)<12) || Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
+    if (trail.some(p=>Math.hypot(x-p.x,z-p.z)<6) || plots.some(p=>Math.hypot(p.x-x,p.z-z)<12) || Math.hypot(x-player.x,z-player.z)<6 || others.some(p=>Math.hypot(x-p.x,z-p.z)<4)) continue;
     return {x,z};
   }
   return {x:0,z:19};
@@ -52,7 +91,7 @@ export function newWorld(name) {
   const drops=[{x:0,z:14},{x:0,z:10},{x:2,z:6},{x:-3,z:2},{x:5,z:-2},{x:-6,z:-5}];
   const player={x:0,z:18,yaw:0,pitch:.48,heading:Math.PI};
   while (drops.length<PICKUP_COUNT) drops.push(scatter(drops,player));
-  return {version:1,name,points:0,yarn:0,orbs:0,owned:[],hidden:[],visited:[],drops,player};
+  return {version:1,name,trailStep:0,dusk:false,points:0,yarn:0,orbs:0,owned:[],hidden:[],visited:[],drops,player};
 }
 export function readWorld(value) {
   const w=JSON.parse(value);
@@ -60,6 +99,15 @@ export function readWorld(value) {
       ![w.owned,w.hidden,w.visited,w.drops].every(Array.isArray) ||
       !w.player || ![w.player.heading,w.player.pitch,w.player.yaw].every(Number.isFinite) ||
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
+  w.trailStep??=0;
+  w.dusk=w.dusk===true;
+  if(!Number.isInteger(w.trailStep)||w.trailStep<0||w.trailStep>trail.length||
+     ![w.orbs,w.yarn].every(n=>Number.isSafeInteger(n)&&n>=0)||
+     ![w.player,...w.drops].every(p=>Number.isFinite(p.x)&&Number.isFinite(p.z))||
+     !w.owned.every(id=>catalogue.some(i=>i.id===id && (!i.needs||w.owned.includes(i.needs)))) ||
+     !w.hidden.every(id=>w.owned.includes(id)&&!catalogue.some(i=>i.id===id&&i.section==='Structure'))||
+     !validPaint(w.owned.filter(id=>!w.hidden.includes(id))) ||
+     (w.trailStep===trail.length)!==w.owned.includes('moonarch')) throw Error('Invalid save');
   w.drops.length=Math.min(PICKUP_COUNT,w.drops.length);
   for(let i=0;i<w.drops.length;i++) {
     const d=w.drops[i];
@@ -241,11 +289,38 @@ function neighborhood({socket,render,clear,visit,active}) {
   };
 }
 
-export function initExplore({socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
+export function initExplore({light,beacon,socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
   const slots=el('worlds'),shop=el('builder'),hud=el('wander'),list=el('save-list');
   let state=null,key,elapsed=0,guide=0,guideTime=0,section='Structure',lastWrite;
   const village=neighborhood({socket,render,clear,visit,active:()=>!!state});
-  let lastLayout;
+  let lastLayout,preview,interior=false;
+  const quest=el('trail');
+  const trailGuide=sites.length+1;
+  function updateTrail(){
+    const next=trail[state.trailStep];
+    quest.textContent=next?'✦ Moonbell '+state.trailStep+'/3':'✓ Moonbell arch';
+    quest.setAttribute('aria-pressed',String(guide===trailGuide));
+    el('trail-clue').textContent=next&&guide===trailGuide?next.hint+' · '+(state.trailStep+1)+'/3':'';
+    beacon(next);
+  }
+  function attempt(action,pos){
+    if(!state || shop.open || el('neighbors').open) return;
+    const result=ringBell(state,pos,action);
+    if(!result)return;
+    guide=result.complete?0:trailGuide;
+    guideTime=0;
+    if(result.complete) rebuild(state);
+    updateTrail();balance();save();reward(result);
+  }
+  function lighting(){
+    light(state.dusk);
+    el('dusk').textContent=state.dusk?'☀ Day':'☾ Dusk';
+  }
+  el('dusk').onclick=()=>{state.dusk=!state.dusk;lighting();save();};
+  quest.onclick=()=>{
+    if(state.trailStep===trail.length){section='Garden';build();el('house-items').lastElementChild.scrollIntoView({block:'nearest'});return;}
+    guide=guide===trailGuide?0:trailGuide;guideTime=0;updateTrail();
+  };
   function save() {
     if (!state) return false;
     const status=el('save-status');
@@ -285,6 +360,7 @@ export function initExplore({socket,render,visit,enter,exit,view,position,rebuil
     lastLayout=null;
     el('share-home').checked=state.shared!==false;
     enter(state);
+    lighting();updateTrail();
     village.start();
     hud.hidden=false;
     balance();
@@ -329,34 +405,61 @@ export function initExplore({socket,render,visit,enter,exit,view,position,rebuil
   }
   function shopPage() {
     balance();
+    el('house-preview').textContent=preview?'Preview · '+preview.name:'';
+    el('house-angle').textContent=interior?'Show roof':'See inside';
     const items=el('house-items');
     items.replaceChildren();
     for (const tab of shop.querySelectorAll('[data-section]')) tab.setAttribute('aria-pressed',String(section===tab.dataset.section));
     for (const item of catalogue.filter(i=>i.section===section)) {
       const owned=state.owned.includes(item.id), fixed=item.section==='Structure';
+      const locked=item.id==='moonarch'&&!owned;
       const need=item.needs && !state.owned.includes(item.needs);
       const name=node('div','');
-      name.append(node('strong',item.name),node('small',need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
-      const buy=button(owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
+      name.append(node('strong',item.name),node('small',locked?'Finish the Moonbell Trail':need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
+      const buy=button(locked?'Locked':owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
         if (!install(state,item.id)) return;
+        preview=null;
+        if(item.section==='Furniture')interior=true;
+        if(item.section==='Paint'||item.id==='roof')interior=false;
         rebuild(state);
         save();
         shopPage();
       });
       buy.dataset.build=item.id;
-      buy.disabled=owned?fixed:need||item.cost>state.points;
+      buy.disabled=locked||(owned?fixed:need||item.cost>state.points);
       const row=node('div','','world-row');
-      row.append(name,buy);
+      row.append(name);
+      if(!locked && (!owned||state.hidden.includes(item.id))) {
+        const trying=preview===item;
+        const tryButton=button(trying?'Undo':'View',()=>{
+          preview=trying?null:item;
+          interior=item.section==='Furniture';
+          rebuild(trying?state:previewLayout(state,item.id));
+          shopPage();
+        });
+        tryButton.className='try-item';
+        tryButton.setAttribute('aria-label',(trying?'Undo preview of ':'Preview ')+item.name);
+        row.append(tryButton);
+      }
+      row.append(buy);
       items.append(row);
     }
   }
+  shop.onclose=()=>{
+    if(state && preview) rebuild(state);
+    preview=null;interior=false;clear();
+  };
+  el('house-angle').onclick=()=>{interior=!interior;shopPage();};
   function build() {
     if(!state) return;
     clear();
     shopPage();
     shop.showModal();
   }
-  for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{section=tab.dataset.section;shopPage();};
+  for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{
+    if(preview)rebuild(state);
+    preview=null;section=tab.dataset.section;interior=section==='Furniture';shopPage();
+  };
   el('share-home').onchange=e=>{
     state.shared=e.target.checked;
     if(!save()) {
@@ -376,11 +479,15 @@ export function initExplore({socket,render,visit,enter,exit,view,position,rebuil
     state=null;
     exit();
   };
-  el('guide').onclick=()=>{guide=(guide+1)%(sites.length+1);};
+  el('guide').onclick=()=>{
+    guide=guide===trailGuide?0:(guide+1)%trailGuide;guideTime=0;updateTrail();
+  };
   window.addEventListener('pagehide',save);
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
   return {
-    connect:village.connect,
+    save,connect:village.connect,
+    attempt,
+    get interior(){return shop.open && interior;},
     suspend() {
       village.stop();
       save();
@@ -403,10 +510,11 @@ export function initExplore({socket,render,visit,enter,exit,view,position,rebuil
       elapsed+=dt;
       if (results.length) balance();
       if (results.length || elapsed>=5) {elapsed=0;save();}
+      if(!state.trailStep)attempt('walk',pos);
       guideTime-=dt;
       if(guideTime>0 && !results.length) return;
       guideTime=.1;
-      const nearest=guide?sites[guide-1]:state.drops.reduce((a,b)=>
+      const nearest=guide===trailGuide?trail[state.trailStep]:guide?sites[guide-1]:state.drops.reduce((a,b)=>
         (a.x-pos.x)**2+(a.z-pos.z)**2<(b.x-pos.x)**2+(b.z-pos.z)**2?a:b);
       const destination=nearest.name||'Pickup';
       const dx=nearest.x-pos.x,dz=nearest.z-pos.z;

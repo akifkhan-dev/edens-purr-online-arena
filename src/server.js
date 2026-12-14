@@ -9,7 +9,7 @@ import cors from 'cors';
 import { Server as SocketIOServer } from 'socket.io';
 import { z } from 'zod';
 
-import { catalogue, plots } from '../public/js/explore.js';
+import { catalogue, plots, validPaint } from '../public/js/explore.js';
 import { db } from './db/database.js';
 import {
   sessionMiddleware,
@@ -291,7 +291,7 @@ export async function createEdenServer() {
       slot:z.number().int().min(1).max(3),
       items:z.array(z.enum(catalogue.map(item=>item.id))).max(catalogue.length)
     }).strict(),async({slot,items})=>{
-      if(new Set(items).size!==items.length ||
+      if(!validPaint(items) || new Set(items).size!==items.length ||
          catalogue.some(i=>items.includes(i.id)&&i.needs&&!items.includes(i.needs)))
         return {error:'Invalid layout'};
       const ordered=catalogue.map(i=>i.id).filter(id=>items.includes(id));

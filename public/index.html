@@ -543,6 +543,12 @@
     <!-- ===================================================================== -->
     <!-- MAIN IN-GAME HUD OVERLAY -->
     <!-- ===================================================================== -->
+    <dialog id="graphics-help" class="eden-window" aria-labelledby="graphics-title">
+      <h2 id="graphics-title">3D view unavailable</h2>
+      <p id="graphics-message"></p>
+      <button class="club-action" onclick="location.reload()">Reload game</button>
+    </dialog>
+    <div id="streak-meter" hidden><span></span><i></i></div>
     <div id="boop-feedback" role="status" aria-live="polite"></div>
     <div id="hud-overlay" class="fixed inset-0 pointer-events-none z-20 flex flex-col justify-between p-2.5 sm:p-4 hidden">
         
@@ -736,11 +742,14 @@
     <div id="wander" hidden>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
+      <button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
+      <button id="dusk">☾ Dusk</button>
       <button id="go-home">Go home</button>
       <button id="open-builder">Cat house</button>
       <button id="open-neighbors">Neighbors</button>
       <button id="save-world">Save</button>
       <button id="leave-world">Save &amp; exit</button>
+      <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
     <dialog id="neighbors" class="eden-window" aria-label="Neighbors">
@@ -756,11 +765,14 @@
       <form method="dialog"><button aria-label="Close builder">×</button></form>
       <h2>Cat house</h2>
       <strong id="shop-total"></strong>
-      <p>Build on your plot. Store and place owned decorations for free.</p>
+      <button id="house-angle">See inside</button>
+      <small id="house-preview" role="status"></small>
+      <p>View items for free. Undo or close to discard a preview. Store and place owned pieces for free.</p>
       <nav class="club-nav">
         <button data-section="Structure">Structure</button>
         <button data-section="Furniture">Furniture</button>
         <button data-section="Garden">Garden</button>
+        <button data-section="Paint">Paint</button>
       </nav>
       <div id="house-items"></div>
       <form method="dialog"><button class="club-action">Keep exploring</button></form>
@@ -1234,8 +1246,8 @@
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
         import { movement, analog, trackDrag } from "./js/arena-input.js";
-        import { initExplore, plots } from "./js/explore.js";
-        import { cottage, gates, meadow, mushroom, sweeper } from "./js/island-art.js";
+        import { initExplore, plots, trail } from "./js/explore.js";
+        import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import { ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
@@ -2302,11 +2314,29 @@
         // 4. THREE.JS SCENE & LEVEL-SPECIFIC BIOME ISLAND BUILDER
         // ============================================================================
         const canvas = document.getElementById('game-canvas');
-        const renderer = new THREE.WebGLRenderer({
+        function graphicsHelp(message) {
+            const win=document.getElementById('graphics-help');
+            document.getElementById('graphics-message').textContent=message;
+            if(!win.open) win.showModal();
+        }
+        let renderer;
+        try {
+          renderer = new THREE.WebGLRenderer({
             canvas,
             antialias: true,
             preserveDrawingBuffer: false
+          });
+        } catch (error) {
+            graphicsHelp('This browser could not start 3D graphics. Enable hardware acceleration or try a WebGL-enabled browser. Check your connection and reload.');
+            throw error;
+        }
+        canvas.addEventListener('webglcontextlost',e=>{
+            e.preventDefault();
+            clearControls();
+            if(explore.active)explore.save();
+            graphicsHelp('Graphics paused. Waiting for your browser to restore the 3D view.');
         });
+        canvas.addEventListener('webglcontextrestored',()=>document.getElementById('graphics-help').close());
         renderer.setSize(window.innerWidth, window.innerHeight);
         const smallDevice = matchMedia('(pointer:coarse)').matches || navigator.deviceMemory <= 4;
         const maxRatio = Math.min(window.devicePixelRatio || 1, smallDevice ? 1.35 : 1.75);
@@ -2578,7 +2608,7 @@
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
                 const near=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
-                if((explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
+                if((explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + (i % 3) * 0.22);
@@ -4582,19 +4612,41 @@
         const orbMaterial=new THREE.MeshPhongMaterial({color:0xe92972,emissive:0x67113d,shininess:48});
         const orbitGeo=new THREE.TorusGeometry(.72,.046,6,24);
         const orbitMat=new THREE.MeshBasicMaterial({color:0xffdf81});
+        // Keep simulation positions independent of the three GPU batches.
+        function pickupBatch(geometry,material) {
+            const batch=new THREE.InstancedMesh(geometry,material,PICKUP_COUNT);
+            batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+            batch.frustumCulled=false;
+            batch.count=0;
+            collectibleGroup.add(batch);
+            return batch;
+        }
+        const yarns=pickupBatch(pickupSphere,yarnMaterial),orbs=pickupBatch(pickupSphere,orbMaterial);
+        const bands=pickupBatch(orbitGeo,orbitMat);
+        const bandTilt=new THREE.Matrix4().makeRotationX(1.17);
+        const bandPose=new THREE.Matrix4();
+        const pickupBounds=new THREE.Sphere(new THREE.Vector3(),1);
+        function drawPickups(){
+            if(!collectibleGroup.visible)return;
+            yarns.count=orbs.count=bands.count=0;
+            if(!explore.building)for(const {mesh,type} of collectibles){
+                pickupBounds.center.copy(mesh.position);
+                if(!viewFrustum.intersectsSphere(pickupBounds))continue;
+                mesh.updateMatrix();
+                const target=type==='star'?orbs:yarns;
+                target.setMatrixAt(target.count++,mesh.matrix);
+                if(target===orbs) bands.setMatrixAt(bands.count++,bandPose.multiplyMatrices(mesh.matrix,bandTilt));
+            }
+            yarns.instanceMatrix.needsUpdate=orbs.instanceMatrix.needsUpdate=bands.instanceMatrix.needsUpdate=true;
+        }
         function spawnCollectible(type = 'yarn') {
-            const mesh=new THREE.Mesh(pickupSphere,type==='yarn'?yarnMaterial:orbMaterial);
+            const mesh=new THREE.Object3D();
             const value=type==='yarn'?20:35;
-            if(type==='star') {
-                const orbit=new THREE.Mesh(orbitGeo,orbitMat);
-                orbit.rotation.x=1.17;
-                mesh.add(orbit);
-            } else mesh.rotation.z=.52;
-
+            if(type==='yarn')mesh.rotation.z=.52;
             const angle = Math.random() * Math.PI * 2;
             const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
             mesh.position.set(Math.cos(angle) * r, 0.8, Math.sin(angle) * r);
-            collectibleGroup.add(mesh);
+
 
             collectibles.push({ id: `col_${collectibles.length}`, mesh, type, value, baseY: 0.8, phase: Math.random() * Math.PI * 2 });
         }
@@ -4935,10 +4987,43 @@
             const t=Math.max(0,Math.min(1,-(x*dx+z*dz)/Math.max(.001,dx*dx+dz*dz)));
             const inside=Math.abs(x)<5.7 && Math.abs(z)<4;
             const blocked=Math.abs(x+dx*t)<5.8 && Math.abs(z+dz*t)<4 && t>0 && t<1;
-            model.userData.shell.visible=explore.building || !(inside||blocked);
+            model.userData.shell.visible=explore.building ? !explore.interior : !(inside||blocked);
             if(model.userData.label) model.userData.label.visible=!inside;
         }
-        let homeModel,landmarks;
+        let homeModel,landmarks,trailModel;
+        function setLighting(dusk) {
+            const palette=getBiomeForLevel(arenaLevel());
+            hemiLight.color.setHex(dusk?0xb6b8ff:0xfff5f8);
+            hemiLight.intensity=dusk?.78:.98;
+            dirLight.color.setHex(dusk?0xffad7a:0xfff0d4);
+            dirLight.intensity=dusk?.62:.88;
+            scene.fog.color.setHex(dusk?0x836f9f:palette.fogColor);
+            scene.fog.density=dusk?.007:.0032;
+            renderer.setClearColor(dusk?0x433c74:palette.skyTop);
+            islandMesh.material.color.setHex(dusk?0x507d79:palette.groundColor).multiplyScalar(.55);
+            plazaMesh.material.color.setHex(dusk?0xb17c8a:palette.plazaColor).multiplyScalar(.55);
+            stars.visible=dusk;
+        }
+        const starCoords=[];
+        for(let i=0;i<380;i++){
+            const a=i*2.399963;
+            const y=8+(i*71%143);
+            starCoords.push(Math.cos(a)*205,y,Math.sin(a)*205);
+        }
+        const starField=new THREE.BufferGeometry();
+        starField.setAttribute('position',new THREE.Float32BufferAttribute(starCoords,3));
+        const stars=new THREE.Points(starField,new THREE.PointsMaterial({color:0xffeeb0,size:2.15,fog:false}));
+        stars.visible=false;
+        scene.add(stars);
+        function setBeacon(site) {
+            if(trailModel?.userData.site===site)return;
+            if(trailModel) {scene.remove(trailModel);disposeCatVisualGroup(trailModel);trailModel=null;}
+            if(site){
+                trailModel=shrine(THREE,site);
+                trailModel.userData.site=site;
+                scene.add(trailModel);
+            }
+        }
         function refreshHome(state) {
             if(homeModel) {
                 scene.remove(homeModel);
@@ -4948,6 +5033,8 @@
             scene.add(homeModel);
         }
         function setExplorerPose({x,z,yaw,pitch,heading}) {
+            localPlayer.isPouncing=false;
+            localPlayer.pounceTimer=0;
             localPlayer.position.set(x,0,z);
             localPlayer.rotationY=localPlayer.targetRotationY=heading;
             localPlayer.velocity.set(0,0,0);
@@ -4955,6 +5042,7 @@
             camPitch=pitch;
         }
         const explore=initExplore({
+            light:setLighting,beacon:setBeacon,
             socket:()=>multiplayerBridge?.socket,
             render:renderNeighborhood,
             visit({plot,name,slot}) {
@@ -4990,9 +5078,11 @@
                 landmarks=gates(THREE);
                 scene.add(landmarks);
                 collectibles.forEach((c,i)=>c.mesh.position.set(state.drops[i].x,.8,state.drops[i].z));
-                showViralClipMoment('Follow the arrow or tap it to find a gate. First visits earn 100 points!');
+                showViralClipMoment(state.trailStep===trail.length?'Welcome back! Your Moonbell arch is in the Garden tab.':'Tap ✦ Moonbell to follow three clues and unlock a garden arch!');
             },
             exit() {
+                setLighting(false);
+                setBeacon(null);
                 for(const model of [homeModel,landmarks]) {
                     scene.remove(model);
                     disposeCatVisualGroup(model);
@@ -5014,7 +5104,9 @@
                 if(drop) collectibles[event.i].mesh.position.set(drop.x,.8,drop.z);
                 audio.playCollect(2);
                 spawnBurstParticles(localPlayer.position,0xffc74d,10);
-                showViralClipMoment(event.name+' +'+event.points+' house pts');
+                showViralClipMoment(event.complete?'Moonbell arch unlocked in your garden! +150 house pts':
+                  event.name+' +'+event.points+' house pts'+(event.step?' · Follow the next bell':''));
+                if(event.complete)spawnBurstParticles(localPlayer.position,0xb87cff,40);
             },
             rebuild:refreshHome
         });
@@ -5108,6 +5200,14 @@
             return botById.get(id) || remotePlayers.get(id);
         }
 
+        const meter=document.getElementById('streak-meter');
+        let chainUntil=0;
+        function showChain(event) {
+            chainUntil=performance.now()+4000;
+            meter.hidden=false;
+            meter.firstElementChild.textContent=event.chain===1?'Grab another in 4s':
+              event.chain+' in a row  ·  +'+event.bonus+' bonus';
+        }
         function handleArenaEvent(event) {
             const cat = arenaCat(event.id);
             const active = gameStarted && !winnerCutsceneActive;
@@ -5119,6 +5219,7 @@
                 if (!active || !cat) return;
                 if (!sharedBots) cat.score += event.points;
                 if (cat.isLocal) {
+                    if(!spectating)showChain(event);
                     if (!sharedBots) {
                         playerProfile.walletPoints += Math.ceil(event.points * .5);
                         practiceProgress({type:'orb'});
@@ -6410,6 +6511,7 @@
             if (localPlayer.unconsciousTimer > 0 || localPlayer.freezeTimer > 0) return;
             audio.init();
             audio.playLoudPurr();
+            if(explore.active) explore.attempt('purr',localPlayer.position);
             localPlayer.purrWaveTimer = 1.2;
 	// Broadcast the purr animation to the other players.
 	    if (multiplayerBridge?.connected) {
@@ -6630,6 +6732,7 @@
         }
 
         function startRound(roundNum) {
+            meter.hidden=true;
             bufferedHop = bufferedBoop = 0;
             flashTime = 0;
             feedback.textContent = '';
@@ -6815,7 +6918,10 @@
             }
             if (bufferedHop > 0) {
                 bufferedHop -= dt;
-                if (localPlayer.triggerHop()) bufferedHop = 0;
+                if (localPlayer.triggerHop()) {
+                    bufferedHop = 0;
+                    if(explore.active) explore.attempt('hop',localPlayer.position);
+                }
             }
         }
         const actions = {
@@ -6824,6 +6930,9 @@
             KeyP: triggerDedicatedPurr, Digit1: triggerDedicatedPurr,
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
             Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
+            KeyB: () => { if(explore.active)document.getElementById('open-builder').click(); },
+            KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
+            KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
             KeyQ: activateTopScorerSuperpower,
             KeyR: () => { camYaw = 0; camPitch = .48; }
         };
@@ -7178,6 +7287,11 @@
         }
 
         function renderGame(dt) {
+            if(!meter.hidden) {
+                const remaining=chainUntil-performance.now();
+                if(remaining<=0 || !gameStarted || spectating || explore.active || winnerCutsceneActive) meter.hidden=true;
+                else meter.lastElementChild.style.transform='scaleX('+(remaining/4000)+')';
+            }
             if (podium) return podium.render(renderer,lowMotion.matches ? 0 : dt,camera.aspect);
             drawSparks();
             drawFeedback(dt);
@@ -7206,7 +7320,7 @@
             } else if (explore.building) {
                 const wide=camera.aspect>1;
                 const distance=wide?Math.max(23,44/camera.aspect):Math.max(29,24/camera.aspect);
-                camera.position.set(0,4+distance*.33,-7+distance);
+                camera.position.set(0,4+distance*(explore.interior?.72:.4),-7+distance);
                 camera.lookAt(wide?distance*camera.aspect*.18:0,wide?3:3-distance*.23,-7);
             } else if (spectating) {
                 const pos=focusCat().position;
@@ -7228,6 +7342,10 @@
             if (homeModel) {
                 localPlayer.root.visible=!explore.building;
                 cutAway(homeModel);
+                if(trailModel){
+                    trailModel.visible=!explore.building;
+                    trailModel.userData.animate(lowMotion.matches?0:arenaTime,camYaw);
+                }
             }
             camera.updateMatrixWorld();
             viewFrustum.setFromProjectionMatrix(viewMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
@@ -7236,6 +7354,7 @@
                 model.visible=!explore.building && viewFrustum.intersectsSphere(houseBounds);
                 if(model.visible) cutAway(model);
             }
+            drawPickups();
             localPlayer.updateVisibility();
             botPlayers.forEach(bot => bot.updateVisibility());
             remotePlayers.forEach(rp => rp.updateVisibility());

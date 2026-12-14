@@ -28,11 +28,74 @@ function studio(T,root) {
 }
 const cream=0xffdea6, oak=0x874433, rose=0xb82950, mint=0x187969, gold=0xffab35;
 
+// A brass bell with a flared lip and two cat ears, shared by the trail and reward.
+function chime(T,color) {
+  const bell=new T.Group();
+  const outline=[[.07,1.3],[.39,1.2],[.62,.96],[.68,.24],[.83,-.23],[1,-.43],[1,-.52],[.83,-.52],[.59,-.11],[.49,.7],[.06,1.08]];
+  const brass=new T.MeshStandardMaterial({color:0xf89d29,roughness:.38,metalness:.22,side:T.DoubleSide});
+  const shell=new T.Mesh(new T.LatheGeometry(outline.map(([x,y])=>new T.Vector2(x,y)),32),brass);
+  bell.add(shell);
+  const enamel=new T.MeshStandardMaterial({color,roughness:.42,emissive:color,emissiveIntensity:.18});
+  for(const [y,r] of [[-.45,.98],[.02,.746],[.91,.626]]) {
+    const band=new T.Mesh(new T.TorusGeometry(r,.068,8,32),enamel);
+    band.rotation.x=Math.PI/2;
+    band.position.y=y;bell.add(band);
+  }
+  for(const side of [-1,1]) {
+    const tip=new T.Mesh(new T.ConeGeometry(.305,.75,4),enamel);
+    tip.position.set(side*.445,1.23,0);
+    tip.rotation.z=-side*.34;bell.add(tip);
+  }
+  const clapper=new T.Mesh(new T.SphereGeometry(.31,16,12),enamel);
+  clapper.position.y=-.68;bell.add(clapper);
+  return bell;
+}
+
+export function shrine(T,site) {
+  const root=new T.Group();
+  root.position.set(site.x,0,site.z);
+  const {disc,ball,finish}=studio(T,root);
+  disc(mint,0,.021,0,4.6,.04,4.6);
+  disc(cream,0,.052,0,4.29,.04,4.29);
+  disc(site.color,0,.083,0,3.97,.04,3.97);
+  for(let i=0;i<16;i++) {
+    const a=i*Math.PI/8;
+    const x=Math.cos(a),z=Math.sin(a);
+    ball(cream,x*3.36,.118,z*3.36,.128,.086,.128);
+    if(i%4===2) {
+      disc(oak,4.46*x,.87,4.46*z,.19,1.74,.19);
+      ball(gold,4.46*x,1.95,4.46*z,.37,.49,.37);
+    }
+  }
+  finish();
+  const bell=chime(T,site.color);
+  bell.scale.setScalar(1.5);
+  const halo=new T.Mesh(new T.TorusGeometry(2.35,.045,8,64),new T.MeshBasicMaterial({color:0xffedaa}));
+  halo.position.y=3.67;
+  const sparks=new T.InstancedMesh(new T.OctahedronGeometry(.17),new T.MeshBasicMaterial({color:0xfff2b9}),12);
+  const temp=new T.Object3D();
+  for(let i=0;i<12;i++){
+    const a=i*Math.PI/6;
+    temp.position.set(2.86*Math.cos(a),3.43+1.7*Math.sin(a*3),2.86*Math.sin(a));
+    temp.scale.set(.7,1.6,.7);temp.updateMatrix();sparks.setMatrixAt(i,temp.matrix);
+  }
+  sparks.frustumCulled=false;
+  root.add(bell,halo,sparks);
+  root.userData.animate=(t,yaw)=>{
+    bell.position.y=3.55+.24*Math.sin(t*2);
+    bell.rotation.z=.16*Math.sin(t*1.8);
+    bell.rotation.y=halo.rotation.y=-yaw;
+    sparks.rotation.y=t*.54;
+  };
+  return root;
+}
+
 export function cottage(T,state) {
   const root=new T.Group();
   root.position.z=-7;
   const {box,ball,disc,ring,finish}=studio(T,root);
   const has=id=>state.owned.includes(id)&&!state.hidden.includes(id);
+  const tiles=has('lagoon')?[0x146078,0x2aa6ac]:has('plum')?[0x623573,0xa85a98]:[rose,0xd84462];
   disc(0x46794c,0,.012,0,10,.03,8);
   disc(0x65b574,0,.032,0,9.7,.025,7.75);
   if(has('deck')) {
@@ -62,12 +125,12 @@ export function cottage(T,state) {
       for (const side of [-1,1]) {
         for(let i=0;i<9;i++) {
           const x=(i+.5)*.66, y=7.39-x*.45;
-          box(i%2?rose:0xd84462,x*side,y,0,.84,.32,8.1,-side*.42);
+          box(tiles[i%2],x*side,y,0,.84,.32,8.1,-side*.42);
           box(cream,x*side,y-.12,4.09,.8,.34,.22,-side*.42);
           box(cream,side*i*.54,4.97+(2.22-i*.24)/2,3.18,.58,2.22-i*.24,.22);
         }
         // Little cat ears on the eaves.
-        const ear=new T.Mesh(new T.ConeGeometry(1,1.96,4),new T.MeshStandardMaterial({color:0xb5284c}));
+        const ear=new T.Mesh(new T.ConeGeometry(1,1.96,4),new T.MeshStandardMaterial({color:tiles[1]}));
         ear.position.set(side*3.7,6.55,2.8);
         ear.rotation.z=-side*.16;
         ear.scale.z=.55;
@@ -129,6 +192,40 @@ export function cottage(T,state) {
       ball(gold,side*2.5,3,7,.53,.73,.53);
       disc(rose,side*2.5,3.66,7,.47,.2,.47);
     }
+  }
+  if(has('pond')){
+    disc(0x76667a,-6.8,.052,8.6,3.05,.12,2.26);
+    disc(0x32989e,-6.8,.122,8.6,2.86,.05,2.08);
+    for(let i=0;i<15;i++){
+      const a=i*Math.PI*2/15;
+      ball(i%2?0x9c8792:0xdfb9a0,-6.8+2.88*Math.cos(a),.18,8.6+2.14*Math.sin(a),.54,.31,.45);
+    }
+    for(const [x,z] of [[-7.92,8.03],[-6.14,9.42]]){
+      disc(0x56984a,x,.18,z,.74,.065,.69);
+      for(let i=0;i<6;i++) ball(0xff8aa3,x+.245*Math.cos(i*1.047),.31,z+.245*Math.sin(i*1.047),.21,.19,.18);
+      ball(gold,x,.4,z,.146,.16,.146);
+    }
+  }
+  if(has('swing')){
+    for(const side of [-1,1]){
+      box(oak,6.8+side*2,2,8.52,.29,4,.32);
+      box(oak,6.8+side*2,.15,8.52,.42,.3,2.4);
+      for(const rope of [-1,1])disc(gold,6.8+side*1.48,2.62,8.52+rope*.51,.044,2.96,.044);
+    }
+    box(oak,6.8,4.04,8.52,4.95,.29,.32);
+    box(cream,6.8,1.12,8.52,3.47,.27,1.47);
+    box(cream,6.8,1.73,7.87,3.47,1.04,.21);
+    ball(rose,6.8,1.34,8.54,1.68,.219,.71);
+  }
+  if(has('moonarch')){
+    for(const side of [-1,1]){
+      disc(mint,side*3,2.72,10.6,.29,5.42,.29);
+      for(const y of [.34,4.96,5.67])disc(gold,side*3,y,10.6,.42,.3,.42);
+    }
+    box(mint,0,5.42,10.6,7.72,.52,.62);
+    box(gold,0,5.77,10.6,8.08,.21,.73);
+    const prize=chime(T,0xa675ff);
+    prize.scale.setScalar(.76);prize.position.set(0,4.53,10.6);root.add(prize);
   }
   finish();
   return root;

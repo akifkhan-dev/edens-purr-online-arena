@@ -55,3 +55,23 @@ body:has(#builder[open]) :is(#wander,#hud-overlay,#world-labels-container) {visi
 .plot-pages button {width:36px;height:34px;background:white;font-size:22px;border-radius:12px}
 .plot-pages button:disabled {opacity:.4}
 #neighbor-list button {background:#146d65;color:white}
+#streak-meter {pointer-events:none;position:fixed;left:50%;transform:translateX(-50%);bottom:18%;z-index:32;color:#fff8dd;background:#402f53ed;padding:7px 16px 10px;border-radius:16px;overflow:hidden;font-size:13px;font-weight:900;white-space:nowrap;box-shadow:0 4px 15px #37213b22}
+#streak-meter i {height:4px;position:absolute;left:0;bottom:0;width:100%;background:#ffcd65;transform-origin:left}
+#wander #trail {background:#ece4ff;color:#573687}
+#wander #trail[aria-pressed=true] {background:#573687;color:#fff}
+#wander #dusk {background:#283954;color:#fff1cc}
+#trail-clue {color:#573687;font-size:12px}
+#trail-clue:empty,#house-preview:empty {display:none}
+#house-angle,.try-item {background:#eee6ff;color:#54367d;padding:8px;border-radius:12px;font-size:12px;font-weight:800}
+#house-angle {margin-left:9px}
+#house-preview {padding:6px;margin-top:6px;border-radius:10px;color:#54367d;background:#eee6ff}
+#builder .club-nav {display:flex;flex-wrap:wrap}
+#builder .world-row button:disabled {opacity:.55}
+@media(max-width:640px),(max-height:520px) {
+ #streak-meter {bottom:24%;font-size:11px}
+ #builder .club-nav button {font-size:10px;padding:6px}
+ #builder .world-row {gap:4px}
+ #builder .world-row button {padding:8px 9px}
+ #trail-clue {font-size:11px}
+ #wander #save-status {flex-basis:auto}
+}

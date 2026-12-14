@@ -304,13 +304,13 @@ test('building enforces costs and prerequisites and storage never charges twice'
   assert.equal(install(w,'deck'),false);
   w.points=catalogue.reduce((sum,item)=>sum+item.cost,0);
   assert.equal(install(w,'roof'),false);
-  for(const {id} of catalogue) assert.ok(install(w,id));
+  for(const {id} of catalogue) assert.equal(install(w,id),id!=='moonarch');
   assert.equal(w.points,0);
   assert.equal(install(w,'deck'),false);
   assert.ok(install(w,'bed'));
-  assert.deepEqual(readWorld(JSON.stringify(w)).hidden,['bed']);
+  assert.deepEqual(readWorld(JSON.stringify(w)).hidden,['lagoon','bed']);
   assert.ok(install(w,'bed'));
-  assert.equal(w.hidden.length,0);
+  assert.deepEqual(w.hidden,['lagoon']);
   assert.equal(w.points,0);
 });
 
@@ -339,5 +339,61 @@ test('Shared plots reserve space, honor stored furniture and use translated wall
     constrainToCottage(cat,p);
     assert.ok(cat.x<p.x+4.2);
     assert.ok(arenaLayout(1,1).pads.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>14));
+  }
+});
+
+import {previewLayout,ringBell,trail,visibleLayout} from '../public/js/explore.js';
+
+test('a legacy slot can finish the trail across reloads exactly once',()=>{
+  let w=newWorld('Orchard');
+  delete w.trailStep;
+  delete w.dusk;
+  w=readWorld(JSON.stringify(w));
+  assert.equal(w.dusk,false);
+  assert.equal(previewLayout(w,'moonarch'),undefined);
+  for(const [i,bell] of trail.entries()){
+    assert.equal(ringBell(w,trail[(i+1)%3],bell.action),undefined);
+    assert.equal(ringBell(w,bell,'wrong'),undefined);
+    assert.equal(ringBell(w,bell,bell.action).step,i+1);
+    w=readWorld(JSON.stringify(w));
+    assert.equal(ringBell(w,bell,bell.action),undefined);
+  }
+  assert.equal(w.points,250);
+  assert.deepEqual(visibleLayout(w),['moonarch']);
+  install(w,'moonarch');
+  assert.deepEqual(visibleLayout(w),[]);
+  assert.throws(()=>readWorld(JSON.stringify({...w,trailStep:4})));
+});
+
+test('preview includes prerequisites without charging or sharing and paint switches are free',()=>{
+  const w=newWorld('Test');
+  assert.deepEqual(visibleLayout(previewLayout(w,'plum')),['deck','walls','roof','plum']);
+  assert.deepEqual(w.owned,[]);
+  assert.equal(w.points,0);
+  w.points=380;
+  for(const piece of ['deck','walls','roof','plum','lagoon','plum'])assert.ok(install(w,piece));
+  assert.equal(w.points,0);
+  assert.deepEqual(visibleLayout(w),['deck','walls','roof','plum']);
+  assert.throws(()=>readWorld(JSON.stringify({...w,hidden:[],shared:false})));
+});
+
+test('pickup streak caps at twenty, expires after four seconds and resets by round',()=>{
+  const {arena,human,events}=setup(0);
+  const grab=()=>{arena.step(.05,[human],[{id:'a',x:50,z:50,value:20,type:'yarn'}],()=>({x:0,z:0}));return events.at(-1)};
+  assert.deepEqual(Array.from({length:6},()=>grab().bonus),[0,5,10,15,20,20]);
+  human.superpowerTimer=2;
+  assert.equal(grab().points,60);
+  for(let i=0;i<90;i++)arena.step(.05,[human],[],null);
+  assert.equal(grab().bonus,0);
+  assert.equal(grab().bonus,5);
+  arena.setRound(1,2);
+  assert.equal(grab().bonus,0);
+});
+
+test('Explore bell circles stay clear of bounce pads and neighboring homes',async()=>{
+  const {plots}=await import('../public/js/explore.js');
+  for(const bell of trail) {
+    for(const p of arenaLayout(1,1).pads)assert.ok(Math.hypot(bell.x-p.x,bell.z-p.z)>7);
+    for(const p of plots)assert.ok(Math.hypot(bell.x-p.x,bell.z-p.z)>18);
   }
 });

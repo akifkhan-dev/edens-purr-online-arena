@@ -418,7 +418,7 @@ test('Explore publishes read-only plots across rooms, persists after disconnect 
   assert.deepEqual(Object.keys(plot).sort(),['id','items','name','slot']);
   assert.equal(plot.slot,2);
   assert.deepEqual(plot.items,['deck','walls','bed']);
-  for(const input of [{slot:2,items:['bad']},{slot:2,items:['roof']},{slot:2,items:['deck','deck']},
+  for(const input of [{slot:2,items:['deck','walls','roof','plum','lagoon']},{slot:2,items:['bad']},{slot:2,items:['roof']},{slot:2,items:['deck','deck']},
     {slot:0,items:[]},{slot:2,items:[],owner:a.joined.playerId},{slot:2,items:[],points:99}])
     assert.ok((await send(b,'save',input)).error);
   await send(b,'save',{slot:2,items:[]});

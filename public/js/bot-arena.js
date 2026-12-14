@@ -121,6 +121,7 @@ export class BotArena {
     this.recovery = Math.max(18, Math.min(54, duration * .18));
     this.layout = arenaLayout(level, round);
     this.roundTime = 0;
+    this.chains = new Map();
     for (const b of this.bots) {
       Object.assign(b, { superpowerTimer: 0, usedPower: false, think: this.random() * .55,
         hazardCooldown:0, dodgeCooldown:0, sidestep:0, attackDelay: 3 + this.random() * 5, charge: 0, target: null, orb: null });
@@ -361,10 +362,15 @@ export class BotArena {
       }
       orb.pulled = !!magnet && !winner;
       if (winner) {
-        const points = orb.value * (winner.superpowerTimer > 0 ? 2 : 1);
+        // Use simulation time on both the server and in practice. Omega doubles base points only.
+        const last=this.chains.get(winner.id);
+        const chain=last && this.roundTime-last.at<=4 ? last.count+1 : 1;
+        this.chains.set(winner.id,{at:this.roundTime,count:chain});
+        const bonus=Math.min(20,5*(chain-1));
+        const points = orb.value * (winner.superpowerTimer > 0 ? 2 : 1)+bonus;
         winner.score += points;
         const {x,z} = respawn();
-        this.emit({type:'pickup', id:winner.id, orb:orb.id, points, x,z});
+        this.emit({type:'pickup', id:winner.id, orb:orb.id, points, chain, bonus, x,z});
         orb.x = x;
         orb.z = z;
         for (const b of this.bots) if (b.orb === orb.id) b.orb = null;
