@@ -1,10 +1,11 @@
+import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
 import {spacedDrop,ISLAND_RADIUS, PICKUP_COUNT} from './bot-arena.js';
 
 export const sites=[
-  {name:'Moon gate',x:0,z:-100,color:0xc23853},
+  {name:'Moon gate',x:0,z:-109,color:0xc23853},
   {name:'Honey hills',x:100,z:0,color:0xf59a24},
   {name:'Lavender grove',x:-100,z:0,color:0x8156be},
-  {name:'Lagoon arch',x:0,z:100,color:0x159e99}
+  {name:'Lagoon arch',x:14,z:106,color:0x159e99}
 ];
 
 // The next landmark only appears when the previous bell has rung.
@@ -26,7 +27,7 @@ export function ringBell(w,p,action) {
 }
 
 export const paints=['lagoon','plum'];
-export const validPaint=items=>paints.filter(id=>items.includes(id)).length<=1;
+export const validPaint=items=>paints.filter(id=>items.includes(id)).length<=1&&!(items.includes('lodge')&&items.includes('solarium'));
 
 // Shell pieces remain installed. Furnishings can be put away and restored for free.
 export const catalogue=[
@@ -44,6 +45,12 @@ export const catalogue=[
   ['lamps','Firefly lanterns',150,'','Garden'],
   ['pond','Lily pond',110,'','Garden'],
   ['swing','Porch swing',140,'','Garden'],
+  ['sofa','Velvet sofa',125,'deck','Furniture'],
+  ['seeds','Catnip & flower garden',95,'','Garden'],
+  ['estate','Expanded plot',650,'roof','Structure'],
+  ['loft','Second floor',340,'roof','Structure'],
+  ['solarium','Glasshouse wings',260,'roof','Design'],
+  ['lodge','Timber chalet',220,'roof','Design'],
   ['moonarch','Moonbell arch',0,'','Garden'],
   ['lagoon','Lagoon blue',75,'roof','Paint'],
   ['plum','Mulberry',75,'roof','Paint']
@@ -62,6 +69,10 @@ export function install(state,id) {
     state.points-=item.cost;
     state.owned.push(id);
   }
+  if(item.section==='Design'&&!state.hidden.includes(id)){
+    const other=id==='lodge'?'solarium':'lodge';
+    if(state.owned.includes(other)&&!state.hidden.includes(other))state.hidden.push(other);
+  }
   if(paints.includes(id) && !state.hidden.includes(id)){
     for(const other of paints) if(other!==id && state.owned.includes(other) && !state.hidden.includes(other)) state.hidden.push(other);
   }
@@ -79,7 +90,8 @@ export function previewLayout(w,id) {
 
 function exclusions(player) {
   return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
-    ...sites,...trail,...arenaTrees];
+    ...sites,...trail,...arenaTrees,
+    {x:83,z:45,clearance:23},{x:-83,z:49,clearance:12},{x:0,z:94,clearance:30},{x:0,z:-94,clearance:27}];
 }
 const arenaTrees=Array.from({length:30},(_,i)=>{
   const a=i*Math.PI/15+.2,r=[42,76,112][i%3];
@@ -102,7 +114,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -118,6 +130,12 @@ export function readWorld(value) {
       ![...w.drops,w.player].every(p=>p && Math.hypot(p.x,p.z)<=ISLAND_RADIUS)) throw Error('Invalid save');
   if(typeof w.name!=='string'||new Set(w.owned).size!==w.owned.length||
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
+  if(w.layout && Object.entries(w.layout).some(([id,p])=>!w.owned.includes(id)||!placeOK(w,id,p)))throw Error('Invalid furniture');
+  if(w.garden && (!['Catnip','Flowers'].includes(w.garden.crop)||!Number.isFinite(w.garden.ready)))throw Error('Invalid garden');
+  for(const scores of [w.bestTimes,w.cooldowns]){
+    if(scores!==undefined && (!scores||typeof scores!=='object'||Array.isArray(scores)||
+      Object.entries(scores).some(([id,n])=>!(/^[0-5]$/).test(id)||!Number.isSafeInteger(n)||n<0)))throw Error('Invalid activity data');
+  }
   w.trailStep??=0;
   w.dusk=w.dusk===true;
   if(!Number.isInteger(w.trailStep)||w.trailStep<0||w.trailStep>trail.length||
@@ -227,7 +245,7 @@ function neighborhood({socket,render,clear,visit,active}) {
     }
   }
   function publish(slot,w) {
-    const items=visibleLayout(w);
+    const items=pack(w,visibleLayout(w));
     queue.set(slot,items);
     try {localStorage.setItem(pending(slot),JSON.stringify(items));} catch {}
     status();flush();
@@ -246,9 +264,32 @@ function neighborhood({socket,render,clear,visit,active}) {
       row.append(info,button('Visit',()=>{
         dialog.close();clear();visit(h);
       }));
-      list.append(row);
+      const reactions=node('select','');
+      reactions.setAttribute('aria-label','Leave a reaction');
+      for(const text of ['Cozy','Creative','Dream garden'])reactions.append(node('option',text));
+      const like=button('♡ Like',async()=>{
+        like.disabled=true;
+        try{
+          const res=await channel.timeout(5000).emitWithAck('houses:vote',{id:h.id,reaction:reactions.value});
+          like.textContent=res.ok?'♥ Liked':'Retry';
+        }catch{like.textContent='Retry';}
+        like.disabled=false;
+      });
+      row.append(reactions,like);list.append(row);
     }
   }
+  el('weekly').onclick=async()=>{
+    const board=el('top-homes');
+    board.textContent='Connecting…';
+    try{
+      const {top}=await channel.timeout(5000).emitWithAck('houses:weekly',null);
+      board.textContent=top.length?'This week · One like per visitor per house':'No likes yet this week';
+      top.forEach((h,i)=>{
+        const counts=['Cozy','Creative','Dream garden'].map(r=>[r,h.reactions.filter(v=>v===r).length]).filter(a=>a[1]);
+        board.append(node('p',(i+1)+'. '+h.name+' · Plot '+h.slot+' · ♥ '+h.likes+' · '+counts.map(a=>a.join(' × ')).join(' · ')));
+      });
+    }catch{board.textContent='Connect to see the weekly rankings.';}
+  };
   async function read() {
     if(!active()) return;
     if(!channel) return show('Connect to the game server to visit other cats.');
@@ -267,7 +308,7 @@ function neighborhood({socket,render,clear,visit,active}) {
       const prev=new Map(homes.map(h=>[h.id,h.plot]));
       for(const h of res.houses) free.delete(prev.get(h.id));
       const available=[...free];
-      homes=res.houses.map(h=>({...h,plot:prev.get(h.id)||available.shift()}));
+      homes=res.houses.map(h=>{const design=unpack(h.items);return {...h,items:design.owned,layout:design.layout,plot:prev.get(h.id)||available.shift()};});
       render(homes);
       show(homes.length?'':'No neighbors yet. Build something to share the first plot on this server.');
     } catch {
@@ -317,7 +358,7 @@ function neighborhood({socket,render,clear,visit,active}) {
   };
 }
 
-export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
+export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,view,position,rebuild,reward,clear,allowed}) {
   const slots=el('worlds'),shop=el('builder'),hud=el('wander'),list=el('save-list');
   let state=null,key,elapsed=0,guide=0,guideTime=0,section='Structure',lastWrite;
   const village=neighborhood({socket,render,clear,visit,active:()=>!!state});
@@ -410,10 +451,10 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     updateTrail();balance();save();reward(result);
   }
   function lighting(){
-    light(state.dusk);
-    el('dusk').textContent=state.dusk?'☀ Day':'☾ Dusk';
+
+    el('dusk').textContent=state.sky==='day'?'↻ Auto sky':state.dusk?'☀ Day':'☾ Night';
   }
-  el('dusk').onclick=()=>{state.dusk=!state.dusk;lighting();save();};
+  el('dusk').onclick=()=>{state.sky=state.sky==='day'?'auto':state.sky==='night'?'day':'night';state.dusk=state.sky==='night';lighting();save();};
   quest.onclick=()=>{
     if(state.trailStep===trail.length){section='Garden';build();el('house-items').lastElementChild.scrollIntoView({block:'nearest'});return;}
     guide=guide===trailGuide?0:trailGuide;guideTime=0;updateTrail();
@@ -430,7 +471,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
       const next=JSON.stringify(state);
       writeSlot(localStorage,key,lastWrite,next);
       lastWrite=next;
-      const layout=visibleLayout(state).join();
+      const layout=pack(state,visibleLayout(state)).join();
       if(layout!==lastLayout) {
         village.publish(Number(key.slice(-1)),state);
         lastLayout=layout;
@@ -531,6 +572,11 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     }
     if (!slots.open) slots.showModal();
   }
+  let editing=null;
+  function edit(id){
+    editing=id;preview=null;interior=true;
+    rebuild(state);shopPage();
+  }
   function shopPage() {
     balance();
     el('house-preview').textContent=preview?'Preview · '+preview.name:'';
@@ -538,6 +584,26 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     const items=el('house-items');
     items.replaceChildren();
     for (const tab of shop.querySelectorAll('[data-section]')) tab.setAttribute('aria-pressed',String(section===tab.dataset.section));
+    if(editing){
+      const id=editing;
+      const [x,z,angle,floor]=pose(state,id);
+      const grid=node('div','','place-grid');
+      const label=node('p',catalogue.find(item=>item.id===id).name+' · Floor '+(floor+1)+' · '+x+', '+z);
+      const move=(dx,dz,turn=0,f=floor)=>{
+        const next=[x*2+dx,z*2+dz,(Math.round(angle*4/Math.PI)+turn+8)%8,f];
+        if(!placeOK(state,id,next)){label.textContent='Outside this floor. Move closer to the center.';return;}
+        if(!writable())return;
+        state.layout??={};state.layout[id]=next;
+        rebuild(state);save();shopPage();
+      };
+      grid.append(button('↶ 45°',()=>move(0,0,-1)),button('↑',()=>move(0,-1)),button('45° ↷',()=>move(0,0,1)),
+        button('←',()=>move(-1,0)),button('Done',()=>{editing=null;shopPage();}),button('→',()=>move(1,0)),
+        button('Reset',()=>{if(!writable())return;delete state.layout?.[id];rebuild(state);save();shopPage();}),
+        button('↓',()=>move(0,1)));
+      if(state.owned.includes('loft'))grid.append(button(floor?'Downstairs':'Upstairs',()=>move(0,0,0,1-floor)));
+      items.append(label,grid);
+      return;
+    }
     for (const item of catalogue.filter(i=>i.section===section)) {
       const owned=state.owned.includes(item.id), fixed=item.section==='Structure';
       const locked=item.id==='moonarch'&&!owned;
@@ -569,13 +635,14 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
         tryButton.setAttribute('aria-label',(trying?'Undo preview of ':'Preview ')+item.name);
         row.append(tryButton);
       }
+      if(owned && !state.hidden.includes(item.id)&&item.id in furniture)row.append(button('Move',()=>edit(item.id)));
       row.append(buy);
       items.append(row);
     }
   }
   shop.onclose=()=>{
     if(state && preview) rebuild(state);
-    preview=null;interior=false;clear();
+    editing=null;preview=null;interior=false;clear();
   };
   el('house-angle').onclick=()=>{interior=!interior;shopPage();};
   function build() {
@@ -586,7 +653,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
   }
   for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{
     if(preview)rebuild(state);
-    preview=null;section=tab.dataset.section;interior=section==='Furniture';shopPage();
+    editing=null;preview=null;section=tab.dataset.section;interior=section==='Furniture';shopPage();
   };
   el('share-home').onchange=e=>{
     state.shared=e.target.checked;
@@ -614,6 +681,16 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
   document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
   return {
     save,connect,take,
+    get serverTime(){return Date.now()+offset;},
+    get state(){return state;},
+    get upstairs(){return editing&&pose(state,editing)[3]===1;},
+    commit(points=0,update=false){
+      if(!state||stale||!writable())return false;
+      state.points+=points;
+      if(!save()){state.points-=points;return false;}
+      if(update)rebuild(state);
+      balance();return true;
+    },
     attempt,
     get interior(){return shop.open && interior;},
     suspend() {
@@ -626,7 +703,7 @@ export function initExplore({paintDrops,light,beacon,socket,render,visit,enter,e
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('neighbors').open;},
+    get browsing(){return el('neighbors').open||el('atlas').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

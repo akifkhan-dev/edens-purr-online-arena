@@ -148,3 +148,35 @@ body.spotlight-preview-mode #title-modal.home {background:none}
 @media(max-width:560px){
  .reverse-stick #social-actions {right:auto;left:10px}
 }
+
+/* Island field guide and contextual activity controls */
+#wander #atlas-open {background:#325668;color:#fff}
+#atlas-open:before {content:'Map  ›  ';color:#ffda8f}
+#region-list {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+#region-list button {text-align:left;background:#fff;border:1px solid #ebd8cf;border-top:6px solid var(--region);padding:12px;border-radius:16px;box-shadow:0 3px 0 #53353f12}
+#region-list button:hover {background:#fff1d7}
+#region-list b,#region-list strong {display:block}
+#region-list b {line-height:1.2;font-size:16px}
+#region-list strong {color:#106f68;font-size:13px;margin:6px 0}
+#trip:not([hidden]) {position:fixed;z-index:36;bottom:max(148px,21vh);left:50%;transform:translateX(-50%);border:2px solid white;background:#322948ed;color:#fffaf0;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;border-radius:24px;padding:8px 14px;font-size:14px;max-width:92vw;width:max-content}
+#trip button {border-radius:20px;padding:8px 15px;font-weight:800;color:#432a4d;background:#ffda8d}
+#trip #trip-cancel {background:#ffeaee;padding:7px 12px}
+body:has(#trip:not([hidden])) #take-drop {bottom:40%}
+body:has(dialog[open]) #trip {visibility:hidden}
+#neighbor-list .world-row {flex-wrap:wrap}
+#neighbor-list select {border-radius:10px;background:#f6e2ef;font-size:12px;padding:6px}
+#neighbor-list .world-row>div {min-width:120px}
+#weekly {margin:6px 0}
+.place-grid {display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:10px 0}
+.place-grid button {padding:10px 4px}
+@media(max-width:640px){
+ #trip:not([hidden]) {bottom:174px;font-size:12px;padding:6px 10px}
+ #region-list button {padding:10px}
+ #wander {gap:3px}
+ #wander button {padding:7px}
+ #region-list b {font-size:14px}
+}
+@media(max-height:500px){
+ #trip:not([hidden]) {bottom:82px;font-size:11px}
+ #wander #save-status,#wander #house-counts {display:none}
+}

@@ -483,3 +483,40 @@ test('changing rounds moves an endangered player out of the next mine patrol',as
   assert.equal(c.p.vx,0);
   assert.equal(room.matchState(c.p).x,c.p.x);
 });
+
+import {cycle,regions,regionAt,fish,week,pack,unpack,racePath} from '../public/js/island-rules.js';
+test('island clock, night fish, weekly rollover and shared layout bounds',()=>{
+  for(const r of regions)assert.equal(regionAt(r),r);
+  assert.equal(cycle(0).night,true);
+  assert.equal(cycle(360000).phase,'Day');
+  assert.equal(cycle(720000).hour,0);
+  assert.notEqual(fish(.01,true)[0],fish(.01,false)[0]);
+  const monday=Date.UTC(2026,11,14);
+  assert.equal(week(monday)-week(monday-1),1);
+  const owned=['deck','walls','roof','loft','bed'],layout={bed:[-3,1,4,1]};
+  assert.deepEqual(unpack(pack({owned,layout},owned)).layout,layout);
+  assert.throws(()=>unpack(['deck','bed','@'+JSON.stringify(layout)]));
+  assert.throws(()=>unpack([...owned,'@{"bed":[100,1,4,0]}']));
+});
+test('two explorers see the same race start, ordered checkpoints and winner',{timeout:22000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  const pose=(socket,p)=>socket.emit('field:pose',{...p,y:0,angle:0});
+  for(const s of [a,b]){
+    s.emit('field:join');
+    await once(s,'field:state');
+    pose(s,racePath[0]);
+    s.emit('race:join');
+    const [info]=await once(s,'race:state');
+    assert.equal(info.count,s===a?1:2);
+    if(s===b)await wait(info.start-info.now+150);
+  }
+  const results=[once(a,'race:state'),once(b,'race:state')];
+  pose(b,racePath[2]);
+  for(const [i,p] of racePath.entries()){
+    pose(a,p);
+    assert.equal((await once(a,'race:gate'))[0],i+1);
+    await wait(350);
+  }
+  for(const [info] of await Promise.all(results))assert.equal(info.winner,a.id);
+});

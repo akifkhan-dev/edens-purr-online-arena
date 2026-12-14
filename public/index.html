@@ -776,6 +776,8 @@
     <div id="wander" hidden>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
       <small id="drop-clock"></small>
+      <button id="atlas-open" aria-label="Island map and activities">Island map</button>
+      <button id="stairs" hidden>Switch floor</button>
       <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
       <button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
       <button id="dusk">☾ Dusk</button>
@@ -787,6 +789,14 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="atlas" class="eden-window" aria-label="Island map and activities">
+      <form method="dialog"><button aria-label="Close map">×</button></form>
+      <h2>Island adventures</h2>
+      <p>Choose a destination to travel there. Enter the gold circle to play for house points.</p>
+      <div id="region-list"></div>
+      <p id="weather-note"></p>
+    </dialog>
+    <div id="trip" hidden><span id="trip-hint"></span><button id="trip-action">Play</button><button hidden id="trip-extra">Plant flowers</button><button id="trip-cancel" aria-label="Stop activity">×</button></div>
     <dialog id="neighbors" class="eden-window" aria-label="Neighbors">
       <form method="dialog"><button aria-label="Close neighbors">×</button></form>
       <h2>Neighbors</h2>
@@ -794,6 +804,8 @@
       <label class="share-house"><input id="share-home" type="checkbox"> Share this house on my server</label>
       <small id="house-sync" role="status">Offline · Local save only</small>
       <nav class="plot-pages"><button id="previous-homes" aria-label="Previous neighborhood">‹</button><strong id="district"></strong><button id="next-homes" aria-label="Next neighborhood">›</button></nav>
+      <button id="weekly" class="club-action">Weekly top homes</button>
+      <div id="top-homes" aria-live="polite"></div>
       <div id="neighbor-list" aria-live="polite"></div>
     </dialog>
     <button id="take-drop" hidden>Collect · F</button>
@@ -803,11 +815,12 @@
       <strong id="shop-total"></strong>
       <button id="house-angle">See inside</button>
       <small id="house-preview" role="status"></small>
-      <p>View items for free. Undo or close to discard a preview. Store and place owned pieces for free.</p>
+      <p>Preview for free. Move furniture in half steps or rotate it. Plant crops behind your house.</p>
       <nav class="club-nav">
         <button data-section="Structure">Structure</button>
         <button data-section="Furniture">Furniture</button>
         <button data-section="Garden">Garden</button>
+        <button data-section="Design">Design</button>
         <button data-section="Paint">Paint</button>
       </nav>
       <div id="house-items"></div>
@@ -1292,6 +1305,8 @@
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
         import { blocksView, graphicsOptions, movement, analog, trackDrag } from "./js/arena-input.js";
+        import {expedition} from './js/expedition.js';
+        import {regions,regionAt} from './js/island-rules.js';
         import { initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import { safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
@@ -2742,7 +2757,7 @@
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
                 const near=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
-                if((explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
+                if((explore.active && regionAt({x,z})) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
@@ -2756,6 +2771,7 @@
             // 2. Spawn 12 Bouncy Pads arranged by Level Layout
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
+                if(explore.active&&regionAt({x,z}))continue;
                 const shroom = mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
                 shroom.position.set(x, 0, z);
                 sightProps.push({mesh:shroom,r:2.6,h:2.5});
@@ -4385,7 +4401,7 @@
 
             triggerHop() {
                 if (this.unconsciousTimer > 0 || this.napTimer > 0 || this.freezeTimer > 0) return false;
-                if (this.position.y > .35 || this.velocity.y > 0) return false;
+                if (this.position.y > (this.surface||0)+.35 || this.velocity.y > 0) return false;
 
                 this.velocity.y = 11.2;
                 if (!explore.active) this.hopCount++;
@@ -4646,7 +4662,7 @@
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
                 const speed = gameStarted ? this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z) : 0;
-                const moving=speed>.6 && this.position.y<=.1;
+                const moving=speed>.6 && this.position.y<=(this.surface||0)+.1;
                 const pace=Math.min(1,speed/10);
                 const before=this.stride;
                 if(moving)this.stride+=dt*(5.2+pace*10.5);
@@ -4667,7 +4683,7 @@
                     this.visualGroup.scale.set(1.22 * superScale, 0.72 * superScale, 1.15 * superScale);
                 } else if (this.isPouncing) {
                     this.visualGroup.scale.set(0.88 * superScale, 0.92 * superScale, 1.35 * superScale);
-                } else if (speed > 0.6 && this.position.y <= 0.1) {
+                } else if (speed > 0.6 && this.position.y <= (this.surface||0)+.1) {
                     const bounce = Math.abs(Math.sin(this.stride)) * (.024+.058*pace);
                     this.visualGroup.position.x = 0;
                     this.visualGroup.position.y = bounce;
@@ -4681,9 +4697,9 @@
                 }
 
                 this.visualGroup.scale.multiplyScalar(this.breedScale);
-                const walking = speed > .6 && this.position.y <= .1 && !this.isPouncing &&
+                const walking = speed > .6 && this.position.y <= (this.surface||0)+.1 && !this.isPouncing &&
                     !this.isLoafing && !this.napTimer && !this.unconsciousTimer && !this.freezeTimer;
-                const relaxed=!moving && (!gameStarted||this.position.y<=.1) && !this.isPouncing &&
+                const relaxed=!moving && (!gameStarted||this.position.y<=(this.surface||0)+.1) && !this.isPouncing &&
                     !this.napTimer && !this.isLoafing && !this.unconsciousTimer && !this.freezeTimer;
                 this.idleTime=relaxed?this.idleTime+dt:0;
                 const stretch=lowMotion.matches?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(this.idleTime%15-6)/2.1)))**2;
@@ -5109,12 +5125,12 @@
         const houseBounds=new THREE.Sphere(new THREE.Vector3(),17);
         function renderNeighborhood(houses) {
             const keep=new Set();
-            for(const {plot,items,name,slot} of houses) {
+            for(const {plot,items,name,slot,layout} of houses) {
                 keep.add(plot);
-                const signature=JSON.stringify([items,name,slot]);
+                const signature=JSON.stringify([items,name,slot,layout]);
                 if(neighborModels.get(plot)?.userData.signature===signature) continue;
                 removeNeighbor(plot);
-                const model=cottage(THREE,{owned:items,hidden:[]});
+                const model=cottage(THREE,{owned:items,hidden:[],layout});
                 model.position.set(plot.x,0,plot.z);
                 model.userData.signature=signature;
                 const sign=document.createElement('canvas');
@@ -5154,8 +5170,10 @@
             const inside=Math.abs(x)<5.7 && Math.abs(z)<4;
             const blocked=Math.abs(x+dx*t)<5.8 && Math.abs(z+dz*t)<4 && t>0 && t<1;
             model.userData.shell.visible=explore.building ? !explore.interior : !(inside||blocked);
-            const {arch,pole,swing}=model.userData;
-            if(pole)pole.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+3.4,z:model.position.z-1.44},1.2,3.2);
+            const {arch,pole,swing,upper}=model.userData;
+            upper.visible=explore.building?(!explore.interior||explore.upstairs):(!(inside||blocked)||(model===homeModel&&journey?.upper));
+            if(model===homeModel&&journey?.upper&&!explore.building)model.userData.shell.visible=false;
+            if(pole)pole.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+pole.position.x,z:model.position.z+pole.position.z,y:pole.position.y},1.2,3.2);
             if(swing)swing.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x+6.8,z:model.position.z+8.52},2.65,4.2);
             if(arch)arch.visible=explore.building||!blocksView(p,camera.position,{x:model.position.x,z:model.position.z+10.6},4.2,6);
             if(model.userData.label) model.userData.label.visible=!inside&&!blocked;
@@ -5211,6 +5229,18 @@
             camYaw=yaw;
             camPitch=pitch;
         }
+        let journey;
+        function weatherSky({phase,weather,night}){
+            const tint={Sunrise:0xffc18e,Day:0xa1def1,Sunset:0xe58288,Night:0x25234c};
+            const color=weather==='Mist'?0xacbbca:weather==='Snow'?0xc3d4e9:weather==='Rain'?0x647696:tint[phase];
+            renderer.setClearColor(night?tint.Night:color);
+            scene.fog.color.setHex(night?0x534772:color);
+            scene.fog.density=weather==='Mist'?.022:weather==='Snow'?.012:night?.009:.005;
+            if(phase==='Sunset'||phase==='Sunrise'){
+                hemiLight.color.setHex(0xffbea4);
+                dirLight.color.setHex(0xffac63);
+            }
+        }
         const explore=initExplore({
             paintDrops(drops){
                 collectibles.forEach((c,i)=>{
@@ -5219,7 +5249,7 @@
                     if(d)c.mesh.position.set(d.x,.8,d.z);
                 });
             },
-            light:setLighting,beacon:setBeacon,
+            beacon:setBeacon,
             socket:()=>multiplayerBridge?.socket,
             render:renderNeighborhood,
             visit({plot,name,slot}) {
@@ -5254,10 +5284,15 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
+                journey=expedition({T:THREE,scene,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
+                  light:setLighting,sky:weatherSky,socket:()=>multiplayerBridge?.socket,announce:showViralClipMoment,
+                  clear:clearControls,audio,low:quality.mode==='low'});
+                journey.tick(0,false);
 
-                showViralClipMoment(state.trailStep===trail.length?'Welcome back! Your Moonbell arch is in the Garden tab.':'Tap ✦ Moonbell to follow three clues and unlock a garden arch!');
+                showViralClipMoment('Tap the island map to discover six adventures.');
             },
             exit() {
+                journey?.stop();journey=null;
                 setLighting(false);
                 setBeacon(null);
                 for(const model of [homeModel,landmarks]) {
@@ -5295,6 +5330,7 @@
             useMoves(dt,true);
             animateArena(dt);
             localPlayer.update(dt);
+            journey.tick(dt,input.amount>.01||localPlayer.isPouncing);
             explore.tick(dt,localPlayer.position);
             audio.ambience(dt,stars.visible);
         }
@@ -7522,8 +7558,9 @@
             } else if (explore.building) {
                 const wide=camera.aspect>1;
                 const distance=wide?Math.max(23,44/camera.aspect):Math.max(29,24/camera.aspect);
-                camera.position.set(0,4+distance*(explore.interior?.72:.4),-7+distance);
-                camera.lookAt(wide?distance*camera.aspect*.18:0,wide?3:3-distance*.23,-7);
+                const lift=explore.upstairs?5:0;
+                camera.position.set(0,lift+4+distance*(explore.interior?.72:.4),-7+distance);
+                camera.lookAt(wide?distance*camera.aspect*.18:0,lift+(wide?3:3-distance*.23),-7);
             } else if (spectating) {
                 const pos=focusCat().position;
                 camera.position.lerp(new THREE.Vector3(pos.x,pos.y+10,pos.z+15),Math.min(1,dt*7));

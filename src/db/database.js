@@ -390,9 +390,42 @@ class DatabaseRepository {
       const key=owner+':'+slot,old=this.memory.houses.get(key);
       if(!items.length) return this.memory.houses.delete(key);
       if(old && old.items.join()===items.join()) return false;
-      this.memory.houses.set(key,{owner,slot,id:old?.id||crypto.randomUUID(),items});
+      this.memory.houses.set(key,{owner,slot,id:old?.id||crypto.randomUUID(),items,votes:old?.votes||{}});
       return true;
     });
+  }
+
+  async vote(visitor,region,id,reaction,week){
+    if(this.usePostgres){
+      const r=await this.pool.query(`INSERT INTO cottage_votes(plot,visitor,week,reaction)
+        SELECT h.plot_id,$1,$2,$3 FROM explore_houses h JOIN player_profiles p ON p.user_id=h.owner_id
+        WHERE h.plot_id=$4 AND p.server_region=$5 AND h.owner_id<>$1
+        ON CONFLICT(plot,visitor,week) DO UPDATE SET reaction=EXCLUDED.reaction`,[visitor,week,reaction,id,region]);
+      return !!r.rowCount;
+    }
+    return this._withMemoryLock(()=>{
+      const h=[...this.memory.houses.values()].find(h=>h.id===id);
+      if(!h||h.owner===visitor||this.memory.profiles.get(h.owner)?.serverRegion!==region)return false;
+      h.votes??={};
+      h.votes[visitor]={week,reaction};
+      return true;
+    });
+  }
+
+  async topHouses(region,week){
+    if(this.usePostgres)return (await this.pool.query(`SELECT h.plot_id AS id,p.display_name AS name,h.slot,
+      count(*)::int AS likes,array_agg(v.reaction ORDER BY v.visitor) AS reactions
+      FROM cottage_votes v JOIN explore_houses h ON h.plot_id=v.plot JOIN player_profiles p ON p.user_id=h.owner_id
+      WHERE p.server_region=$1 AND v.week=$2 GROUP BY h.plot_id,p.display_name,h.slot
+      ORDER BY likes DESC,h.plot_id LIMIT 10`,[region,week])).rows;
+    const out=[];
+    for(const h of this.memory.houses.values()){
+      const profile=this.memory.profiles.get(h.owner);
+      if(profile?.serverRegion!==region)continue;
+      const reactions=Object.values(h.votes||{}).filter(v=>v.week===week).map(v=>v.reaction);
+      if(reactions.length)out.push({id:h.id,name:profile.name,slot:h.slot,likes:reactions.length,reactions});
+    }
+    return out.sort((a,b)=>b.likes-a.likes||a.id.localeCompare(b.id)).slice(0,10);
   }
 
   async neighbors(viewer,region,page,size) {

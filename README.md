@@ -26,17 +26,36 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 
 ## Explore & build
 
-Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. Explore with your equipped cat, no countdown, opponents, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
+Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. Explore with your equipped cat, no overall countdown, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
 
 - Approach a pickup and tap **Collect** or press **F** within 1.8 metres. Walking past does not spend it. Pink orbs grant 35 house points and take 50 seconds to return. Yarn grants 20 and takes 35 seconds. Watch the timer for the next return. Pickups move to new spots away from cottages.
 - Online Explore shares 40 pickups per region on one running server. The first successful claim removes the item for everyone. A lost connection pauses collection until the field syncs again. A server restart creates a fresh field. Offline practice keeps a separate field and saves timers per world.
 - Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
-- Tap **Moonbell** or press T to follow the compass. Walk into the first circle, hop in the second and purr in the third. Earn 250 house points in total and a Moonbell garden arch once per slot. Your place on the trail and your day or dusk setting are saved.
+- Tap **Moonbell** or press T to follow the compass. Walk into the first circle, hop in the second and purr in the third. Earn 250 house points in total and a Moonbell garden arch once per slot. Your place on the trail and your sky preference are saved.
 - Use **View** to try a piece with its required structure before buying. Previews stay private and disappear on closing the shop. Switch between purchased roof colors for free, peek inside the cottage or add a lily pond and swing to the garden.
-- Open **Cat house** with B anywhere to preview your plot and spend points. Start with the floor, walls and roof. Fixtures install in preset locations. Store furniture and garden items and put them back for free. **Go home** (H) returns you to the cottage.
+- Open **Cat house** with B anywhere to preview your plot and spend points. Start with the floor, walls and roof. Select **Furniture → Move** to reposition in half steps, turn by 45 degrees or move furniture upstairs. Store furniture and garden items and put them back for free. **Go home** (H) returns you to the cottage.
 - Open **Neighbors** to visit a cottage or walk to a labeled plot. Browse six homes at a time. Players on the same server region see one another’s layouts across match rooms, even while the owner is offline. Only the owner can edit a house. The shop always changes your own plot.
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
+
+### Island adventures
+
+Open **Map** in Explore to travel. Stand in the gold circle and choose **Play**. Timed activities save personal bests and award house points with a 45-second cooldown after success. You can leave a course freely.
+
+| Destination | Activity | Things to look for |
+| --- | --- | --- |
+| Whispering Woods | Hide and seek | Greet three kittens. Check the side trail for a golden truffle. |
+| Crystal Caves | Treasure dig | Watch the distance meter. Dig within two metres of the chest. |
+| Sunflower Fields | Butterfly chase | Catch three butterflies. A fishing pond sits west of the flowers. |
+| Moonlight Lake | Fishing | Reel when the float dips. Moon koi appear only here at night. |
+| Snowpaw Mountains | Cat parkour | Hop across five slippery shelves in order. The dots mark their order. |
+| Forgotten Ruins | Yarn race | Visit seven rings in order. The coloured temple seals hide a separate reward. |
+
+- Join the same server region and start Yarn Race within the same ten-second countdown. The server checks reported positions in checkpoint order and announces one winner. Solo runs work as time trials. Online races use one running server process and client-reported movement. They are for casual play.
+- A day lasts twelve minutes and weather changes every ninety seconds. The sky button cycles through night, day and automatic time. Check the map for the current weather collectible.
+- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact.
+- After adding a roof, try the timber chalet or glasshouse wings. Purchase the second floor and use the stairs button near home. The expanded plot gives you more placement space. Buy seeds and visit the soil behind the house to plant flowers or catnip. Harvest after two minutes. Crop timers stay in your local save.
+- Open **Neighbors** to like a house and choose a preset reaction. Each visitor has one vote per house each week. Voting again changes the reaction. The top ten reset Monday at 00:00 UTC per server region. The database runs migration 004 on startup. In-memory votes and public layouts last until the server restarts.
 
 ## Controls, graphics and recovery
 

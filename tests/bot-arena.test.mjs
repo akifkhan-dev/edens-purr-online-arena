@@ -314,9 +314,9 @@ test('building enforces costs and prerequisites and storage never charges twice'
   assert.equal(w.points,0);
   assert.equal(install(w,'deck'),false);
   assert.ok(install(w,'bed'));
-  assert.deepEqual(readWorld(JSON.stringify(w)).hidden,['lagoon','bed']);
+  assert.deepEqual(readWorld(JSON.stringify(w)).hidden,['solarium','lagoon','bed']);
   assert.ok(install(w,'bed'));
-  assert.deepEqual(w.hidden,['lagoon']);
+  assert.deepEqual(w.hidden,['solarium','lagoon']);
   assert.equal(w.points,0);
 });
 
