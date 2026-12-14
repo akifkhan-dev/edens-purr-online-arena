@@ -2,7 +2,7 @@ import {studio,cottage} from './island-art.js';
 import {people,routine} from './life-rules.js';
 import {dist,cycle,unpack} from './island-rules.js';
 const mint=0x268675,ink=0x30213c,cream=0xffe6b8,gold=0xffbe3e,oak=0x79432e,rose=0xe7586b;
-export const station={x:0,z:-45},gate={x:0,z:54};
+export const station={x:0,z:-45},gate={x:0,z:50};
 export function label(T,parent,text,w=6){
   const canvas=document.createElement('canvas');canvas.width=384;canvas.height=84;
   const c=canvas.getContext('2d');c.fillStyle='#352642';c.beginPath();c.roundRect(1,1,382,82,38);c.fill();

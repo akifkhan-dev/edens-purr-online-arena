@@ -776,6 +776,7 @@
     <div id="wander" hidden>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
       <small id="drop-clock"></small>
+      <button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
       <button id="atlas-open" aria-label="Island map and activities">Island map</button>
       <button id="life-open">Willow</button>
       <button id="festival-open">Explore together</button>
@@ -792,12 +793,17 @@
       <strong id="trail-clue"></strong>
       <small id="save-status" role="status"></small>
     </div>
+    <dialog id="explorer-card" class="eden-window" aria-label="Explore progress">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2>Explore progress</h2><div id="rank-list"></div>
+    </dialog>
     <dialog id="festival" class="eden-window" aria-labelledby="festival-title">
       <form method="dialog"><button aria-label="Close">×</button></form>
       <h2 id="festival-title"></h2><div id="festival-content"></div>
     </dialog>
     <div id="course-hud">
       <div><strong id="course-title"></strong><small id="course-help"></small></div>
+      <button id="arcade-duel" hidden>Find rival</button>
       <button id="festival-social" hidden>Social</button>
       <button id="back-island">← Back to island</button>
     </div>
@@ -827,6 +833,8 @@
       <h2>Island adventures</h2><button id="visit-willow" class="club-action">Visit Willow Village</button>
       <p>Choose a tunnel and walk through the arch to enter its world.</p>
       <div id="region-list"></div>
+      <h3>Arcade tunnels</h3>
+      <div id="arcade-list"></div>
       <p id="weather-note"></p>
       <h3>Beyond the island</h3><div id="voyages"></div>
     </dialog>
@@ -1340,6 +1348,7 @@
         import { createPodium } from "./js/podium.js";
         import { movement, blocksView, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
         import {expedition} from './js/expedition.js';
+        import {arcades} from './js/explore-rank.js';
         import {regions,regionAt} from './js/island-rules.js';
         import { initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
@@ -2791,7 +2800,7 @@
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
                 const near=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
-                if((explore.active && regionAt({x,z})) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
+                if((explore.active && (regionAt({x,z})||arcades.some(p=>near(p.x,p.z,8)))) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
@@ -2805,7 +2814,7 @@
             // 2. Spawn 12 Bouncy Pads arranged by Level Layout
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
-                if(explore.active&&regionAt({x,z}))continue;
+                if(explore.active&&(regionAt({x,z})||arcades.some(p=>Math.hypot(x-p.x,z-p.z)<8)))continue;
                 const shroom = mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
                 shroom.position.set(x, 0, z);
                 sightProps.push({mesh:shroom,r:2.6,h:2.5});

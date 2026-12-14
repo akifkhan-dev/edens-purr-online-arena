@@ -1,3 +1,5 @@
+import {arcades,rankPanel} from './explore-rank.js';
+import {arches,playroom} from './arcade.js';
 import {festival} from './festival.js';
 import {willow} from './willow.js';
 import {voyages,buildVoyage,buildMarkers} from './voyages.js';
@@ -225,6 +227,29 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     },
     travel:r=>jump(approach(doors.find(d=>d.region===r.id)))});
   const markers=buildMarkers(T,world);
+  const arcadeGates=arches(T,world);
+  const rank=rankPanel(w(),announce);
+  el('wander').addEventListener('explore-save',rank.refresh);
+  el('arcade-duel').onclick=()=>course?.duel?.();
+  const rewards=[11,31,76,100].map((level,i)=>{
+    const g=new T.Group(),k=studio(T,g);
+    if(i===0){
+      k.disc(oak,-7,2,-3,.12,4,.12);k.box(0x3d9e94,-6,3.35,-3,2,.99,.14);k.ball(gold,-7,4,-3,.26,.26,.26);
+    }else if(i===1){
+      for(let n=-5;n<=5;n++)k.ball(n%2?gold:0x54c8b0,n,4.33+.014*n*n,-3.46,.25,.24,.25);
+    }else if(i===2){
+      for(let n=0;n<=16;n++)k.box(n%2?gold:0x6556c2,4*Math.cos(n*Math.PI/16),5*Math.sin(n*Math.PI/16),3,1.11,1.05,.64,n*Math.PI/16);
+    }else for(let n=0;n<7;n++)k.box(gold,2.4*Math.cos(n*.898),3.7+.5*Math.sin(n*2),2.4*Math.sin(n*.898),.27,.27,.27,.785);
+    k.finish();(i===3?actors:world).add(g);return {g,level};
+  });
+  function arcadeEntry(){
+    const d=arcades.find(d=>dist(pos,d)<6);
+    if(!d)return false;
+    if(dist(pos,d)<2.18){
+      enter(null,playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio}));
+    }else show(d.name+' · Walk through the arch');
+    return true;
+  }
   function travel(v){
     if(course)return;
     const state=w();
@@ -267,6 +292,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     scene.add(cat.root);world.add(actors);
     for(const p of peers.values())p.model.visible=false;
     if(course.r.id===13)village.disconnect();
+    course.release?.();course.stop?.();el('arcade-duel').hidden=true;
     const pose=course.returnPose;
     dispose(course.scene);course=null;
     document.body.classList.remove('in-course');
@@ -324,6 +350,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   function finish(name,amount){
     if(amount&&play){
       const id=play.id;
+      w().wins=(w().wins||0)+1;
       if(id!==2&&id!==3)fair.find(id===1?2:3);
       w().bestTimes??={};
       const seconds=Math.max(1,Math.ceil((now()-play.start)/1000));
@@ -499,6 +526,13 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       };
       guide.append(entry);
     }
+    const listGames=el('arcade-list');listGames.replaceChildren();
+    for(const d of arcades){
+      const b=document.createElement('button'),best=w().arcade?.[d.i];
+      b.style.setProperty('--region','#'+d.color.toString(16).padStart(6,'0'));
+      b.innerHTML='<b>'+d.name+'</b><strong>'+d.world+'</strong><small>'+(best?'Best '+best.best+'s · '+best.wins+' won':'Travel to entrance')+'</small>';
+      b.onclick=()=>{atlas.close();jump(approach(d));};listGames.append(b);
+    }
     el('weather-note').textContent=prize.visible?crystalName()+' glows in '+regions[bonus.key%6].name+'. Look east of the camp path.':'A new weather crystal may appear when the sky changes.';
     const list=el('voyages');list.replaceChildren();
     for(const v of voyages){
@@ -585,7 +619,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   };
   function life(dt,moving){
     const near=Array.from(peers.values()).find(p=>p.model.visible&&dist(pos,p.model.position)<6);
-    idle=moving||play||pos.y>floor+.35?0:idle+dt;
+    idle=moving||play||course?.r.id>=18||pos.y>floor+.35?0:idle+dt;
     if(rest){
       idle=0;
       if(moving||cat.velocity.y>0||rest.end<=t||!has(rest.id))rest=null;
@@ -635,7 +669,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       print.visible=true;
       const snow=area?.id===4||fair.snow;
       print.userData.until=t+(snow?7:3.8);
-      print.children[0].material.color.setHex(snow?0x84b5dc:0x855837);
+      print.children[0].material.color.setHex(rank.level>=41?0xff7462:rank.level>=6?0x39d4b5:snow?0x84b5dc:0x855837);
+      if(rank.level>=21){
+        if(!print.userData.spark){
+          const spark=mesh(new T.BoxGeometry(.15,.15,.15),gold);
+          spark.position.set(.32,.28,0);spark.rotation.z=.785;print.add(spark);print.userData.spark=spark;
+        }
+        if(rank.level>=51){print.userData.spark.scale.setScalar(1.8);print.userData.spark.material.color.setHex(0xbd90ff);}
+      }
       print.position.set(pos.x+.24*(Math.floor(t*5)%2?1:-1),pos.y+.084,pos.z);
       print.rotation.y=cat.rotationY;foot=t+.2;
     }
@@ -655,6 +696,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     area=course?.r||regionAt(pos);
     course?.move?.(t,dt);
+    for(const {g,level} of rewards)g.visible=rank.level>=level;
+    if(rank.level>=100){rewards[3].g.position.copy(pos);rewards[3].g.rotation.y=t;}
     focus.copy(pos);focus.y+=1.8;
     truffle.visible=!w().truffle;truffle.rotation.y=t;
     const ripe=!!w().garden&&w().garden.ready<=now();
@@ -693,7 +736,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
+    climate();life(dt,moving);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -721,24 +764,26 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(v)show(v.object,v.action,()=>travel(v));
-      else if(!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
+      else if(!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,get perched(){return fair.perched;},get speed(){return fair.speed;},release:poses.release,get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,get perched(){return fair.perched;},get speed(){return fair.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
-      for(const g of [...secrets.entrances,...markers]){
-        if(markers.includes(g))g.visible=dist(pos,g.position)<55;
+      for(const g of [...secrets.entrances,...markers,...arcadeGates]){
+        if(markers.includes(g)||arcadeGates.includes(g))g.visible=dist(pos,g.position)<55;
         if(g.visible&&blocksView(pos,lens,g.position,3.6,7))g.visible=false;
       }
     },
     get upper(){return up;},get active(){return play;},
     stop(){
       cat.surface=0;el('go-home').removeEventListener('click',reset);
+      el('wander').removeEventListener('explore-save',rank.refresh);
+      el('arcade-duel').onclick=null;rank.stop();
       leave(true);fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;

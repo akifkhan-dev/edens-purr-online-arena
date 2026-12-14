@@ -10,11 +10,11 @@ function prop(T,world,draw){
   draw(kit,g);kit.finish();world.add(g);
   return g;
 }
-function passage(T,world,d){
+export function passage(T,world,d){
   const g=prop(T,world,({ball,box,disc})=>{
     for(let i=0;i<13;i++){
       const a=i*Math.PI/12;
-      box(i===6?gold:i%2?0x756684:0x897b99,3.2*Math.cos(a),.22+4.5*Math.sin(a),0,1.6,1.3,2.4,a);
+      box(i===6?gold:i%2?0x756684:(d.color||0x897b99),3.2*Math.cos(a),.22+4.5*Math.sin(a),0,1.6,1.3,2.4,a);
     }
     for(const s of [-1,1]){
       ball(0x3c8065,4*s,.68,0,1.45,1.7,1.99);

@@ -641,3 +641,37 @@ test('new furnishings rotate on the builder grid and shared layouts omit private
   assert.ok(!payload.join().includes('private'));
   assert.deepEqual(unpack(payload).layout,w.layout);
 });
+
+import {arcades,stats as exploreStats,threshold as xpThreshold,levelOf,recordWin} from '../public/js/explore-rank.js';
+
+test('Explore levels credit legacy progress per save and cap at 100',()=>{
+  const w=newWorld('Old');
+  assert.equal(exploreStats(w).level,1);
+  w.yarn=25;
+  const loaded=readWorld(JSON.stringify(w));
+  assert.equal(exploreStats(loaded).xp,210);
+  assert.equal(exploreStats(loaded).badges,1);
+  assert.equal(exploreStats(newWorld('Other')).xp,0);
+  for(let n=2;n<=100;n++){
+    assert.equal(levelOf(xpThreshold(n)-1),n-1);
+    assert.equal(levelOf(xpThreshold(n)),n);
+  }
+  assert.equal(levelOf(1e8),100);
+});
+
+test('Arcade records survive reload, reject invalid data and enforce per-game cooldowns',()=>{
+  const w=newWorld('Arcade');
+  assert.equal(new Set(arcades.map(d=>d.id)).size,10);
+  assert.ok(recordWin(w,0,20,1000));
+  assert.equal(recordWin(w,0,4,45999),false);
+  assert.ok(recordWin(w,0,12,46000));
+  for(let i=1;i<10;i++)assert.ok(recordWin(w,i,18,46000));
+  w.bestTimes={0:20,1:10,2:25,3:32,4:17,5:8};
+  const loaded=readWorld(JSON.stringify(w));
+  assert.equal(loaded.wins,11);
+  assert.equal(loaded.arcade[0].best,12);
+  assert.equal(exploreStats(loaded).games,16);
+  assert.equal(exploreStats(loaded).badges,3);
+  w.arcade[0].best=-1;
+  assert.throws(()=>readWorld(JSON.stringify(w)));
+});

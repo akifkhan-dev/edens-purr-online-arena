@@ -38,6 +38,17 @@ Choose **Explore & build** in the lobby and name a new world or load one of thre
 - Loading a slot shares its placed items by default. Uncheck **Share this house on my server** in **Neighbors** to remove that slot from view. Deleting the save also removes its listing once synced. Saving offline queues changes for reconnection in the same browser. The server stores a display copy per account and slot. Visitors see the owner's display name, slot and placed items. Save names, points, pickups and stored items stay private. The display copy cannot restore lost saves. Hide shared plots before clearing site data.
 - Each slot saves your position and camera, pickups, house points, visited gates, purchases and placed items in browser storage. Saves happen after pickups and purchases, every five seconds and on page hide. Use **Save** or **Save & exit** before closing. Reopen the same site in the same browser profile to continue. Clearing site data or ending a private browsing session can erase these worlds. House points stay separate from match rewards and rankings.
 
+### Tunnel arcade and Explore levels
+
+Open the Explore atlas, choose a game and walk through its arch. Press Play inside the tunnel world. Back to island returns you to the entrance. The island itself has no time limit.
+
+- Hop across sinking stones in The Floor Is Lava or race over the roofs in Rooftop Run.
+- Deliver four orders in Cat Café, dodge bees for six jars in Honey Heist or catch four mice in Mouse Chase.
+- Collect both keys in Midnight Maze, steer through six of eight gates in River Rush or knock down eight pins in three rolls in Cat Bowling.
+- In Snowball Showdown and Shadow Tag, choose Play solo or Find rival. Online rivals must queue for the same game in the same server region. After a three-second countdown, score five snowball hits or lead when time runs out. In Shadow Tag, pass the shadow to your rival and stay clear until the 45-second round ends.
+
+Each new game awards 85 house points per win with a 45-second replay cooldown. Open the level button for XP, titles, rewards and 20 achievements. Each win adds 65 XP, the first win in each of the 16 games adds 60 more, and each achievement adds 60 XP. Pickups, building, journeys and collections also count. Explore levels run from 1 to 100, with cosmetic rewards starting at level 6. Progress belongs to each browser save slot and includes existing recorded progress. Arena rankings are independent.
+
 ### Explore together
 
 Open **Explore together** in the Explore HUD. While a world event is active, the button shows its name and time remaining. All eight themes rotate on the same clock. Every 20 minutes a five-minute event opens. Each regional server shares twelve finds. If two cats reach one, only the first claim counts. The first successful contribution per round earns 80 house points and that theme’s golden relic. The frozen lake also has a personal timed skating lap. The normal weather cycle is independent of events.

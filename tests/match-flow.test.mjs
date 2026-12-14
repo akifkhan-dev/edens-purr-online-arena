@@ -552,3 +552,33 @@ test('camp visitors share treasure progress and cannot duplicate a gift or vote 
   assert.equal(await gift(),false);
   assert.equal(await b.timeout(1500).emitWithAck('festival:act',{kind:'vote',target:b.id}),false);
 });
+
+test('Snowball duels count five hits and Shadow Tag ends cleanly on disconnect',{timeout:14000},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  for(const s of [a,b]){
+    s.emit('field:join');
+    await once(s,'field:state');
+  }
+  async function pair(course){
+    for(const s of [a,b])s.emit('field:pose',{x:0,z:s===a?0:2,y:0,angle:0,course});
+    const ready=[once(a,'arcade:state'),once(b,'arcade:state')];
+    a.emit('arcade:queue',course);
+    await once(a,'arcade:waiting');
+    b.emit('arcade:queue',course);
+    const [[first],[second]]=await Promise.all(ready);
+    assert.equal(first.opponent,b.id);
+    assert.equal(second.opponent,a.id);
+    assert.equal(first.id,course);
+  }
+  await pair(23);
+  await wait(3150);
+  const results=Promise.all([once(a,'arcade:result'),once(b,'arcade:result')]);
+  for(let i=0;i<5;i++){a.emit('arcade:action');await wait(920);}
+  const [[win],[loss]]=await results;
+  assert.ok(win.won&&!loss.won&&!loss.draw);
+  await pair(26);
+  const done=once(a,'arcade:result');
+  b.disconnect();
+  assert.ok((await done)[0].draw);
+});

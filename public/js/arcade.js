@@ -1,0 +1,385 @@
+import {grove,label} from './willow-art.js';
+import {studio} from './island-art.js';
+import {dist} from './island-rules.js';
+import {approach} from './tunnel-world.js';
+import {arcades,recordWin} from './explore-rank.js';
+import {passage} from './discoveries.js';
+
+const cream=0xffe2ad,gold=0xffbe32,rose=0xfa456d,mint=0x43e6ba,ink=0x282043,oak=0x9d5036;
+const at=(x,z)=>({x,z});
+export const steps=[0,-2,1,4,1,-2,-4,-1].map((x,i)=>at(x,18-i*5));
+export const gates=[-4,1,6,0,-5,-2,5,1];
+export const mazeWalls=[[-7,12,24,1],[14,12,10,1],[7,4,24,1],[-14,4,10,1],[-7,-4,24,1],[14,-4,10,1],[7,-12,24,1],[-14,-12,10,1]];
+export function arches(T,world){
+  return arcades.map(d=>{
+    const g=passage(T,world,{...d,route:true,color:d.color});
+    label(T,g,d.name,7).position.set(0,6.3,0);return g;
+  });
+}
+export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio}){
+  const i=d.i,room=grove(T,d.id,d.name,d.hint,approach(d));
+  const {art:{ball,disc,box,ring,finish},floor}=room;
+  const w=explore.state,pos=cat.position,now=()=>explore.serverTime;
+  const sky=[0xe39570,0xffc89d,0x91ddf2,0xdab7ef,0x51467e,0xb7dafa,0x282049,0x82c9f7,0x393269,0x2f1a54][i];
+  room.scene.background.setHex(sky);room.scene.fog.color.setHex(sky);
+  disc([0xeb4423,0xd79062,0x95bc4c,0xd9af75,0x242045,0xd5edff,0x373365,0x28a3cc,0x372455,0x2d275a][i],0,.04,0,30,.07,30);
+  const part=(x,y,z,draw)=>{
+    const g=new T.Group();floor.add(g);g.position.set(x,y,z);
+    const kit=studio(T,g);draw(kit);kit.finish();return g;
+  };
+  const moveTo=p=>{pos.set(p.x,0,p.z);cat.velocity.set(0,0,0);cat.hopCount=0;};
+  let active=false,start=0,limit=[55,85,70,65,55,45,90,30,45,75][i],score=0,result='',next=0;
+  let init=()=>{},update=()=>{},prompt=()=>{},cleanup=()=>{},waiting=false,match=null;
+  const elapsed=()=>(now()-start)/1000;
+  const left=()=>Math.ceil(limit-elapsed());
+  const hud=(text,label,fn)=>show(left()+'s · '+text,label,fn);
+  const near=(p,r=3)=>dist(pos,p)<r;
+  const ping=()=>audio.playCollect(2);
+  function end(win,message){
+    if(!active&&!waiting)return;
+    const seconds=elapsed();active=false;waiting=false;match=null;
+    cleanup();result=message;
+    if(win){
+      const old=w.arcade?.[i],wins=w.wins;
+      if(recordWin(w,i,seconds,now())){
+        if(explore.commit(85)){result='Won in '+Math.ceil(seconds)+'s · +85 pts';ping();}
+        else{w.wins=wins;w.arcade[i]=old||null;result='Save failed · Retry';}
+      }
+    }
+    announce(result);
+  }
+  function begin(){
+    if(active||now()<w.arcade?.[i]?.until)return;
+    if(waiting)socket()?.emit('arcade:leave');
+    waiting=false;active=true;time=0;start=now();score=0;result='';next=0;
+    moveTo(room.spawn);init();
+  }
+  if(i===0||i===4){
+    const lava=i===0,platforms=steps.map(({x,z},j)=>{
+      const p=part(x,0,z,k=>{
+        if(lava){
+          k.disc(ink,0,.13,0,2.33,.23,2.33);k.disc(j===7?gold:0x895050,0,.27,0,2.06,.11,2.06);
+          k.disc(cream,0,.35,0,.34,.07,.34);
+        }else{
+          k.box(ink,0,.14,0,4.3,.19,4.2);k.box(j===7?gold:0x886aa7,0,.26,0,4,.12,4);
+          for(const side of [-1,1])k.box(mint,side*1.95,.32,0,.14,.06,4);
+        }
+      });return p;
+    });
+    for(let j=0;j<40;j++){
+      const x=(j%2?1:-1)*(9+(j*7%16)),z=(j*13%45)-22,h=3+j%10;
+      if(lava){
+        ball(0xffb41a,x,.08,z,1.6,.21,1.4);
+        if(Math.abs(x)>17)disc(0x583246,x,h/2,z,2,h,2);
+      }else{
+        box(ink,x,h/2,z,3,h,3);
+        for(let b=1;b<h;b+=2)box(b%3?gold:mint,x,b,z+1.53,1.55,.69,.06);
+      }
+    }
+    const beacon=part(0,1,0,k=>k.box(gold,0,0,0,.78,.78,.78,.785));
+    let since=0,attempts=0;
+    init=()=>{since=0;attempts=0;platforms.forEach(p=>p.visible=true);};
+    update=t=>{
+      const goal=steps[score+1];
+      beacon.position.set(goal.x,1.43+.33*Math.sin(t*4),goal.z);
+      if(pos.y>.08||cat.velocity.y>0)return;
+      const landed=steps.findIndex((p,j)=>platforms[j].visible&&near(p,2.32));
+      if(landed===score+1){
+        if(lava)platforms[score].visible=false;
+        score++;ping();since=t;
+        if(score===7)return end(true,'Crossed!');
+      }else if(landed!==score||(lava&&t-since>4)){
+        if(++attempts===5)return end(false,'Out of chances');
+        score=0;initStones();moveTo(room.spawn);since=t;
+      }
+    };
+    function initStones(){platforms.forEach(p=>p.visible=true);}
+    prompt=()=>hud(score+'/7 · '+(5-attempts)+' chances · Hop');
+  }
+  if(i===1){
+    const foods=['Cake','Tea','Toast'];
+    const counters=foods.map((name,j)=>{
+      const x=(j-1)*11;
+      box(oak,x,1,-11,7,2,3);box(cream,x,2,-11,7.35,.34,3.3);
+      label(T,floor,name,5).position.set(x,5,-11);
+      for(const s of [-2,0,2]){
+        disc(cream,x+s,2.25,-11,.91,.12,.91);
+        if(j===0){disc(rose,x+s,2.67,-11,.73,.69,.73);ball(cream,x+s,3.11,-11,.32,.29,.32);}
+        if(j===1){disc(mint,x+s,2.68,-11,.52,.84,.52);ring(mint,x+s+.53,2.72,-11,.3,.3,.29);}
+        if(j===2)box(gold,x+s,2.55,-11,1.18,.4,1.1,.1);
+      }
+      return at(x,-9);
+    });
+    for(let j=0;j<12;j++)box(j%2?cream:rose,-22+j*4,7,-16,4,.5,6);
+    for(const s of [-1,1])for(const z of [0,8]){
+      disc(oak,s*15,1,z,.43,2,.43);disc(cream,s*15,2,z,2,.29,2);
+    }
+    const guest=kitten(T,0xf19648);floor.add(guest);guest.scale.setScalar(1.8);
+    const tray=part(0,0,0,k=>{k.disc(cream,0,0,0,.88,.16,.88);k.ball(rose,0,.32,0,.54,.45,.54);});
+    let order,holding;
+    init=()=>{order=(score*2+1)%3;holding=false;tray.visible=false;guest.position.set(score%2?9:-9,.15,8);};
+    cleanup=()=>tray.visible=false;init();
+    update=()=>{tray.position.set(pos.x,3.95,pos.z);};
+    prompt=()=>{
+      const target=holding?guest.position:counters[order];
+      hud(score+'/4 · '+(holding?'Deliver '+foods[order]:'Order · '+foods[order])+' · '+Math.ceil(dist(pos,target))+' m',near(target,4)?(holding?'Serve':'Take'):'',()=>{
+        ping();if(!holding){holding=true;tray.visible=true;}
+        else if(++score===4)end(true,'Orders complete');else init();
+      });
+    };
+  }
+  if(i===2){
+    const pots=[],bees=[];
+    for(let j=0;j<6;j++){
+      const a=j*Math.PI/3,x=14*Math.sin(a),z=14*Math.cos(a);
+      pots.push(part(x,0,z,k=>{
+        k.ball(0xde812a,0,1,0,1.41,1.21,1.41);k.disc(cream,0,1,0,1.47,.6,1.47);
+        k.disc(gold,0,2.08,0,1,.45,1);
+      }));
+      const bee=part(x,2,z,k=>{
+        k.ball(gold,0,0,0,1,.71,.72);k.ball(ink,0,0,0,.42,.75,.77);
+        for(const s of [-1,1])k.ball(cream,s*.46,.7,0,.42,.62,.18,-s*.6);
+      });bees.push(bee);
+      for(let n=0;n<7;n++)disc(n%2?gold:0xe18821,1.6*x,.51+n*.71,1.6*z,2.3,.77,2.3);
+    }
+    let hits;
+    init=()=>{hits=0;pots.forEach(p=>p.visible=true);};
+    update=t=>{
+      bees.forEach((b,j)=>{
+        const a=j*1.047+t*.71;
+        b.position.set(Math.sin(a)*(11+4*Math.sin(a*3)),1.27+.39*Math.sin(t*5),14*Math.cos(a));
+        if(active&&t>next&&pos.y<1.6&&near(b.position,1.81)){
+          next=t+2;moveTo(room.spawn);if(++hits===4)end(false,'The bees caught you');
+        }
+      });
+    };
+    prompt=()=>{
+      const jar=pots.find(p=>p.visible&&near(p.position,2.9));
+      hud(score+'/6 · '+(4-hits)+' lives',jar?'Gather':'',()=>{
+        jar.visible=false;ping();if(++score===6)end(true,'Honey collected');
+      });
+    };
+  }
+  if(i===3){
+    const mouse=part(0,0,0,k=>{
+      k.ball(0x89849d,0,.7,0,.9,.68,1.13);k.ball(rose,0,.65,1.1,.18,.18,.18);
+      for(const s of [-1,1]){
+        k.ball(rose,s*.63,1.34,.39,.4,.42,.16);
+        k.ball(ink,s*.35,.9,.94,.14,.17,.14);
+      }
+      k.box(rose,0,.29,-1.7,.12,.12,1.77);
+    });
+    for(let j=0;j<16;j++){
+      const x=22*Math.sin(j*.393),z=22*Math.cos(j*.393);
+      box(oak,x,3,z,6,6,4);box(gold,x,6.69,z,4,1.37,3);
+      ball(oak,x,6.92,z+1.46,.53,.38,.18);
+    }
+    let angle=0;
+    init=()=>mouse.position.set(0,0,6);
+    update=(t,dt)=>{
+      angle+=dt*(.38+score*.12);
+      const p=mouse.position,x=13*Math.sin(angle),z=11*Math.sin(angle*2);
+      const yaw=Math.atan2(x-p.x,z-p.z),speed=(4+score)*dt;
+      p.x+=speed*Math.sin(yaw);p.z+=speed*Math.cos(yaw);mouse.rotation.y=yaw;
+    };
+    prompt=()=>hud(score+'/4 · '+Math.ceil(dist(mouse.position,pos))+' m',near(mouse.position)?'Catch':'',()=>{
+      ping();if(++score===4)return end(true,'Four mice caught');
+      mouse.position.set(pos.x>0?-11:11,0,pos.z>0?-9:9);
+    });
+  }
+  if(i===5||i===8){
+    const tag=i===8,net=socket(),bot=kitten(T,tag?ink:0x6d7798);
+    floor.add(bot);bot.scale.setScalar(1.65);bot.position.z=-8;
+    for(let j=0;j<20;j++){
+      const x=Math.sin(j*.314)*24,z=Math.cos(j*.314)*24;
+      if(tag){
+        disc(ink,x,4,z,1.27,8,1.27);ball(0xb552ff,x,8,z,1.12,1.12,1.12);
+      }else{
+        for(let k=0;k<4;k++)box(cream,x,1+k*1.9,z,4.1,1.76,3.14);
+        ball(0xffffff,x,8,z,2.39,1.32,2.39);
+      }
+    }
+    const mark=part(0,0,0,k=>k.box(tag?0xff40bc:gold,0,0,0,.79,.79,.76,.78));
+    const snow=part(0,0,0,k=>k.ball(0xffffff,0,0,0,.57,.57,.57));
+    const rival=()=>match?peers.get(match.opponent)?.model.position:bot.position;
+    let shadow=false,botScore=0,shot=null,botTurn=0,queuedAt=0,retryAt=0;
+    function fire(a,b){
+      shot={x:a.x,z:a.z,dx:b.x-a.x,dz:b.z-a.z,at:now()};
+    }
+    function sync(msg){
+      if(msg.id!==d.id||(!waiting&&!match))return;
+      if(!match){
+        waiting=false;active=true;bot.visible=false;
+        moveTo(at(0,msg.side?12:-12));cat.rotationY=cat.targetRotationY=msg.side?Math.PI:0;
+      }
+      match=msg;start=now()+msg.left-45000;
+      shadow=msg.shadow===msg.side;score=msg.scores[msg.side];botScore=msg.scores[1-msg.side];
+      const p=rival();
+      if(msg.hit!==-1&&p){
+        if(!tag)msg.hit===msg.side?fire(pos,p):fire(p,pos);
+        ping();
+      }
+    }
+    function resultOf(msg){
+      if(match&&msg.id===d.id)end(msg.won,msg.draw?'Round ended · Draw':'Your rival won');
+    }
+    function dropped(){if(match||waiting)end(false,'Connection lost');}
+    net?.on('arcade:state',sync);net?.on('arcade:result',resultOf);net?.on('disconnect',dropped);
+    room.stop=()=>{
+      net?.off('arcade:state',sync);net?.off('arcade:result',resultOf);net?.off('disconnect',dropped);
+      if(match||waiting)net?.emit('arcade:leave');
+    };
+    room.duel=()=>{
+      if(!net?.connected||waiting||active||now()<w.arcade?.[i]?.until)return;
+      waiting=true;queuedAt=now();retryAt=queuedAt+650;net.emit('arcade:queue',d.id);
+    };
+    room.online=()=>net?.connected&&!waiting&&!active&&now()>=(w.arcade?.[i]?.until||0);
+    init=()=>{bot.visible=true;bot.position.set(0,0,-8);botScore=0;shadow=false;next=0;botTurn=3;};
+    cleanup=()=>{mark.visible=snow.visible=false;shot=null;};
+    cleanup();
+    update=(t,dt)=>{
+      if(waiting&&now()>retryAt){retryAt=Infinity;net.emit('arcade:queue',d.id);}
+      if(waiting&&now()-queuedAt>20000){net.emit('arcade:leave');end(false,'No opponent yet · Try solo');return;}
+      if(!active)return;
+      const p=rival();if(!p)return;
+      if(!match){
+        const run=tag&&shadow;
+        const x=run?16*Math.sin(t):tag?pos.x:11*Math.sin(t*.56);
+        const z=run?13*Math.cos(t):tag?pos.z:-4+6*Math.sin(t*.79);
+        const yaw=Math.atan2(x-p.x,z-p.z),step=Math.min(Math.hypot(x-p.x,z-p.z),dt*(tag?7.4:5));
+        p.x+=Math.sin(yaw)*step;p.z+=Math.cos(yaw)*step;bot.rotation.y=yaw;
+        if(tag&&!shadow&&elapsed()>botTurn&&near(p,2.7)){shadow=true;next=elapsed()+1.25;ping();}
+        if(!tag&&elapsed()>botTurn&&near(p,15)){
+          botTurn=elapsed()+3.6;fire(p,pos);
+          if(Math.hypot(cat.velocity.x,cat.velocity.z)<6&&pos.y<1&&++botScore===5)return end(false,'Rival scored five');
+        }
+      }
+      mark.visible=true;
+      const target=tag&&!shadow?pos:p;
+      mark.position.set(target.x,4.91+.24*Math.sin(t*4),target.z);
+      if(shot){
+        const f=Math.min(1,(now()-shot.at)/350);snow.visible=f<1;
+        snow.position.set(shot.x+f*shot.dx,1.8+2*Math.sin(f*Math.PI),shot.z+f*shot.dz);
+      }
+    };
+    prompt=()=>{
+      if(left()>45)return show('Get ready · '+(left()-45));
+      const p=rival();
+      if(!p)return show('Waiting for rival');
+      const ready=elapsed()>=next;
+      const aligned=near(p,2)||(p.x-pos.x)*Math.sin(cat.rotationY)+(p.z-pos.z)*Math.cos(cat.rotationY)>=dist(pos,p)*.65;
+      const enabled=ready&&(tag?shadow&&near(p,3.7):near(p,15)&&aligned);
+      hud(tag?(shadow?'You’re it · Catch your rival':'Keep away from the shadow'):score+' : '+botScore+' · '+(near(p,15)?aligned?'In range':'Face your rival':'Move closer'),
+        enabled?(tag?'Tag':'Throw'):'',()=>{
+          next=elapsed()+.93;
+          if(match){net.emit('arcade:action');return;}
+          ping();
+          if(tag){shadow=false;botTurn=elapsed()+2.2;}
+          else{fire(pos,p);if(++score===5)end(true,'Snowball champion');}
+        });
+    };
+    room.timeout=()=>{if(!match)end(tag&&!shadow||!tag&&score>botScore,'Time up');};
+  }
+  if(i===6){
+    for(const [x,z,width,depth] of mazeWalls)box(0x53407e,x,1.65,z,width,3.32,depth);
+    for(const x of [-19,19])box(ink,x,1.65,0,1,3.32,40);
+    for(const z of [-20,20])box(ink,0,1.65,z,39,3.32,1);
+    for(const x of [-2,2])disc(mint,x,2,-17,.45,4,.45);
+    box(mint,0,4,-17,5,.35,.5);
+    const keys=[[-12,8],[12,-8]].map(([x,z])=>part(x,2,z,k=>{
+      k.ring(gold,0,.68,0,.62,.62,.41);k.box(gold,0,-.56,0,.34,1.6,.34);k.box(gold,.3,-1,0,.8,.34,.34);
+    }));
+    init=()=>keys.forEach(g=>g.visible=true);
+    update=t=>{
+      pos.x=Math.max(-17.7,Math.min(17.7,pos.x));pos.z=Math.max(-18.5,Math.min(18.5,pos.z));
+      for(const [x,z,width] of mazeWalls)if(Math.abs(pos.x-x)<width/2+1&&Math.abs(pos.z-z)<1.43)
+        pos.z=z+Math.sign(pos.z-z||1)*1.43;
+      for(const g of keys){
+        g.rotation.y=t;
+        if(g.visible&&near(g.position,2.2)){g.visible=false;score++;ping();}
+      }
+      if(score===2&&near(at(0,-17),2.7))end(true,'Escaped');
+    };
+    prompt=()=>hud(score===2?'Reach the mint gate':score+'/2 keys · '+(keys[0].visible?'Look west':'Look east'));
+  }
+  if(i===7){
+    room.spawn=at(0,9);
+    const raft=part(0,0,0,k=>{
+      for(let j=-2;j<=2;j++)k.ball(j%2?oak:gold,j*.74,.08,0,.42,.21,2.42);
+    });
+    for(const s of [-1,1])for(let j=-7;j<=7;j++){
+      ball(mint,s*16,.15,j*4,5.6,1.2,3.6);
+      disc(oak,s*15,2,j*4,.46,4,.46);ball(0x2f8748,s*15,4,j*4,2.34,2,2.35);
+    }
+    const hoops=gates.map(x=>part(x,0,-20,k=>{
+      for(const s of [-1,1]){
+        k.disc(cream,3.2*s,2,0,.22,4,.22);
+        k.box(rose,4.12*s,3.43,0,1.8,1.13,.19);
+      }
+      k.box(gold,0,4.24,0,6.8,.4,.49);
+    }));
+    init=()=>hoops.forEach(g=>g.visible=true);
+    update=()=>{
+      pos.z=9;cat.velocity.z=0;cat.targetRotationY=Math.PI;
+      pos.x=Math.max(-10,Math.min(10,pos.x));raft.position.x=pos.x;raft.position.z=pos.z;
+      hoops.forEach((g,j)=>{
+        const z=-17-j*25+elapsed()*9;
+        g.position.z=z;g.visible=z>=-24&&z<17;
+        if(j===next&&z>=9){
+          if(Math.abs(pos.x-gates[j])<3.2){ping();score++;}
+          if(++next===8)end(score>=6,score+'/8 gates · Need six');
+        }
+      });
+    };
+    prompt=()=>hud(score+'/8 · Steer through six');
+  }
+  if(i===9){
+    box(oak,0,.09,2,13,.12,39);box(cream,0,.19,11,13,.05,.25);
+    for(const s of [-1,1])for(let j=0;j<18;j++)box(j%2?rose:mint,6.5*s,.46,19-j*2,.38,.83,1.93);
+    const pins=[];
+    for(let row=0;row<4;row++)for(let j=0;j<=row;j++){
+      pins.push(part((j-row/2)*2.2,0,-7-row*2.24,k=>{
+        k.ball(cream,0,1,0,.75,1,.75);k.disc(rose,0,1.98,0,.35,.74,.35);k.ball(cream,0,2.58,0,.51,.54,.51);
+      }));
+    }
+    const arrow=part(0,.24,5,k=>k.box(mint,0,0,0,.14,.1,12));
+    let rolling=false,tries=0;
+    init=()=>{rolling=false;tries=0;for(const p of pins)p.rotation.x=0;};
+    cleanup=()=>{rolling=false;cat.visualGroup.rotation.x=0;};
+    room.release=()=>{cat.visualGroup.rotation.x=0;};
+    update=()=>{
+      pos.x=Math.max(-5.8,Math.min(5.8,pos.x));
+      if(!rolling){pos.z=15;arrow.position.x=pos.x;return;}
+      const age=elapsed()-next;
+      pos.set(arrow.position.x,.35,15-age*24);cat.velocity.set(0,0,0);
+      for(const pin of pins)if(!pin.rotation.x&&near(pin.position,2.42)){
+        pin.rotation.x=-1.48;score++;ping();
+      }
+      if(pos.z< -17){
+        rolling=false;moveTo(at(0,15));
+        if(score>=8||tries===3)end(score>=8,score+' pins · Try another line');
+      }
+    };
+    room.after=()=>{if(rolling)cat.visualGroup.rotation.x=-(elapsed()-next)*16;};
+    prompt=()=>hud(score+'/10 · '+(3-tries)+' rolls left',rolling?'':'Roll',()=>{
+      rolling=true;next=elapsed();tries++;
+    });
+  }
+  finish();
+  let time=0;
+  room.move=(t,dt)=>{
+    if(!active&&!waiting)return;
+    if(active&&left()<=0){if(room.timeout)room.timeout();else end(false,'Time up');return;}
+    time+=dt;update(time,dt);
+  };
+  room.prompt=()=>{
+    const duel=document.getElementById('arcade-duel');
+    duel.hidden=!room.online?.();
+    if(waiting)return show('Looking for another player…','Play solo',begin);
+    if(active)return prompt();
+    const best=w.arcade?.[i],cd=Math.ceil(((best?.until||0)-now())/1000);
+    const text=cd>0?'Best '+best.best+'s · Replay in '+cd+'s':result||'Ready · 85 pts + 65 XP';
+    show(text,cd>0?'':room.duel?'Play solo':'Play',begin);
+  };
+  return room;
+}

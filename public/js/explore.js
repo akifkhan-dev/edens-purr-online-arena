@@ -1,3 +1,4 @@
+import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
@@ -104,7 +105,7 @@ export function previewLayout(w,id) {
 
 function exclusions(player) {
   return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
-    ...sites,...trail,...arenaTrees,...doors.map(d=>({...d,clearance:6})),
+    ...sites,...trail,...arenaTrees,...[...doors,...arcades].map(d=>({...d,clearance:6})),
     {x:83,z:45,clearance:23},{x:-83,z:49,clearance:12},{x:0,z:94,clearance:30},{x:0,z:-94,clearance:27}];
 }
 const arenaTrees=Array.from({length:30},(_,i)=>{
@@ -128,7 +129,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade]);
     if(previous && (progress(previous)!==progress(current) || !storage.getItem(key+'.backup'))){
       storage.setItem(key+'.backup',expected);
     }
@@ -146,6 +147,7 @@ export function readWorld(value) {
     w.visited.some(name=>!sites.some(s=>s.name===name))||new Set(w.visited).size!==w.visited.length)throw Error('Invalid save');
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
+  if(!validArcade(w))throw Error('Invalid arcade record');
   if(!validAlbum(w.album))throw Error('Invalid collection');
   if(!validLife(w.life))throw Error('Invalid village progress');
   if(!validBook(w))throw Error('Invalid journal');
@@ -490,6 +492,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       const next=JSON.stringify(state);
       writeSlot(localStorage,key,lastWrite,next);
       lastWrite=next;
+      hud.dispatchEvent(new Event('explore-save'));
       const layout=pack(state,visibleLayout(state)).join();
       if(layout!==lastLayout) {
         village.publish(Number(key.slice(-1)),state);
@@ -723,7 +726,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;
