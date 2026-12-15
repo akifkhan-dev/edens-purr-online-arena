@@ -684,3 +684,29 @@ test('regional player shops escrow stock and only one buyer can purchase a crate
   assert.ok((await act(a,'withdraw',{id})).error);
   assert.equal((await act(a,'start',{item:0})).wallet.task.step,0);
 });
+
+test('square notes require stage proximity and hide-and-seek resolves only after countdown and a close search',{timeout:16500},async t=>{
+  const {join}=await game(t);
+  const {socket:a}=await join(),{socket:b}=await join();
+  const act=(s,op)=>s.timeout(1400).emitWithAck('square:act',op);
+  const pose=(s,x)=>s.emit('field:pose',{course:16,x,z:9,y:0,angle:0});
+  for(const s of [a,b]){s.emit('field:join');await once(s,'field:state');}
+  assert.equal(await act(a,'join'),false);
+  pose(a,-9);pose(b,11);await wait(150);
+  assert.equal(await act(a,4),false);
+  const music=once(a,'square:note');
+  assert.equal(await act(b,8),true);assert.deepEqual(await music,[8]);await wait(170);
+  assert.ok(await act(a,'join'));await wait(160);
+  const ready=Promise.all([once(a,'square:round'),once(b,'square:round')]);
+  assert.ok(await act(b,'join'));
+  const [[left],[right]]=await ready;
+  assert.notEqual(left.seeker,right.seeker);assert.equal(left.start,right.start);
+  const seeker=left.seeker?a:b,other=left.seeker?b:a;
+  await wait(180);assert.equal(await act(seeker,'seek'),false);
+  await wait(10020);assert.equal(await act(other,'seek'),false);
+  assert.equal(await act(seeker,'seek'),false);
+  pose(a,10);pose(b,11);await wait(220);
+  const end=once(other,'square:round');
+  assert.ok(await act(seeker,'seek'));
+  assert.match((await end)[0].result,/Seeker wins/);
+});

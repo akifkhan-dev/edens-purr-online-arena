@@ -800,3 +800,15 @@ test('family growth, guardians, offline wallets and old Explore slots survive re
   k.parent=0;assert.throws(()=>readWorld(JSON.stringify(w)));
   k.parent=-1;w.family.practice.coins=-1;assert.throws(()=>readWorld(JSON.stringify(w)));
 });
+
+test('failed primary save preserves the earlier chapter recovery copy',async()=>{
+  const {newWorld}=await import('../public/js/explore.js');
+  const w=newWorld('Recovery'),old=JSON.stringify(w);
+  w.legend={path:[0],step:0,star:-1,pitch:0,tracking:true,voice:true};
+  const primary=JSON.stringify(w);
+  const data={slot:primary,'slot.backup':old};
+  const storage={getItem:k=>data[k],setItem(k,v){if(k==='slot')throw Error('quota');data[k]=v;}};
+  w.legend.path.push(1);
+  assert.throws(()=>writeSlot(storage,'slot',primary,JSON.stringify(w)),/quota/);
+  assert.equal(data.slot,primary);assert.equal(data['slot.backup'],old);
+});

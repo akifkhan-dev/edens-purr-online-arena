@@ -405,6 +405,7 @@
     </style>
     <link rel="stylesheet" href="./club.css">
     <link rel="stylesheet" href="./explore.css">
+    <link rel="stylesheet" href="./twilight.css">
 </head>
 <body>
     <section id="welcome" aria-label="Welcome to Eden's Purr Gaming" role="status">
@@ -423,7 +424,7 @@
     </section>
     <script>
       window.welcomeTime=performance.now();
-      const tips=['Hop over a sweeper just before it reaches your paws.','Press F or tap Collect near yarn in Explore.','Follow the Moonbell compass to unlock a garden arch.','Grab another pickup within four seconds to start a streak.'];
+      const tips=['Open the paw wheel for quick actions.','Find the silent lighthouse in The Guardians.','Hop over a sweeper just before it reaches your paws.','Press F or tap Collect near yarn in Explore.','Follow the Moonbell compass to unlock a garden arch.','Grab another pickup within four seconds to start a streak.'];
       let tip=Math.floor(Math.random()*tips.length);
       const showTip=()=>document.getElementById('play-tip').textContent=tips[tip++%tips.length];
       showTip();
@@ -774,31 +775,45 @@
       <small>Autosaves in this browser every 5 seconds. Clearing site data removes your local progress. Online, your display name, slot number and placed items are shared with your server. Change sharing in Neighbors.</small>
     </dialog>
     <div id="wander" hidden>
-      <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
-      <small id="drop-clock"></small>
-      <button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
-      <button id="atlas-open" aria-label="Island map and activities">Island map</button>
-      <button id="town-open">Town &amp; family</button>
-      <button id="calendar-open">Calendar</button>
-      <button id="friends-open">Friends</button>
-      <button id="photo-start">Camera</button>
-      <button id="house-album">Photos</button>
-      <button id="my-cat">My cat</button>
-      <button id="life-open">Willow</button>
-      <button id="festival-open">Explore together</button>
-      <button id="journal-open" title="Discovery journal (J)">Journal</button>
-      <button id="stairs" hidden>Switch floor</button>
-      <button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
-      <button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
-      <button id="dusk">☾ Dusk</button>
-      <button id="go-home">Go home</button>
-      <button id="open-builder">Cat house</button>
-      <button id="open-neighbors">Neighbors</button>
-      <button id="save-world">Save</button>
-      <button id="leave-world">Save &amp; exit</button>
-      <strong id="trail-clue"></strong>
-      <small id="save-status" role="status"></small>
+      <div class="compass-bar"><button id="explore-level" aria-label="Explore level and achievements">Lv 1</button>
+<button id="atlas-open" aria-label="Island map and activities">Island map</button></div>
+      <div class="quick-tools">
+        <button id="satchel" aria-label="Backpack" title="Backpack"><svg viewBox="0 0 24 24"><path d="M9 6V4Q12 1 15 4V6M5 20Q3 6 10 6H14Q21 6 19 20Q12 22 5 20ZM8 19V14H16V19M10 10H14"/></svg></button>
+        <button id="quick-wheel" aria-label="Action wheel" title="Action wheel"><svg viewBox="0 0 24 24" class="pads"><path d="M6 18Q5 15 10 12Q12 10 14 12Q19 15 18 18Q17 21 12 19Q7 21 6 18"/><ellipse cx="4" cy="11" rx="1.8" ry="2.6"/><ellipse cx="9" cy="6" rx="1.9" ry="3"/><ellipse cx="15" cy="6" rx="1.9" ry="3"/><ellipse cx="20" cy="11" rx="1.8" ry="2.6"/></svg></button>
+        <button id="nav-open" aria-label="Explore menu" title="Explore menu"><svg viewBox="0 0 24 24"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button>
+      </div>
+      <div class="trail-bar"><button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
+<button id="stairs" hidden>Switch floor</button>
+<strong id="trail-clue"></strong><span id="storage-warning" role="alert" hidden>Unsaved · Open menu</span><button id="sky-note" hidden></button></div>
     </div>
+    <dialog id="navigator" class="eden-window">
+      <form method="dialog"><button aria-label="Close menu">×</button></form>
+      <h2>Explore</h2>
+      <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
+<small id="drop-clock"></small>
+      <h3>Places & stories</h3><section>
+      <button id="saga-open">The Guardians</button><button id="square-open">Starlight Square</button>
+      <button id="town-open">Town &amp; family</button>
+<button id="life-open">Willow</button>
+<button id="calendar-open">Calendar</button>
+<button id="journal-open" title="Discovery journal (J)">Journal</button>
+<button id="trail" title="Follow the Moonbell Trail">✦ Moonbell</button>
+<button id="dusk">☾ Dusk</button>
+      </section><h3>Home & friends</h3><section><button id="go-home">Go home</button>
+<button id="open-builder">Cat house</button>
+<button id="open-neighbors">Neighbors</button>
+<button id="friends-open">Friends</button>
+<button id="festival-open">Explore together</button>
+<button id="my-cat">My cat</button>
+<button id="photo-start">Camera</button>
+<button id="house-album">Photos</button></section>
+      <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
+<button id="leave-world">Save &amp; exit</button></section>
+      <small id="save-status" role="status"></small>
+    </dialog>
+    <dialog id="pocket" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2></h2><section></section></dialog>
+    <dialog id="orbit" aria-label="Quick actions"><form method="dialog"><button aria-label="Close actions">×</button></form></dialog>
+    <div id="square-strip" hidden><span></span><button>Join</button></div>
     <dialog id="borough" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Bellflower</h2><section></section></dialog>
     <dialog id="screening" class="eden-window"><canvas width="720" height="360"></canvas><form method="dialog"><button>Leave cinema</button></form></dialog>
     <dialog id="circle" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2>Friends</h2><section></section></dialog>
@@ -859,7 +874,7 @@
       <form method="dialog"><button aria-label="Close map">×</button></form>
       <h2>Island adventures</h2><button id="visit-willow" class="club-action">Visit Willow Village</button>
       <p>Choose a tunnel and walk through the arch to enter its world.</p>
-      <div id="region-list"></div>
+      <div id="isle-chart" aria-label="Travel to a region"></div><div id="region-list"></div>
       <h3>Arcade tunnels</h3>
       <div id="arcade-list"></div>
       <p id="weather-note"></p>
@@ -6831,7 +6846,8 @@
         function triggerDedicatedMeow() {
             if (localPlayer.unconsciousTimer > 0 || localPlayer.freezeTimer > 0) return;
             audio.init();
-            audio.playBreedMeow(localPlayer.breedKey);
+            if(explore.active&&explore.state.legend?.pitch&&explore.state.legend.voice)journey.voice('Happy');
+            else audio.playBreedMeow(localPlayer.breedKey);
             localPlayer.triggerAnimeMeowVisual();
             if (!explore.active) multiplayerBridge?.sendAction('meow');
             const cfg = CAT_BREEDS[localPlayer.breedKey] || CAT_BREEDS.smokey;
@@ -7643,6 +7659,7 @@
 
         }
 
+        const followTarget=new THREE.Vector3();
         function renderGame(dt) {
             if(!meter.hidden) {
                 const remaining=chainUntil-performance.now();
@@ -7698,12 +7715,12 @@
                 const camDist=journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
-                const desiredCamPos=new THREE.Vector3(
+                const desiredCamPos=followTarget.set(
                     p.x-Math.sin(camYaw)*horizDist,
                     room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
                     p.z+Math.cos(camYaw)*horizDist
                 );
-                if(snapView){camera.position.copy(desiredCamPos);snapView=false;}
+                if(snapView||camera.position.distanceToSquared(desiredCamPos)<.000001){camera.position.copy(desiredCamPos);snapView=false;}
                 else camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
                 camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
             }

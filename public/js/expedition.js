@@ -1,3 +1,4 @@
+import {navigation} from './navigation.js';
 import {town} from './town.js';
 import {afterglow} from './afterglow.js';
 import {haven} from './haven.js';
@@ -240,6 +241,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
   const extras=afterglow({T,world,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
   const borough=town({T,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
+  const nav=navigation({T,world,cat,explore,kitten,audio,show,jump,clear,announce,low,peers,socket,current:()=>course,fair,borough,lens:extras.lens});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -284,6 +286,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(course)return;
     reset();clear();up=false;floor=cat.surface=0;
     course=trip||makeCourse(T,door,land);
+    if(course.r.id===16)course.music=nav.club.music;
     sightLine(course.floor);
     course.scene.add(cat.root,actors);
     for(const p of peers.values())p.model.visible=false;
@@ -360,6 +363,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     net?.on('field:peer',peer);net?.on('race:state',raceState);net?.on('race:gate',gate);net?.on('race:error',error);
   }
   function finish(name,amount){
+    if(amount&&!play)return;
+    const old=amount?{wins:w().wins,bestTimes:{...w().bestTimes},cooldowns:{...w().cooldowns}}:null;
     if(amount&&play){
       const id=play.id;
       w().wins=(w().wins||0)+1;
@@ -373,7 +378,10 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(amount&&play?.id===3)skills.bonus(5);
     if(amount)skills.feel('Proud','★');
     reset();
-    if(amount&&!explore.commit(amount))return announce('Check save storage');
+    if(amount&&!explore.commit(amount)){
+      Object.assign(w(),old);
+      return announce('Check save storage');
+    }
     outcome(!!amount,amount?name+' · +'+amount+' pts':name);
   }
   function jump(p){
@@ -400,8 +408,9 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     announce(r.hint);
   }
+  let lastHeading=0,poseSent=0;
   function sendPose(){
-    net?.volatile.emit('field:pose',{x:pos.x,z:pos.z,y:pos.y,angle:cat.rotationY,course:course?.r.id??-1,...fair.pose()});
+    net?.volatile.emit('field:pose',{x:pos.x,z:pos.z,y:pos.y,angle:cat.rotationY,course:course?.r.id??-1,...fair.pose(),dance:nav.club.playing});
   }
   let shown=false;
   function show(text,label,fn,stop=false){
@@ -732,7 +741,9 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       const d=dist(pos,b);
       if(d<b.radius){
         const a=Math.atan2(pos.z-b.z,pos.x-b.x);
-        pos.x=b.x+b.radius*Math.cos(a);pos.z=b.z+b.radius*Math.sin(a);
+        const nx=Math.cos(a),nz=Math.sin(a),inward=cat.velocity.x*nx+cat.velocity.z*nz;
+        pos.x=b.x+b.radius*nx;pos.z=b.z+b.radius*nz;
+        if(inward<0){cat.velocity.x-=inward*nx;cat.velocity.z-=inward*nz;}
       }
     }
     if(up&&(Math.abs(pos.x)>6.3||pos.z< -10.95||pos.z>(has('balcony')?.35:-3.05)))up=false;
@@ -753,7 +764,11 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
 
     cat.root.position.copy(pos);
     for(let i=0;i<props.length;i++)props[i].visible=dist(pos,regions[i])<(low?68:113);
-    if(net?.connected&&now()>poseTime){poseTime=now()+135;sendPose();}
+    // Keep an idle heartbeat below the 2.5 s peer timeout. Send turning and movement promptly.
+    const activePose=moving||Math.abs(cat.velocity.y)>.1||Math.abs(cat.rotationY-lastHeading)>.01||course;
+    if(net?.connected&&(now()>poseTime||activePose&&now()-poseSent>=135)){
+      poseSent=now();lastHeading=cat.rotationY;poseTime=poseSent+(activePose?135:420);sendPose();
+    }
     for(const [id,p] of peers){
       if(now()-p.seen>2500){actors.remove(p.model);dispose(p.model);peers.delete(id);continue;}
       p.model.visible=(p.course??-1)===(course?.r.id??-1);
@@ -763,6 +778,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
+    nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
     shown=false;act=null;extra=null;
     target.visible=false;
     if(course?.prompt)course.prompt();
@@ -789,14 +805,14 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(v)show(v.object,v.action,()=>travel(v));
-      else if(!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
+      else if(!nav.legend.interact()&&!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,reflect:borough.reflect,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -809,7 +825,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

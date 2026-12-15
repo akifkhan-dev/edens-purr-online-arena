@@ -49,3 +49,40 @@ test('regional claims are shared, single-use, proximity-checked and expire',()=>
   for(const [i,spot] of caches.entries())assert.ok(contribute(r,'hunt',i,{course:16,...spot},period));
   for(let i=0;i<9;i++)assert.equal(contribute(r,'build',0,{course:16,x:0,z:-11},period),i<8);
 });
+
+test('all 32 story paths finish once and survive slot rotation',async()=>{
+  const {finishChapter,validLegend,endings}=await import('../public/js/guardian-rules.js');
+  const {readWorld,newWorld}=await import('../public/js/explore.js');
+  const w=newWorld('Old slot');
+  assert.equal(readWorld(JSON.stringify(w)).legend,undefined);
+  const totals=[0,0];
+  for(let n=0;n<32;n++){
+    const s=w.legend={path:[],step:0,tracking:true,star:-1,pitch:0,voice:true};
+    for(let i=0;i<5;i++){
+      assert.ok(!finishChapter(s,i,1));
+      s.step=1;
+      assert.ok(finishChapter(s,i,n>>i&1));
+      assert.ok(!finishChapter(s,i,1));
+      assert.deepEqual(readWorld(JSON.stringify(w)).legend,s);
+    }
+    totals[Number(s.path.reduce((a,b)=>a+b)>=3)]++;
+    assert.ok(validLegend(s));s.path.push(2);assert.throws(()=>readWorld(JSON.stringify(w)));
+  }
+  assert.equal(endings.length,2);assert.deepEqual(totals,[16,16]);
+});
+
+test('sky watch exposes every phenomenon, expires chase windows and keeps cycle ids stable',async()=>{
+  const {phenomenon}=await import('../public/js/guardian-rules.js');
+  const names=new Set();
+  for(let i=0;i<64;i++){
+    const ms=i*300000;
+    for(const night of [false,true]){
+      const ev=phenomenon(ms,night,'Clear');names.add(ev.name);
+      assert.equal(ev.left,110);assert.equal(ev.round,i);
+      assert.equal(phenomenon(ms+110000,night,'Clear').chase,false);
+    }
+  }
+  assert.equal(names.size,5);
+  assert.equal(phenomenon(900000,false,'Rain').name,'Starstorm');
+  assert.equal(phenomenon(300000,false,'Rainbow').name,'After-rain rainbow');
+});

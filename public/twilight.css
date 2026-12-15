@@ -1,0 +1,70 @@
+/* Explore tools use separate touch targets so the playfield stays draggable. */
+#wander:not([hidden]){position:fixed;inset:max(14px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) auto max(16px,env(safe-area-inset-left));transform:none;width:auto;max-width:none;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px;padding:0;border:0;background:none;box-shadow:none;pointer-events:none}
+#wander button{pointer-events:auto;min-height:42px;border-radius:18px;line-height:1.15;font-size:13px;cursor:pointer}
+.compass-bar,.quick-tools,.trail-bar{display:flex;align-items:center;gap:6px;justify-self:start;max-width:100%}
+.compass-bar,.quick-tools{padding:4px;border:1px solid #fff9e5;background:#fff9eeed;border-radius:24px;box-shadow:0 5px 20px #321e4a29}
+#wander #atlas-open{background:transparent;color:#284b52;text-align:left;padding:3px 12px 3px 5px;overflow:hidden;max-width:310px}
+#wander #atlas-open:before{content:'MAP   /   ';color:#ab543c;font-size:10px;letter-spacing:.09em}
+#wander #explore-level{background:#383053;color:#ffdf91;white-space:nowrap}
+#wander .quick-tools button{width:44px;padding:9px;color:#48324b;background:#f6e4d5}
+#wander #quick-wheel{background:#faab79;color:#532c39}
+#wander #nav-open{background:#174e50;color:white}
+.quick-tools svg{width:24px;height:24px;margin:auto;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.quick-tools .pads{fill:currentColor;stroke:none}
+.trail-bar{grid-column:1/-1;flex-wrap:wrap}
+#wander .trail-bar button,#trail-clue:not(:empty){padding:6px 11px;background:#312846db;color:#fff4de;font-size:12px;min-height:32px;border-radius:15px}
+#wander #guide:before{background:#ffcf75}
+#wander #sky-note{background:#145361e8;color:#ffe09b}
+#navigator,#pocket,#atlas{width:min(94vw,550px);max-height:88dvh;overscroll-behavior:contain;background:#fff8ed;color:#392943;border-radius:26px;padding:22px}
+#navigator section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#navigator h3{margin:14px 0 6px;color:#8b4857;font-size:12px;text-transform:uppercase;letter-spacing:.12em}
+#navigator section button,#square-strip button{border-radius:14px;color:#244844;background:#deeee5;font-weight:800;line-height:1.25;font-size:14px;padding:12px 9px;min-height:44px}
+#navigator #saga-open,#navigator #leave-world{background:#473660;color:#ffe0a3}
+#navigator #square-open,#navigator #save-world{background:#1d6762;color:white}
+#navigator section button:hover,#pocket button:hover{filter:brightness(.93)}
+#navigator small{display:block;color:#674c60;font-size:12px}
+#navigator .world-stats{padding:0}
+#orbit{margin:auto;overflow:visible;background:#302340ec;width:min(88vw,80dvh,362px);aspect-ratio:1;border-radius:50%;box-shadow:0 0 0 8px #fff6e341,inset 0 0 0 2px #ffddac}
+#orbit::backdrop{background:#23193770}
+#orbit button{position:absolute;transform:translate(-50%,-50%);left:50%;top:50%;border-radius:50%;background:#ffe6ba;color:#493144;aspect-ratio:1;width:22%;font-weight:800;font-size:clamp(11px,3vw,14px)}
+#orbit form button{background:#ec9069;font-size:26px}
+#orbit button:hover{background:white}
+#isle-chart{position:relative;aspect-ratio:1.52;margin:12px 0;overflow:hidden;border-radius:24px;background:repeating-radial-gradient(ellipse,#acdcdc 0 8%,#a5d6d8 8% 9%)}
+#isle-chart svg{height:100%;width:100%}
+#isle-chart button{position:absolute;transform:translate(-50%,-50%);padding:6px 9px;border:2px solid #fff6dd;border-radius:15px;background:#244450;color:white;font-size:12px;font-weight:800}
+#isle-chart button:hover{background:#96425b}
+#isle-chart i{width:13px;height:13px;position:absolute;background:#f74e51;border:3px solid white;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none}
+#square-strip:not([hidden]){position:fixed;z-index:40;top:88px;left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;width:max-content;max-width:94vw;background:#2c2145e8;color:white;font-size:13px;font-weight:bold;border-radius:19px;padding:5px 8px 5px 14px}
+#square-strip button{min-height:34px;padding:7px 10px;background:#ffda94}
+.taking-photo #square-strip{visibility:hidden}
+#welcome{background:radial-gradient(ellipse at 50% 120%,#df9a87 0%,#894a73 35%,#382959 72%,#162442)}
+#welcome>div:before{content:'✦     ✧     ✦';white-space:pre;display:block;color:#ffe19a;letter-spacing:.35em;font-size:20px}
+#welcome .load-line{width:min(75vw,340px);height:11px;box-shadow:0 0 0 4px #fff3}
+@media(max-width:600px),(max-height:490px){
+ #wander:not([hidden]){left:7px;right:7px;top:max(6px,env(safe-area-inset-top));gap:4px}
+ #wander .quick-tools button{width:39px;min-height:40px;padding:7px}
+ .quick-tools,.compass-bar{gap:2px;padding:3px;border-radius:20px}
+ #wander #atlas-open{font-size:11px;padding:3px;max-width:155px}
+ #wander #atlas-open:before{content:''}
+ #wander #explore-level{font-size:11px;padding:7px}
+ #wander .trail-bar button{font-size:11px}
+ #navigator,#pocket,#atlas{padding:14px}
+ #isle-chart button{font-size:10px;padding:5px}
+ #square-strip:not([hidden]){top:72px;font-size:11px}
+ #course-hud:has(#festival-social:not([hidden])) #course-help{display:none}
+}
+@media(max-height:460px){#welcome>div:before{display:none}#square-strip:not([hidden]){top:62px}}
+body.counting:after{content:'Give your friends a moment to hide…';position:fixed;inset:0;z-index:39;background:radial-gradient(ellipse,#553f76,#1c1e3c);display:grid;place-items:center;text-align:center;color:#fff4c7;pointer-events:auto}
+body.counting #course-hud{z-index:41}
+#pocket section.notes{grid-template-columns:repeat(5,minmax(0,1fr))}
+#pocket .notes :is(p,button:last-child){grid-column:1/-1}
+#pocket .notes button{font-size:12px;padding:10px 5px;text-align:center}
+#wander .trail-bar #guide{background:#352a4ae8;color:#ffe8b7}
+#navigator #leave-world{grid-column:1/-1}
+#navigator,#atlas,#pocket{scrollbar-color:#ddbf9d transparent;scrollbar-width:thin}
+@media(min-width:680px) and (min-height:560px){
+ #navigator{width:min(92vw,686px);max-height:94dvh}
+ #navigator section{grid-template-columns:repeat(4,minmax(0,1fr))}
+ #navigator #leave-world{grid-column:span 2}
+}
+#storage-warning{background:#8d3043;color:#fff;padding:7px 12px;border-radius:15px;font-size:12px}

@@ -169,7 +169,7 @@ export function festivalArt(T,event){
   return a;
 }
 export function campArt(T){
-  const a=grove(T,16,'Camp Starlight','Seek the chest, build the lookout or meet on the runway.',{x:0,z:18});
+  const a=grove(T,16,'Starlight Square','Walk the runway, play music or build the lookout.',{x:0,z:18});
   a.scene.background.setHex(0x292450);a.scene.fog.color.copy(a.scene.background);
   const {floor,art:{box,disc,ball,finish}}=a;
   for(const s of [-1,1]){

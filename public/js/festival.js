@@ -1,3 +1,4 @@
+import {plazaArt} from './square.js';
 import {eventAt,sites,caches,exhibits,relics,shelves,travel,newAlbum,discovery,newRound,snapshot,contribute} from './festival-rules.js';
 import {festivalArt,campArt,gallery,vehicle,styleHat,wildlife,specimen} from './festival-art.js';
 import {studio} from './island-art.js';
@@ -193,8 +194,10 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     switchTo(f);
   }
   function camp(){
-    const c=campArt(T);
+    const c=campArt(T);plazaArt(T,c);
     c.prompt=()=>{
+      if(dist(pos,{x:11,z:9})<6)return show('Lantern stage','Play music',()=>c.music());
+      if(Math.abs(pos.x)<3.5&&pos.z>=-3&&pos.z<9)return show('Fashion runway','Show & vote',socialPage);
       if(dist(pos,{x:0,z:-11})<4)return show('Lookout · '+state.work+'/8',state.work<8?'Build':'',()=>act('build',0));
       if(dist(pos,{x:-9,z:9})<4)return show('Campfire','Settle in',()=>{gesture=1;until=t+60;});
       if(state.cache<5){
@@ -358,7 +361,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     weather=sun.weather;
   }
   function indoorWall(p){return Math.abs(p.x)>3.42&&Math.abs(p.x)<4.9&&Math.abs(p.z+7)<2.8;}
-  return {tick,find,interact,museum,book,get perched(){return action==='roof'||action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
+  return {tick,find,interact,museum,book,camp,get perched(){return action==='roof'||action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
     get speed(){return travel[ride]?.[2]||1;},get snow(){return weather==='Snow';},
     pose:()=>({mount:ride,style,gesture}),stop(){
       stopped=true;clearInterval(countdown);disconnect();dialog.close();body.replaceChildren();button.onclick=social.onclick=null;
