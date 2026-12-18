@@ -65,7 +65,8 @@ export function catActions(T,world,cat,audio){
   }
   clear();
   function thread(end){
-    const paw=cat.paws[haul?1:0].children[1];
+    const hip=cat.paws[haul?1:0];
+    const paw=hip.footAnchor || hip.children[1];
     paw.getWorldPosition(anchor);a.copy(anchor);
     for(let i=1;i<=16;i++){
       const u=i/16;

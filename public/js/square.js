@@ -75,7 +75,7 @@ export function square({socket,cat,peers,explore,current,audio,announce,clear,pa
    playing=until>time;
    if(playing)dance(cat.visualGroup,time*.001);
    for(const p of peers.values()){
-     if(p.dance&&p.model.visible)for(const m of p.model.children)if(m.isInstancedMesh)dance(m,time*.001);
+     if(p.dance&&p.model.visible)for(const m of p.model.children)if(m.isInstancedMesh || m.userData.peerBody)dance(m,time*.001);
    }
    if(pre&&round.seeker){cat.velocity.x=0;cat.velocity.z=0;}
    const search=round?.seeker&&!pre;

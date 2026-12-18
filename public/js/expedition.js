@@ -152,7 +152,7 @@ function butterfly(T){
   ball(0x452439,0,0,0,.11,.52,.17);finish();return g;
 }
 
-export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
+export function expedition({T,makePeer,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
@@ -326,10 +326,20 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   reset();
   function peer(data){
     let p=peers.get(data.id);
+    if(p && (p.breed!==data.breed || p.skin!==data.skin)){
+      actors.remove(p.model);
+      dispose(p.model);
+      peers.delete(data.id);
+      p=null;
+    }
     if(!p){
       if(peers.size>=16)return;
       const coats=[0xe8944f,0xadaabe,0xffdeb2,0x664756,0xf8f2e8];
-      const model=kitten(T,coats[data.id.charCodeAt(0)%coats.length]);model.scale.setScalar(1.35);
+      let model=makePeer?.(data);
+      if(!model){
+        model=kitten(T,coats[data.id.charCodeAt(0)%coats.length]);
+        model.scale.setScalar(1.35);
+      }
       actors.add(model);p={model};peers.set(data.id,p);
       model.position.set(data.x,data.y,data.z);
     }

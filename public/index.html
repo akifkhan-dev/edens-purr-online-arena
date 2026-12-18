@@ -1387,6 +1387,7 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
+        import { template, fitCat, exploreCat } from './js/cartoon-cat.js';
         import { initClub } from "./js/club.js";
         import { collection, changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
@@ -1972,7 +1973,7 @@
                 emoji: '🐈‍⬛',
                 animeMeowText: 'purr-meow~ 🐾',
                 animeParticleColor: 0x90a4ae,
-                desc: 'Plush slate-grey cheeks, happy squinting eyes & deep velvet purr-meow',
+                desc: 'Plush slate-grey cheeks, amber eyes & deep velvet purr-meow',
                 bodyColor: 0x6b778d, bellyColor: 0x8592a8, earInner: 0xdba8b4,
                 eyeLeft: 0xe08e26, eyeRight: 0xe08e26,
                 squintEyes: true,
@@ -2028,7 +2029,7 @@
                 emoji: '☁️',
                 animeMeowText: 'whisper-soft anime coo ☁️',
                 animeParticleColor: 0x90e0ef,
-                desc: 'Pure white long-haired coat, fluffy cheeks, layered chest ruff, small ears & plume tail',
+                desc: 'Snow-white coat, fluffy cheeks, small ears & a broad build',
                 bodyColor: 0xffffff, bellyColor: 0xf8f9fa, earInner: 0xffccd5,
                 eyeLeft: 0x262936, eyeRight: 0x262936,
                 cloudUltraFluff: true, broadCheeks: true, smallEars: true, largeEyes: true,
@@ -2069,7 +2070,7 @@
                 emoji: '🌌',
                 animeMeowText: 'Cosmic Lion Roar-Mew~ 🪐',
                 animeParticleColor: 0x9d4edd,
-                desc: 'Smoky charcoal & deep purple coat, layered chest mane, ear tufts, golden eyes & galaxy accents',
+                desc: 'Smoky charcoal and purple coat, tall ears & golden eyes',
                 bodyColor: 0x27223d, bellyColor: 0x5c4338, earInner: 0x9e7b6e,
                 eyeLeft: 0xeab308, eyeRight: 0xeab308,
                 nebulaGalaxyLion: true,
@@ -2083,7 +2084,7 @@
         // 42 TOTAL OUTFITS (INCLUDING 10 COMPLETELY DISTINCT ICONIC OUTFITS + 1 MYSTERIOUS)
         // ============================================================================
         const CAT_OUTFITS = [
-            { id: 'none', name: 'Natural Fluffy Coat', tier: 'Starter', reqLevel: 1, reqPoints: 0, primary: 0xff4d79, accent: 0xffd166, style: 'none', desc: 'Pure natural chubby cat fluff with a golden bell collar!' },
+            { id: 'none', name: 'Natural Fluffy Coat', tier: 'Starter', reqLevel: 1, reqPoints: 0, primary: 0xff4d79, accent: 0xffd166, style: 'none', desc: 'Show your breed’s natural coat and markings.' },
 
             // ---------------- 10 COMMON OUTFITS (Easy Points: 100 - 350) ----------------
             { id: 'com_1', name: 'Ruby Sailor Uniform', tier: 'Common', reqLevel: 1, reqPoints: 100, primary: 0x1d3557, accent: 0xe63946, style: 'sailor', desc: 'Navy pleated sailor tunic with a bright ruby-red chest bow & white collar stripes!' },
@@ -3318,6 +3319,7 @@
             Object.values(tailCurveGeoCache).forEach(entry => shared.add(entry.tubeGeo));
             const materials = new Set(), geometries = new Set();
             group.traverse(node => {
+                if (node.isSkinnedMesh) node.skeleton.dispose();
                 if (node.isInstancedMesh) node.dispose();
                 if (node.geometry && !shared.has(node.geometry)) geometries.add(node.geometry);
                 if (node.material) {
@@ -3602,6 +3604,9 @@
                 createPlushFurMaterial(design.accent));
             group.add(piping);
             const chest=surface(cols/4,edge-2);
+            addFastener(design,group,chest);
+        }
+        function addFastener(design,group,chest) {
             const fastener=new THREE.Group();
             fastener.position.copy(chest);
             fastener.position.z+=.045;
@@ -3759,6 +3764,12 @@
                 const [bodyColor,bellyColor,patchColor1,patchColor2]=collection.find(i=>i.id===this.skin)?.colors ||
                     [cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2];
                 this.familyCoat={colour:new THREE.Color(bodyColor).getHex(),patch:new THREE.Color(patchColor1??bellyColor).getHex(),pattern:cfg.siameseMask?2:patchColor1?1:0};
+                if(catAsset){
+                    const design=CAT_OUTFITS.find(o=>o.id===this.outfitKey)||CAT_OUTFITS[0];
+                    const frame=fitCat(this,catAsset,cfg,[bodyColor,bellyColor,patchColor1,patchColor2],design,outfitFabric);
+                    this.attachAccessories(frame,this.headGroup,0);
+                    return;
+                }
                 const sitting = !!cfg.sittingPose;
                 const offset = cfg.shortLegs && !sitting ? -.14 : 0;
                 const width = cfg.stockyBuild || cfg.cloudUltraFluff ? 1.08 : (cfg.sleekBuild ? .91 : 1);
@@ -3917,17 +3928,35 @@
                 this.tailMesh.castShadow=true;
                 this.visualGroup.add(this.tailGroup);
 
+                this.attachAccessories(this.visualGroup,head,offset);
+            }
+
+            attachAccessories(frame,head,offset) {
+                const sphere=catGeometry('oval',()=>new THREE.SphereGeometry(1,20,14));
+                const add=(parent,geometry,material,x,y,z)=>{
+                    const part=new THREE.Mesh(geometry,material);
+                    part.position.set(x,y,z);
+                    parent.add(part);
+                    return part;
+                };
+                const cfg=CAT_BREEDS[this.breedKey]||CAT_BREEDS.smokey;
+                if(catAsset){
+                    this.animeMouthMesh=add(head,sphere,new THREE.MeshBasicMaterial({color:0x792b47}),0,-.37,.805);
+                    this.animeMouthMesh.scale.set(.079,.06,.035);
+                    this.animeMouthMesh.visible=false;
+                    add(this.animeMouthMesh,sphere,new THREE.MeshBasicMaterial({color:0xff8095}),0,-.47,.67).scale.set(.69,.44,.44);
+                }
                 this.outfitMesh = this.buildRichOutfitMesh(this.outfitKey, offset);
-                this.visualGroup.add(this.outfitMesh);
+                frame.add(this.outfitMesh);
                 this.hatMesh = this.buildHatAccessory(this.hatKey);
                 if (this.hatMesh) {
-                    this.hatMesh.position.set(0, .744, .035);
+                    this.hatMesh.position.set(0, catAsset ? .635 : .744, .035);
                     head.add(this.hatMesh);
                 }
                 if (this.accessory==='bow') {
                     const velvet=new THREE.MeshStandardMaterial({color:0xe72c68});
                     const bow=new THREE.Group();
-                    bow.position.set(.68,.55,.53);
+                    bow.position.set(catAsset ? .52 : .68,.55,catAsset ? .32 : .53);
                     bow.rotation.z=-.35;
                     head.add(bow);
                     for (const side of [-1,1]) {
@@ -3939,7 +3968,7 @@
                 } else if (this.accessory==='wings') {
                     const plume=new THREE.MeshStandardMaterial({color:0xc8efff,emissive:0x142444});
                     for (const side of [-1,1]) for (let i=0;i<3;i++) {
-                        const wing=add(this.visualGroup,sphere,plume,side*(1.02-.05*i),1.67-i*.22,-.34);
+                        const wing=add(frame,sphere,plume,side*((catAsset ? .82 : 1.02)-.05*i),1.67-i*.22,-.34);
                         wing.scale.set(.18,.65-i*.08,.12);
                         wing.rotation.z=-side*(.96+i*.24);
                     }
@@ -3958,14 +3987,15 @@
             buildRichOutfitMesh(outfitKey, legOffsetY = 0) {
                 const outfitCfg = CAT_OUTFITS.find(o => o.id === outfitKey) || CAT_OUTFITS[0];
                 const garment=new THREE.Group();
-                dressTorso(this.bodyMesh,outfitCfg,garment);
+                if(!catAsset) dressTorso(this.bodyMesh,outfitCfg,garment);
+                else if(outfitKey!=='none') addFastener(outfitCfg,garment,new THREE.Vector3(0,.974,1.005));
                 const st=outfitCfg.style;
                 if (['none','sailor','apron','sweater','kimono','cape','armor'].includes(st)) return garment;
 
                 // Keep decorative silhouettes independent of the fitted cloth.
                 const grp=new THREE.Group();
-                const seated=!!CAT_BREEDS[this.breedKey].sittingPose;
-                const width=this.bodyMesh.scale.x/.86;
+                const seated=!catAsset && !!CAT_BREEDS[this.breedKey]?.sittingPose;
+                const width=catAsset ? .85 : this.bodyMesh.scale.x/.86;
                 grp.scale.set(.81*width,.83,seated ? .68 : .81);
                 grp.position.set(0,.22+legOffsetY,seated ? .02 : -.08);
                 garment.add(grp);
@@ -4005,7 +4035,7 @@
                     const skirt=new THREE.Mesh(frill,createPlushFurMaterial(outfitCfg.accent));
                     skirt.rotation.x=Math.PI/2;
                     skirt.scale.set(width,seated ? .94 : 1.22,.73);
-                    skirt.position.set(0,this.bodyMesh.position.y-.085,this.bodyMesh.position.z);
+                    skirt.position.set(0,catAsset ? .94 : this.bodyMesh.position.y-.085,catAsset ? -.11 : this.bodyMesh.position.z);
                     garment.add(skirt);
                 } else if (st==='royal') {
                     for (const side of [-1,1]) {
@@ -4846,8 +4876,13 @@
                 if (this.tailGroup) {
                     this.tailTime=(this.tailTime||0)+dt*(walking ? 2.8+pace*2.8 : 1.5);
                     const sway=Math.sin(this.tailTime)*(.72+.2*Math.sin(this.tailTime*.37));
-                    this.tailMesh.morphTargetInfluences[0]=Math.max(0,-sway);
-                    this.tailMesh.morphTargetInfluences[1]=Math.max(0,sway);
+                    if(this.tailTip){
+                        this.tailGroup.rotation.y=.38*sway;
+                        this.tailTip.rotation.z=.41*Math.sin(this.tailTime-.55);
+                    }else{
+                        this.tailMesh.morphTargetInfluences[0]=Math.max(0,-sway);
+                        this.tailMesh.morphTargetInfluences[1]=Math.max(0,sway);
+                    }
                     this.tailGroup.rotation.x+=((this.isPouncing ? -.54 : -.08-.27*stretch+.11*Math.sin(this.tailTime*.57))-this.tailGroup.rotation.x)*Math.min(1,dt*12);
                 }
 
@@ -5090,6 +5125,8 @@
         // ============================================================================
         // 7. LOCAL PLAYER & 7 RIVAL BOTS WEARING RICH OUTFITS
         // ============================================================================
+        const catAsset=await template;
+        if(catAsset) catGeometryCache.set('cartoon-cat',catAsset.geo);
         loadLocalSaveAndCheckPenalty();
 
         const localPlayer = new FluffyCatCharacter(
@@ -5406,6 +5443,8 @@
                 landmarks=gates(THREE);
                 scene.add(landmarks);
                 journey=expedition({T:THREE,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
+                  makePeer:({breed,skin})=>catAsset && Object.hasOwn(CAT_BREEDS,breed)
+                    ? exploreCat(catAsset,CAT_BREEDS[breed],collection.find(item=>item.id===skin)) : null,
                   light:setLighting,sky:weatherSky,socket:()=>multiplayerBridge?.socket,announce:showViralClipMoment,
                   clear:clearControls,audio,low:quality.mode==='low',outcome,view:setView});
                 journey.tick(0,false);
@@ -7827,7 +7866,7 @@
             window.switchCustomizeSubTab('sub-settings');
         };
         document.querySelectorAll('#title-right-panel .hub-tab-btn').forEach(btn=>btn.addEventListener('click',()=>homeMode(false)));
-        window.onload = function () {
+        function startGameUI() {
             document.getElementById('input-player-name').value = playerProfile.name;
             document.getElementById('store-currency-select').value = playerProfile.currency || 'INR';
             const chkEye = document.getElementById('chk-custom-colors');
@@ -7860,7 +7899,9 @@
                 splash.classList.add('ready');
                 setTimeout(()=>splash.remove(),380);
             },Math.max(300,1800-(performance.now()-window.welcomeTime)));
-        };
+        }
+        if(document.readyState==='complete') startGameUI();
+        else window.addEventListener('load',startGameUI,{once:true});
     </script>
 </body>
 </html>

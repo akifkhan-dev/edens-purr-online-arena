@@ -21,6 +21,21 @@ export function createPodium(T, ranked, getCat, labels) {
     const cat=getCat(player.id);
     if (cat.podiumOnly) temporary.push(cat);
     const model=cat.visualGroup.clone(true);
+    // Three's recursive clone shares the original skeleton. Bind the podium
+    // copy to its own bones so it can move independently of the arena.
+    const copies=new Map();
+    function index(original,copy){
+      copies.set(original,copy);
+      original.children.forEach((child,i)=>index(child,copy.children[i]));
+    }
+    index(cat.visualGroup,model);
+    for(const [original,copy] of copies){
+      if(!original.isSkinnedMesh) continue;
+      const rig=original.skeleton;
+      const skeleton=new T.Skeleton(rig.bones.map(b=>copies.get(b)),rig.boneInverses);
+      copy.bind(skeleton,original.bindMatrix);
+      resources.push(skeleton);
+    }
     model.position.set(x,h,0);
     model.rotation.set(0,-x*.055,0);
     model.scale.setScalar(Math.min(1.04,cat.breedScale||1));

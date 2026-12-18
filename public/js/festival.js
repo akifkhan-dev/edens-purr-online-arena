@@ -310,7 +310,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
       const offset=dress(g,p.mount??-1,p.style||0,true);
       if(!g.userData.tag&&p.name)g.userData.tag=label(T,g,p.name,3.5);
       if(g.userData.tag)g.userData.tag.position.y=3.11+offset;
-      for(const child of g.children)if(child.isInstancedMesh){
+      for(const child of g.children)if(child.isInstancedMesh || child.userData.peerBody){
         child.position.y=offset+(p.gesture===2?Math.abs(Math.sin(t*4)):0);
         child.scale.y=p.gesture===1?.68:1;child.rotation.z=p.gesture===3?.24:0;
       }
