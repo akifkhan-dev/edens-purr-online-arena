@@ -140,7 +140,14 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       }));
       const bee=part(x,2,z,k=>{
         k.ball(gold,0,0,0,1,.71,.72);k.ball(ink,0,0,0,.42,.75,.77);
-        for(const s of [-1,1])k.ball(cream,s*.46,.7,0,.42,.62,.18,-s*.6);
+        for(const s of [-1,1]){
+          k.ball(ink,.82,.11,s*.36,.13,.16,.14);
+          k.ball(cream,.9,.16,s*.42,.064,.062,.063);
+        }
+      });
+      bee.userData.wings=[-1,1].map(s=>{
+        const wing=new T.Group(),w=studio(T,wing);wing.position.y=.49;bee.add(wing);
+        w.ball(cream,0,.37,s*.33,.18,.63,.45);w.finish();return wing;
       });bees.push(bee);
       for(let n=0;n<7;n++)disc(n%2?gold:0xe18821,1.6*x,.51+n*.71,1.6*z,2.3,.77,2.3);
     }
@@ -150,6 +157,8 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       bees.forEach((b,j)=>{
         const a=j*1.047+t*.79;
         b.position.set(Math.sin(a)*(11+4*Math.sin(a*3)),1.27+.39*Math.sin(t*5),14*Math.cos(a));
+        b.rotation.y=Math.atan2(14*Math.sin(a),Math.cos(a)*(11+4*Math.sin(a*3))+12*Math.sin(a)*Math.cos(3*a));
+        b.userData.wings.forEach((w,i)=>w.rotation.x=(i?1:-1)*(.25+.67*Math.sin(t*25+j)));
         if(active&&t>next&&pos.y<1.6&&near(b.position,1.81)){
           next=t+2;moveTo(room.spawn);if(++hits===4)end(false,'The bees caught you');
         }
@@ -169,8 +178,20 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
         k.ball(rose,s*.63,1.34,.39,.4,.42,.16);
         k.ball(ink,s*.35,.9,.94,.14,.17,.14);
       }
-      k.box(rose,0,.29,-1.7,.12,.12,1.77);
+      for(const s of [-1,1]){
+        k.ball(0xfff3d6,s*.32,.967,1.053,.047,.048,.053);
+        k.ball(0x89849d,s*.65,1.35,.28,.48,.51,.15);
+      }
     });
+    const tail=new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3([[0,0,0],[.29,-.2,-.6],[.11,0,-1.4],[-.36,.12,-1.85]].map(p=>new T.Vector3(...p))),18,.069,7),new T.MeshStandardMaterial({color:rose}));
+    mouse.add(tail);tail.position.set(0,.42,-.87);
+    const feet=[];
+    for(const x of [-.48,.48])for(const z of [-.55,.55]){
+      const leg=new T.Group(),l=studio(T,leg);mouse.add(leg);
+      leg.position.set(x,.47,z);l.ball(0x89849d,0,-.12,0,.18,.26,.2);
+      l.ball(rose,0,-.32,.06,.17,.13,.24);l.finish();
+      feet.push(leg);
+    }
     for(let j=0;j<16;j++){
       const x=22*Math.sin(j*.393),z=22*Math.cos(j*.393);
       box(oak,x,3,z,6,6,4);box(gold,x,6.69,z,4,1.37,3);
@@ -183,6 +204,10 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       const p=mouse.position,x=13*Math.sin(angle),z=11*Math.sin(angle*2);
       const yaw=Math.atan2(x-p.x,z-p.z),speed=(4.3+score*1.08)*dt;
       p.x+=speed*Math.sin(yaw);p.z+=speed*Math.cos(yaw);mouse.rotation.y=yaw;
+      const beat=(4.3+score*1.08)*t*3;
+      tail.rotation.y=.47*Math.sin(beat*.5);
+      feet.forEach((leg,k)=>leg.rotation.x=(k===1||k===2?-1:1)*.66*Math.sin(beat));
+      p.y=.081*Math.abs(Math.sin(beat));
     };
     prompt=()=>hud(score+'/4 · '+Math.ceil(dist(mouse.position,pos))+' m',near(mouse.position)?'Catch':'',()=>{
       ping();if(++score===4)return end(true,'Four mice caught');

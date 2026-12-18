@@ -501,7 +501,15 @@ test('island discoveries respect proximity, time, duplicate claims and save boun
   assert.equal(act('meet',0,merchantAt(ms),true,121000),undefined);
   assert.ok(act('meet',0,merchantAt(ms)));
   assert.equal(act('trade',0,merchantAt(ms)),undefined);
-  for(const [i,p] of catPath.entries())assert.ok(act('cat',i,p));
+  for(const [i,p] of catPath.entries()){
+    if(i){
+      assert.equal(act('cat',i,p),undefined);
+      assert.equal(act('errand',i,catPath[i-1]),undefined);
+      assert.ok(act('errand',i,p));
+      assert.equal(act('errand',i,p),undefined);
+    }
+    assert.ok(act('cat',i,p));
+  }
   for(const [i,p] of eggs.entries()){
     assert.ok(act('egg',i,p));
     assert.equal(act('egg',i,p),undefined);
@@ -851,4 +859,64 @@ test('hills permit grounded pickups while bridge users cannot reach below',async
   assert.ok(claimDrop(drops,0,{...drops[0],y:8}));
   assert.ok(!claimDrop(drops,1,{...drops[1],y:5.16}));
   assert.ok(claimDrop(drops,1,{...drops[1],y:0}));
+});
+
+test('the companion stays beside the player and four kitten slots rotate together behind them',async()=>{
+  const {formation}=await import('../public/js/town-rules.js');
+  const pos={x:47,z:-31};
+  for(const yaw of [0,.4,Math.PI/2,Math.PI,5.3])for(let count=1;count<=4;count++){
+    const group=[pos,formation(pos,yaw,-1,count)];
+    for(let i=0;i<count;i++){
+      const p=formation(pos,yaw,i,count);
+      assert.ok(Math.abs((p.x-pos.x)*Math.sin(yaw)+(p.z-pos.z)*Math.cos(yaw)+4.45)<1e-8);
+      for(const q of group)assert.ok(Math.hypot(p.x-q.x,p.z-q.z)>2.5);
+      group.push(p);
+    }
+  }
+});
+
+test('kitten clocks include care and graduation preserves the family tree and active trick',async()=>{
+  const {wallet,adulthood,countdown,graduate,validFamily}=await import('../public/js/town-rules.js');
+  const kids=['Plum','Fig','Bean','Pip'].map((name,i)=>({name,parent:i-1,born:1000,colour:0x334455,patch:0xeeeeee,pattern:2,tricks:0,bond:0,next:0}));
+  const f={practice:wallet(),kids,active:3};
+  assert.ok(validFamily(f));
+  assert.equal(countdown(kids[0],1000),'48:00:00');
+  kids[0].bond=10;
+  assert.equal(countdown(kids[0],1000),'26:24:00');
+  assert.equal(countdown(kids[0],adulthood(kids[0])+5000),'00:00:00');
+  graduate(f,0);
+  assert.equal(f.alumni[0].name,'Plum');
+  assert.equal(f.kids[0].guardian,'Plum');
+  assert.equal(f.kids[1].parent,0);
+  assert.equal(f.active,2);
+  graduate(f,2);
+  assert.equal(f.active,-1);
+  assert.ok(validFamily(JSON.parse(JSON.stringify(f))));
+});
+
+test('both friendship routes have long legs with a task before each new leg',async()=>{
+  for(const source of ['discovery-rules','afterglow']){
+    const {trail}=await import('../public/js/'+source+'.js');
+    assert.ok(trail.length>=5);
+    for(let i=1;i<trail.length;i++)assert.ok(Math.hypot(trail[i].x-trail[i-1].x,trail[i].z-trail[i-1].z)>=27);
+  }
+});
+
+test('fences clear both wings and furniture placement resolves old overlaps consistently for visitors',async()=>{
+  const {layoutPlan,freeSpot,fenceLine,furniture,pack,unpack}=await import('../public/js/island-rules.js');
+  const w={owned:['deck','loft','estate','window',...Object.keys(furniture)],layout:{bed:[0,-4,0,0]},hidden:[]};
+  const plan=layoutPlan(w);
+  assert.notDeepEqual(plan.bed,plan.sofa);
+  assert.deepEqual(w.layout.bed,[0,-4,0,0]);
+  assert.deepEqual(layoutPlan(unpack(pack(w,w.owned))),plan);
+  assert.equal(freeSpot(w,'bed',[0,-4,0,0]),false);
+  assert.equal(freeSpot(w,'bed',[0,-4,0,1]),true);
+  const expanded={owned:['estate','bed'],layout:{},hidden:[]};
+  assert.ok(freeSpot(expanded,'bed',[0,12,0,0]));
+  expanded.owned.push('path');
+  assert.equal(freeSpot(expanded,'bed',[0,12,0,0]),false);
+  for(const side of [-1,1]){
+    assert.ok(fenceLine(k=>k==='solarium',side)>8.6);
+    assert.ok(fenceLine(k=>['solarium','wing','pool'].includes(k),side)>13);
+  }
 });

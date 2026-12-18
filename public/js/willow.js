@@ -1,3 +1,5 @@
+import {formation} from './town-rules.js';
+import {walkHeight} from './relief.js';
 import {friends,shards,bit,count,freshLife} from './life-rules.js';
 import {studio} from './island-art.js';
 import {regions,dist,pack,pose} from './island-rules.js';
@@ -124,7 +126,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     for(const f of friends){
       const found=bit(s.adopted,f.i);
       add(f.name+' · '+f.type+' · '+(denied(f.i)?'With another explorer':found?f.gift:f.clue));
-      if(found)add('Release '+f.name,()=>{
+      if(found)add('Release '+f.name+' into the wild',()=>{
         if(confirm('Return '+f.name+' to the wild? Your achievements stay.'))revise(f.i,-1);
       });
       if(denied(f.i))continue;
@@ -196,7 +198,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     add('Visit Willow Village',visit);add('Companions · '+count(s.adopted)+'/6',pets);
     add('Stone journal · '+count(s.fragments)+'/6',story);add('Life at home',home);
   }
-  el('life-open').onclick=menu;el('visit-willow').onclick=visit;
+  el('pets-open').onclick=pets;el('life-open').onclick=menu;el('visit-willow').onclick=visit;
   const wild=friends.map(f=>{
     const g=buddy(T,f.i);world.add(g);g.position.set(f.x,0,f.z);return g;
   });
@@ -224,7 +226,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   const nyx=kitten(T,0x271e33);world.add(nyx);
   const trail=Array.from({length:8},()=>{const g=new T.Group(),k=studio(T,g);world.add(g);
     k.ball(0x89ffed,0,0,0,.29,.05,.26);for(const x of [-.25,0,.25])k.ball(0x89ffed,x,.01,.36,.1,.06,.12);k.finish();return g;});
-  let previous=-1,walk=0,herbAt=0;
+  let walk=0,herbAt=0;
   const last=pos.clone();
   function tick(t,dt,stage){
     if(field!==socket())bind(socket());
@@ -244,9 +246,9 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
         if(awake){
           const a=(t%32-21)*Math.PI*2/11;
           g.position.x+=Math.sin(a+i)*1.34;g.position.z+=Math.cos(a+i);
-          g.rotation.y=a+i+Math.PI/2;g.position.y+=.18*Math.abs(Math.sin(6*a));
+          g.rotation.y=a+i+Math.PI/2;
         }
-      }else{g.position.x=friends[i].x;g.position.z=friends[i].z;g.scale.y=1;g.position.y=.2+.18*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
+      }else{g.position.x=friends[i].x;g.position.z=friends[i].z;g.scale.y=1;g.position.y=[0,4].includes(i)?.03:.67+.13*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
       g.visible=dist(g.position,pos)<46;
     });
     stones.forEach((g,i)=>{g.visible=!stage&&!bit(s.fragments,i)&&dist(g.position,pos)<(companion()===2?64:22);g.rotation.y=t;});
@@ -254,20 +256,16 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
     team.forEach((g,i)=>g.visible=i===active);
     ribbon.visible=active>=0&&!!s.ribbon;light.visible=active===3;
     if(active>=0){
-      const g=team[active],x=pos.x-2.3*Math.cos(cat.rotationY)-1.9*Math.sin(cat.rotationY),
-        z=pos.z+2.3*Math.sin(cat.rotationY)-1.9*Math.cos(cat.rotationY);
-      const k=active!==previous||dist(g.position,pos)>10?1:1-Math.exp(-6*dt);
-      g.position.x+=(x-g.position.x)*k;g.position.z+=(z-g.position.z)*k;
-      g.position.y=pos.y+([1,2,3,5].includes(active)?1+.32*Math.sin(4*t):.1+.15*Math.abs(Math.sin(9*t))*Math.min(1,d*10));
-      g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);
-      if(!stage&&Math.abs(pos.x)<5.6&&Math.abs(pos.z+7)<4){
-        g.position.x=pos.x<0?3.8:-3.8;g.position.z=-4.2;
-        g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);
-      }
+      const g=team[active],{x,z}=formation(pos,cat.rotationY,-1,0);
+      const dx=x-g.position.x,dz=z-g.position.z;
+      const ground=stage||cat.surface===5?cat.surface:walkHeight(x,z,pos.y);
+      g.position.set(x,ground+([1,2,3,5].includes(active)?.84+.18*Math.sin(4*t):.03),z);
+      const face=Math.hypot(dx,dz)>.01?Math.atan2(dx,dz):cat.rotationY;
+      g.rotation.y+=Math.atan2(Math.sin(face-g.rotation.y),Math.cos(face-g.rotation.y))*Math.min(1,dt*12);
       ribbon.position.copy(g.position);ribbon.rotation.y=g.rotation.y;
       light.position.copy(g.position);light.position.y+=2;
     }
-    previous=active;mantle.visible=!!s.halo;mantle.position.copy(pos);mantle.rotation.y=t;
+    mantle.visible=!!s.halo;mantle.position.copy(pos);mantle.rotation.y=t;
     if(stage)return;
     const target=shards.find(a=>!bit(s.fragments,a.i)&&dist(pos,a)<(active===2?45:15))||
       (s.fragments===63||active===5?gate:null);
@@ -335,6 +333,6 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   }
   return {tick,interact,disconnect,companion,invite,stop(){
     stopped=true;bind(null);disconnect();ui.close();body.replaceChildren();
-    el('life-open').onclick=el('visit-willow').onclick=null;
+    el('pets-open').onclick=el('life-open').onclick=el('visit-willow').onclick=null;
   }};
 }

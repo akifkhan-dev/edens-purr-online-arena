@@ -1,6 +1,6 @@
 import {walkHeight} from './relief.js';
 import {district} from './bellflower.js';
-import {wallet,trade,stockFor,stores,jobs,spots,distance,growth,fashions,colours} from './town-rules.js';
+import {wallet,trade,stockFor,stores,jobs,spots,distance,growth,adulthood,countdown,graduate,formation,fashions,colours} from './town-rules.js';
 import {goods} from './haven-rules.js';
 import {studio} from './island-art.js';
 import {landscape} from './valley.js';
@@ -18,11 +18,11 @@ export function town(ctx){
  const save=fn=>{
    const before=JSON.stringify(f);fn();
    if(explore.commit())return true;
-   Object.assign(f,JSON.parse(before));announce('Could not save. Check storage.');return false;
+   delete f.alumni;Object.assign(f,JSON.parse(before));announce('Could not save. Check storage.');return false;
  };
  const land=landscape(ctx);
  function page(title){
-   clear();body.replaceChildren();ui.querySelector('h2').textContent=title;
+   clearInterval(clockTimer);timers.length=0;clear();body.replaceChildren();ui.querySelector('h2').textContent=title;
    if(!ui.open)ui.showModal();ui.scrollTop=0;
  }
  function add(text,fn){
@@ -142,20 +142,43 @@ export function town(ctx){
    }else add('Connect to the server for player shops and trade crates.');
    add('Back',menu);
  }
+ let clockTimer;
+ const timers=[];
+ function clocks(){
+   const time=now();
+   for(const {k,line,care} of timers){
+     const seconds=Math.ceil((k.next-time)/1000);
+     line.textContent=k.name+' · '+(adulthood(k)<=time?'Grown up · Return to Explore to say goodbye':'Adulthood in '+countdown(k,time));
+     if(care){
+       care.disabled=seconds>0||adulthood(k)<=time;
+       care.textContent=seconds>0?'Next care in '+seconds+'s':k.bond%2?'Brush fur':'Feed kitten';
+     }
+   }
+ }
  function family(){
    page('Family tree');
-   add('Your cat · '+cat.breedKey+'\nKittens grow up over two days. Care speeds growth. An adult can raise another kitten.');
+   clockTimer=setInterval(clocks,500);
+   add('Your cat · '+cat.breedKey+'\nKittens walk together and leave for the wild after 48 hours. Care shortens their stay. Their names stay in your family tree.');
+   if(f.kids.length){
+     const summary=add('');
+     summary.style.cssText='font-variant-numeric:tabular-nums;color:#594388;font-weight:800;line-height:1.85';
+     for(const k of f.kids){
+       const line=document.createElement('span');line.style.display='block';
+       summary.append(line);timers.push({k,line});
+     }
+   }
    f.kids.forEach((k,i)=>{
-     const n=growth(k,now()),delay=Math.ceil((k.next-now())/1000);
-     add((f.kids[k.parent]?.name||'Your cat')+' → '+k.name+' · '+(n===1?'Adult':n<.45?'Kitten':'Junior')+' · '+Math.floor(n*100)+'% · Bond '+k.bond+'/20');
-     add(f.active===i?'Stay at home':'Explore with '+k.name,()=>{save(()=>f.active=f.active===i?-1:i);family();});
+     const n=growth(k,now());
+     add((k.guardian||f.kids[k.parent]?.name||'Your cat')+' → '+k.name+' · '+(n===1?'Adult':n<.45?'Kitten':'Junior')+' · '+Math.floor(n*100)+'% · Bond '+k.bond+'/20');
+     const timer=timers[i];
+     if(n>=1)return;
      if(k.bond<20)for(const item of [0,1])if(data.wallet.snacks?.[item]){
        add('Share '+(item?'bun':'apple')+' · +'+(item+1)+' bond',()=>act('eat',{item},()=>{
          save(()=>k.bond=Math.min(20,k.bond+item+1));family();
        }));
      }
-     if(k.bond<20)add(delay>0?'Next care in '+delay+'s':k.bond%2?'Brush fur':'Feed kitten',()=>{
-       if(k.next>now())return family();
+     if(k.bond<20)timer.care=add('Care',()=>{
+       if(k.next>now()||adulthood(k)<=now())return family();
        save(()=>{k.bond++;k.next=now()+60000;});family();
      });
      tricks.forEach((name,j)=>{
@@ -166,6 +189,8 @@ export function town(ctx){
        });
      });
    });
+   clocks();
+   if(f.alumni?.length)add('Out in the wild · '+f.alumni.map(k=>k.name).join(' · '));
    if(f.kids.length)add('Family portrait',()=>{if(sceneID()!==-1)leave();portrait=true;familyModels(0,0);photo();lens.portrait=true;});
    else add('Meet Bean at Little Paws in Bellflower Square.');
    add('Back',menu);
@@ -175,12 +200,10 @@ export function town(ctx){
    if(f.kids.length<4){
      add('Choose a name and a guardian. Each kitten inherits coat colours and markings from its guardian.');
      const name=input('Kitten name',18);
-     for(let i=-1;i<f.kids.length;i++){
-       const k=f.kids[i];
-       if(k&&growth(k,now())<1)continue;
+     for(const k of [null,...(f.alumni||[]).slice(-4)]){
        add('Adopt with '+(k?k.name:'your cat'),()=>{
          const p=k||cat.familyCoat,n=f.kids.length;
-         const child={parent:i,name:name.value.trim()||['Peanut','Miso','Biscuit','Poppy'][n],born:now(),bond:0,next:0,tricks:0,
+         const child={parent:-1,...(k?{guardian:k.name}:{}),name:name.value.trim()||['Peanut','Miso','Biscuit','Poppy'][n],born:now(),bond:0,next:0,tricks:0,
            colour:n%2?p.patch:p.colour,patch:n%2?p.colour:p.patch,pattern:p.pattern};
          if(save(()=>{f.active=f.kids.length;f.kids.push(child);}))family();
        });
@@ -315,40 +338,70 @@ export function town(ctx){
    g.userData.dye=index;
    for(const m of g.children)m.material.color.setHex(colours[index%4]).multiplyScalar(.7);
  }
+ const leaving=[];
+ let retryGoodbye=0;
  function familyModels(t,dt){
    const id=sceneID(),active=id===-1||id>=41;
+   const time=now(),yaw=cat.rotationY;
    while(kids.length<f.kids.length){
-     const k=f.kids[kids.length],g=kitten(T,k.colour),a=studio(T,g);
-     a.ball(k.patch,0,.59,.61,.36,.42,.19);
-     if(k.pattern===1)for(let j=-1;j<=1;j++)a.ball(k.patch,j*.21,1.73,.76,.076,.22,.09,-j*.28);
-     if(k.pattern===2)for(const s of [-1,1])a.ball(k.patch,.32*s,1.34,.86,.22,.27,.08);
-     a.finish();actors.add(g);kids.push(g);
+     const k=f.kids[kids.length],g=kitten(T,k.colour,k);
+     g.name='Kitten · '+k.name;actors.add(g);kids.push(g);
    }
    age+=dt;
-   const time=now(),yaw=cat.rotationY;
    kids.forEach((g,i)=>{
-     const k=f.kids[i],follow=f.active===i;
-     g.visible=active&&(follow||id===-1);
-     if(!g.visible)return;
-     const size=.68+growth(k,time)*.84;
-     const x=portrait?pos.x+(i%2?1:-1)*(2.5+Math.floor(i/2)*1.86):follow?pos.x-2.33*Math.cos(yaw)-2.4*Math.sin(yaw):4.5+i*1.5;
-     const z=portrait?pos.z+.48:follow?pos.z+2.33*Math.sin(yaw)-2.4*Math.cos(yaw):2.6+Math.sin(t*.46+i)*1.4;
-     const p=g.position,d=Math.hypot(p.x-x,p.z-z),factor=portrait||d>11?1:1-Math.exp(-dt*5);
-     g.rotation.y=portrait?0:d>.24?Math.atan2(x-p.x,z-p.z):Math.atan2(pos.x-p.x,pos.z-p.z);
-     p.x+=(x-p.x)*factor;p.z+=(z-p.z)*factor;
-     p.y=(id===-1?walkHeight(p.x,p.z,pos.y):0)+.11+(d>.24&&!portrait?.18*Math.abs(Math.sin(t*11)):0);
-     g.scale.setScalar(size);g.rotation.x=0;
-     if(follow&&age<2&&!portrait){
+     const k=f.kids[i],p=g.position;
+     g.visible=active;
+     if(!active)return;
+     const size=.69+growth(k,time)*.54;
+     const gap=leaving[0]?.age<2.1?leaving[0]:null;
+     const spot=formation(pos,yaw,i+(gap&&i>=gap.slot?1:0),kids.length+(gap?1:0));
+     if(portrait){spot.x=pos.x+(i%2?1:-1)*(2.58+Math.floor(i/2)*2.41);spot.z=pos.z+.48;}
+     const dx=spot.x-p.x,dz=spot.z-p.z;
+     const face=portrait?0:Math.hypot(dx,dz)>.01?Math.atan2(dx,dz):yaw;
+     g.rotation.y+=Math.atan2(Math.sin(face-g.rotation.y),Math.cos(face-g.rotation.y))*(portrait?1:Math.min(1,dt*12));
+     p.x=spot.x;p.z=spot.z;
+     p.y=(id===-1&&cat.surface!==5?walkHeight(p.x,p.z,pos.y):cat.surface||0)+.045;
+     g.scale.setScalar(size);
+     if(i===f.active&&age<2&&!portrait){
        if(trick===0)p.y+=2*Math.abs(Math.sin(age*Math.PI));
-       if(trick===1)g.rotation.y+=age*Math.PI*2;
+       if(trick===1)g.rotation.y=yaw+age*Math.PI*2;
        if(trick===2)g.scale.y*=1-.45*Math.abs(Math.sin(age*Math.PI));
      }
    });
+   // A saved departure is atomic. A full or stale slot must never lose a kitten.
+   if(id!==-1||portrait)return accessories();
+   const i=f.kids.findIndex(k=>time>=adulthood(k));
+   if(i>=0&&t>=retryGoodbye&&!leaving.length&&!explore.browsing){
+     const k=f.kids[i],g=kids[i];
+     if(save(()=>graduate(f,i))){
+       kids.splice(i,1);world.add(g);
+       const angle=Math.atan2(g.position.x-pos.x,g.position.z-pos.z);
+       leaving.push({g,angle,slot:i,age:0,base:g.position.y});
+       announce(k.name+' is all grown up! Goodbye, little friend ♡');
+       ctx.audio?.playBreedMeow(cat.breedKey);
+     }else retryGoodbye=t+10;
+   }
+   for(const q of leaving){
+     const a=q.age+=dt,g=q.g,p=g.position;
+     if(a<1.45){
+       g.rotation.y=q.angle+Math.PI+.32*Math.sin(a*5);
+       p.y=q.base+.52*Math.abs(Math.sin(a*Math.PI/1.45*2));
+     }else{
+       g.rotation.y=q.angle+.23*Math.sin(a*3);
+       p.x+=dt*7*Math.sin(g.rotation.y);p.z+=dt*7*Math.cos(g.rotation.y);
+       p.y=walkHeight(p.x,p.z,p.y)+.04;
+       g.scale.setScalar(1.23*Math.min(1,Math.max(0,5-a)));
+     }
+     if(a>=5){world.remove(g);ctx.dispose(g);leaving.shift();}
+   }
+   return accessories();
+   function accessories(){
    const a=data.wallet;
    chair.visible=a.chair>=0;if(chair.visible)tint(chair,a.chair);
    cape.visible=active&&a.cape>=0;
    if(cape.visible){tint(cape,a.cape);cape.position.copy(pos);cape.rotation.y=yaw;cape.scale.setScalar(cat.breedScale||1);}
    bubble.visible=id===42;bubble.position.copy(pos);bubble.position.y+=1.58;
+   }
  }
  function tick(t,dt,sky){
    const id=sceneID();
@@ -362,8 +415,10 @@ export function town(ctx){
    }
  }
  let retry=1;
+ el('kittens-open').onclick=family;
+ ui.onclose=()=>{clearInterval(clockTimer);timers.length=0;};
  el('town-open').onclick=open;
  guide.onclick=()=>[8,11,28].includes(sceneID())?destination(({8:42,11:41,28:43})[sceneID()]):open();
  lens.onClose=()=>{portrait=false;lens.portrait=false;};
- return {tick,inventory(){page("Inventory");act("view",{},market);},reflect:land.reflect,stop(){dead=true;land.dispose();ui.close();movie.close();guide.hidden=true;guide.onclick=el('town-open').onclick=null;}};
+ return {tick,inventory(){page("Inventory");act("view",{},market);},reflect:land.reflect,stop(){dead=true;clearInterval(clockTimer);el('kittens-open').onclick=ui.onclose=null;land.dispose();ui.close();movie.close();guide.hidden=true;guide.onclick=el('town-open').onclick=null;}};
 }

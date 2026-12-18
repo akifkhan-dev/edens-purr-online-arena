@@ -280,3 +280,7 @@ body:not(.roaming) #meteor {display:none}
 #screening canvas {width:100%;border-radius:16px;margin:0 auto 12px}
 .taking-photo #course-hud {visibility:hidden!important}
 @media(max-width:620px){#course-hud:has(#town-guide:not([hidden])) #course-help{display:none}}
+#builder #house-items>.world-row>div:first-child{min-width:0;flex:1;overflow-wrap:anywhere}
+#builder #house-items>.world-row:has(.try-item[aria-label^="Undo"]){background:#f4dfbc;box-shadow:inset 0 0 0 2px #b88031}
+#builder #house-items>p{display:block}
+#builder #house-preview:not(:empty){display:block}

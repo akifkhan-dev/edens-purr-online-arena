@@ -141,20 +141,7 @@ function land(T,r,course=false){
   return root;
 }
 
-function kitten(T,color){
-  const root=new T.Group(),{ball,box,finish}=studio(T,root);
-  ball(color,0,.57,0,.52,.54,.74);
-  ball(color,0,1.25,.32,.79,.72,.68);
-  for(const s of [-1,1]){
-    box(color,s*.47,1.83,.35,.48,.5,.29,.785);
-    ball(0x26132b,s*.31,1.3,.965,.093,.125,.07);
-    ball(cream,s*.27,.19,.29,.22,.19,.27);
-    ball(cream,s*.108,1.07,.99,.15,.096,.054);
-  }
-  ball(0xf38393,0,1.16,1.05,.09,.065,.05);
-  ball(color,.44,.77,-.67,.13,.73,.14,-.47);
-  finish();return root;
-}
+import {kitten,animateCast} from './creatures.js';
 function butterfly(T){
   const g=new T.Group(),{ball,finish}=studio(T,g);
   for(const s of [-1,1]){
@@ -228,7 +215,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
   const pos=cat.position;
   const actions=catActions(T,actors,cat,audio),poses=poseController(cat);
-  const secrets=discoveries({T,world,explore,pos,show,enter,clear,kitten,announce,audio});
+  const secrets=discoveries({T,world,actions,explore,pos,show,enter,clear,kitten,announce,audio});
   const back=el('back-island'),info=el('course-title');
   function transition(){
     el('tunnel-veil').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(3)'}],
@@ -245,8 +232,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const arcadeGates=arches(T,world);
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
-  const extras=afterglow({T,world,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
-  const borough=town({T,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
+  const extras=afterglow({T,world,actions,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
+  const borough=town({T,dispose,audio,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
   const nav=navigation({T,world,cat,explore,kitten,audio,show,jump,clear,announce,low,peers,socket,current:()=>course,fair,borough,lens:extras.lens});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
@@ -790,6 +777,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
+    animateCast(course?.scene||world,t,dt);
     if(!course){hills(t,sun);if(!rest&&!up)fitPaws(cat);}
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -818,7 +806,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       const v=voyages.find(v=>dist(pos,v)<3.8);
       if(dist(pos,{x:75,z:15})<3)show('Behind the falls','Descend',()=>skills.grotto());
       else if(v)show(v.object,v.action,()=>travel(v));
-      else if(!nav.legend.interact()&&!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
+      else if(!secrets.errand()&&!nav.legend.interact()&&!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
     panel.classList.toggle('rest-timer',!!rest);

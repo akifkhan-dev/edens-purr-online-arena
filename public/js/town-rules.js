@@ -35,7 +35,8 @@ export function validWallet(a){
 }
 export function validFamily(f){
  return f===undefined||!!f&&validWallet(f.practice)&&Array.isArray(f.kids)&&f.kids.length<=4&&
- f.kids.every((k,i)=>k&&typeof k.name==='string'&&k.name.length>0&&k.name.length<=18&&
+ (f.alumni===undefined||Array.isArray(f.alumni)&&f.alumni.length<=64&&f.alumni.every(a=>a&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=18&&[a.colour,a.patch,a.pattern].every((x,i)=>Number.isInteger(x)&&x>=0&&x<=(i===2?2:16777215))))&&
+ f.kids.every((k,i)=>k&&(k.guardian===undefined||typeof k.guardian==='string'&&k.guardian.length<=18)&&typeof k.name==='string'&&k.name.length>0&&k.name.length<=18&&
  [k.colour,k.patch,k.pattern,k.parent+1,k.tricks,k.bond,k.born,k.next].every((n,j)=>Number.isSafeInteger(n)&&n>=0&&n<=[16777215,16777215,2,i,7,20,1e14,1e14][j])&&Number.isInteger(k.parent))&&
  Number.isInteger(f.active)&&f.active>=-1&&f.active<f.kids.length;
 }
@@ -77,4 +78,26 @@ export function trade(a,{op,item,step},pose,now){
    if(op==='equip')a[key]=a[key]===item?-1:item;
    else{a.items^=1<<item;a.coins+=item<4?22:32;if(a[key]===item)a[key]=-1;}
  }else return 'Unknown action.';
+}
+
+export const adulthood=k=>k.born+Math.round(172800000*(1-k.bond*.045));
+export function countdown(k,now){
+ const left=Math.max(0,Math.ceil((adulthood(k)-now)/1000));
+ return [Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
+}
+export function graduate(f,i){
+ const k=f.kids[i];
+ f.alumni=[...(f.alumni||[]),{name:k.name,colour:k.colour,patch:k.patch,pattern:k.pattern}].slice(-64);
+ f.kids.splice(i,1);
+ for(const sibling of f.kids){
+   if(sibling.parent===i){sibling.guardian=k.name;sibling.parent=-1;}
+   else if(sibling.parent>i)sibling.parent--;
+ }
+ if(f.active===i)f.active=-1;
+ else if(f.active>i)f.active--;
+}
+// Same local frame for the entire group, including tight turns and teleports.
+export function formation(pos,yaw,i,count){
+ const side=i<0?-3.05:(i-(count-1)/2)*2.57,back=i<0?.78:4.45;
+ return {x:pos.x+side*Math.cos(yaw)-back*Math.sin(yaw),z:pos.z-side*Math.sin(yaw)-back*Math.cos(yaw)};
 }

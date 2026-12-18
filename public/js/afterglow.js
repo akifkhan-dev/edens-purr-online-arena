@@ -1,3 +1,4 @@
+import {guideWalk} from './friendship.js';
 import {HOME_SCALE} from './explore.js';
 import {studio} from './island-art.js';
 import {grove,label} from './willow-art.js';
@@ -16,21 +17,17 @@ export const calendar=[
   ['Christmas village','present','Holly bonnet',0xe93c57,0xa3cbe6]
 ];
 export const seasonAt=ms=>[0,0,1,1,1,2,2,2,3,3,4,5][new Date(ms).getUTCMonth()];
-export const trail=[[-19,10],[-28,1],[-36,-9],[-48,-13],[-61,-16],[-73,-7]].map(([x,z])=>({x,z}));
+export const trail=[[-19,10],[-23,39],[-16,69],[-47,84],[-60,49],[-73,12]].map(([x,z])=>({x,z}));
 export const clues=['A black cat watches Cottage Green from the west.','“I kept the blue lantern burning.”','“The sea took our maps, but the stars remembered.”','“Seven islands cast shadows. One casts light.”','“Find my lantern beyond the last arch.”','The eighth island awaits.'];
 export function validStory(s){
   const n=(x,m)=>Number.isInteger(x)&&x>=0&&x<=m;
   return s===undefined||!!s&&n(s.step,5)&&n(s.badges,63)&&n(s.hat+1,6)&&Number.isInteger(s.hat)&&
     (s.hat===-1||!!(s.badges&(1<<s.hat)))&&typeof s.halo==='boolean'&&typeof s.legend==='boolean'&&typeof s.follow==='boolean'&&
-    (!s.follow||s.legend)&&(!s.legend||s.step===5)&&Array.isArray(s.pics)&&s.pics.length<=6&&
+    (s.errand===undefined||typeof s.errand==='boolean'&&(!s.errand||s.step>0&&!s.legend))&&(!s.follow||s.legend)&&(!s.legend||s.step===5)&&Array.isArray(s.pics)&&s.pics.length<=6&&
     s.pics.every(p=>typeof p==='string'&&p.length<80001&&/^data:image\/jpeg;base64,[a-zA-Z0-9+/]+=*$/.test(p));
 }
 function midnight(T,kitten){
-  const g=kitten(T,0x13132c),k=studio(T,g);
-  for(const s of [-1,1]){
-    k.ball(blue,.31*s,1.31,.994,.13,.15,.078);k.ball(cream,.31*s,1.35,1.06,.052,.06,.028);
-  }
-  k.finish();g.scale.setScalar(1.55);return g;
+  const g=kitten(T,0x13132c,{eye:blue});g.scale.setScalar(1.55);return g;
 }
 export function afterglow(ctx){
   const {T,world,cat,explore,enter,jump,current,announce,show,kitten,clear,audio,low}=ctx;
@@ -55,7 +52,7 @@ export function afterglow(ctx){
     add(clues[s.step]);
     if(s.step===0)add('Look at night during the first two minutes of each ten-minute cycle. Dusk works too.');
     else add(s.step===5?'Visit the last arch':'Follow the trail',()=>go(trail[s.step]));
-    if(s.legend)add(s.follow?'Let Midnight rest':'Travel with Midnight',()=>{save({follow:!s.follow});open();});
+    if(s.legend)add('Midnight guards the last arch. Visit to sail to Starfall.');
     add('Island calendar · The featured festival awards its outfit and garden ornament. Practise any other celebration year-round.');
     for(let j=0;j<6;j++){
       const i=(date+j)%6;
@@ -130,15 +127,11 @@ export function afterglow(ctx){
     };
     enter(null,room);
   }
-  const guide=midnight(T,kitten),friend=midnight(T,kitten);world.add(guide,friend);
-  const prints=new T.Group(),trailKit=studio(T,prints);world.add(prints);
-  for(let j=0;j<15;j++){
-    const x=j%2?.27:-.27;
-    trailKit.ball(blue,x,.18,j,.19,.04,.21);
-    for(const dx of [-.17,0,.17])trailKit.ball(mint,x+dx,.18,j+.23,.068,.04,.087);
-  }
-  trailKit.finish();
-  let run=0,seen=false;
+  const guide=midnight(T,kitten);world.add(guide);
+  s.follow=false;
+  const walk=guideWalk({T,world,pos,show,actions:ctx.actions,audio,guide,path:trail,tint:blue,
+    finish:()=>{if(!save({errand:false}))return false;announce('The paw prints glow again · Return to Midnight');return true;}});
+  let seen=false;
   function island(){
     const room=grove(T,40,'Eighth Island · Starfall','Gather three stars and bring them to Midnight.',entry());
     const {art:a,scene,floor}=room;
@@ -164,16 +157,17 @@ export function afterglow(ctx){
       const left=stars.filter(g=>g.visible).length;
       if(left)return show('Recover the stars · '+left+' left');
       show('Return to Midnight',dist(pos,pet.position)<4?'Befriend':'',()=>{
-        if(save({legend:true,follow:true},300))ctx.outcome(true,'Midnight joined you · +300 pts');
+        if(save({legend:true,follow:false},300))ctx.outcome(true,'Midnight now guards the arch · +300 pts');
       });
     };
     enter(null,room);
   }
   function interact(){
-    if(!guide.visible||run>0||dist(pos,guide.position)>4)return false;
+    if(walk.interact())return true;
+    if(!guide.visible||walk.moving||s.errand||dist(pos,guide.position)>4)return false;
     if(s.step===5)show('Midnight · The last arch','Sail',island);
     else show('Two blue eyes · '+s.step+'/5','Follow',()=>{
-      if(save({step:s.step+1})){run=1;announce(clues[s.step]);}
+      if(save({step:s.step+1,errand:true}))announce(clues[s.step]);
     });
     return true;
   }
@@ -195,16 +189,13 @@ export function afterglow(ctx){
     const available=s.step>0||sun.night&&now%600000<120000;
     if(available&&!seen)announce('Blue eyes at the west edge of Cottage Green…');
     seen=available;
-    guide.visible=available&&(!s.legend||!s.follow||dist(pos,trail[5])<5);
-    const p=trail[s.step],prev=trail[s.step-1]||p;
-    run=Math.max(0,run-dt*.6);
-    guide.position.set(p.x+(prev.x-p.x)*run,.1+.24*Math.abs(Math.sin(t*12))*run,p.z+(prev.z-p.z)*run);
-    guide.rotation.y=run?Math.atan2(p.x-prev.x,p.z-prev.z):Math.atan2(pos.x-p.x,pos.z-p.z);
-    prints.visible=s.step>0&&!s.legend;
-    prints.position.set(prev.x,.04,prev.z);prints.rotation.y=Math.atan2(p.x-prev.x,p.z-prev.z);
-    prints.scale.z=dist(p,prev)*(1-run)/15;
-    friend.visible=s.follow;
-    friend.position.set(pos.x+2.6*Math.cos(cat.rotationY)-2*Math.sin(cat.rotationY),pos.y+.1+.17*Math.abs(Math.sin(t*6)),pos.z-2.6*Math.sin(cat.rotationY)-2*Math.cos(cat.rotationY));friend.rotation.y=cat.rotationY;
+    guide.visible=available;
+    walk.tick(t,dt,s.step,s.errand);
+    if(s.legend){
+      guide.position.x+=2*Math.sin(t*.45);
+      guide.position.z+=1.1*Math.cos(t*.45);
+      guide.rotation.y=dist(pos,guide.position)<5?Math.atan2(pos.x-guide.position.x,pos.z-guide.position.z):Math.atan2(2*Math.cos(t*.45),-1.1*Math.sin(t*.45));
+    }
     hats.forEach((g,i)=>{g.visible=s.hat===i;if(g.visible)g.position.set(pos.x,pos.y+3.65,pos.z);});
     halo.visible=s.halo;halo.position.set(pos.x,pos.y+4.6,pos.z);halo.rotation.y=t;
     effects(t,dt,sky,area,moving);

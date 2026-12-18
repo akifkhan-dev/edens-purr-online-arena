@@ -9,7 +9,7 @@ export const eggs=[
   ['Frost',-6,82,0x87eaff,'Look northwest of the snowy clearing.'],
   ['Sunstone',-96,46,0xff8051,'Check the west side of the stepped temple.']
 ].map(([name,x,z,color,hint],i)=>({name,x,z,color,hint,y:0}));
-export const trail=[[-80,-45],[-84,-52],[-82,-59],[-79,-65],[-83,-72]].map(([x,z])=>({x,z}));
+export const trail=[[-80,-45],[-83,-74],[-110,-71],[-119,-38],[-103,-10]].map(([x,z])=>({x,z}));
 export const doors=[[-83,-20],[-83,20],[83,-20],[83,20],[0,-68],[0,66]].map(([x,z],i)=>({x,z,index:i,route:[0,2,1,3,4,5][i],region:[0,5,2,3,1,4][i]}));
 export const goods=[
   {id:'starwell',name:'Starlight fountain',cost:3},
@@ -33,7 +33,7 @@ export function book(w){
 export function validBook(w){
   if(w.journal===undefined)return !w.owned.some(id=>treasures.includes(id));
   const j=w.journal;
-  if(!j||typeof j.met!=='boolean'||![j.eggs,j.paths,j.cat,j.dust,j.stars,j.last].every(Number.isSafeInteger))return false;
+  if(!j||j.errand!==undefined&&(typeof j.errand!=='boolean'||j.errand&&(!j.cat||j.cat>=trail.length))||typeof j.met!=='boolean'||![j.eggs,j.paths,j.cat,j.dust,j.stars,j.last].every(Number.isSafeInteger))return false;
   const count=eggs.filter((_,i)=>j.eggs&(1<<i)).length;
   const spent=goods.reduce((sum,g)=>sum+(w.owned.includes(g.id)?g.cost:0),0);
   const earned=count+j.stars+(j.cat===trail.length?2:0);
@@ -54,9 +54,12 @@ export function discover(w,p,ms,night,kind,i){
       if(j.eggs===63){owned.push('nest');label='All six eggs! Hatchling nest unlocked';}
       break;
     }
+    case 'errand':
+      if(!j.errand||j.cat!==i||!trail[i]||!nearby(p,trail[i],8))return;
+      j.errand=false;label='Trust earned · Return to the green eyes';break;
     case 'cat':
-      if(j.cat!==i||(!night&&!j.cat)||!trail[i]||!nearby(p,trail[i]))return;
-      j.cat++;
+      if(j.errand||j.cat!==i||(!night&&!j.cat)||!trail[i]||!nearby(p,trail[i]))return;
+      j.cat++;j.errand=j.cat<trail.length;
       label='Follow the black cat';
       if(j.cat===trail.length){label='Midnight trusts you · +2 stardust';points=100;j.dust+=2;}
       break;

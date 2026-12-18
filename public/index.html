@@ -801,6 +801,8 @@
 <button id="dusk">☾ Dusk</button>
       </section><h3>Home & friends</h3><section><button id="go-home">Go home</button>
 <button id="open-builder">Cat house</button>
+<button id="pets-open">Companions · Release or swap</button>
+<button id="kittens-open">My kittens</button>
 <button id="open-neighbors">Neighbors</button>
 <button id="friends-open">Friends</button>
 <button id="festival-open">Explore together</button>
@@ -1396,6 +1398,7 @@
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import {venues,arenaDecor,bouncePad} from './js/venues.js';
         import {surface} from './js/finishes.js';
+        import {showroom} from './js/showroom.js';
         import {contact} from './js/highlands.js';
         import {elevation,walkHeight} from './js/relief.js';
         import { arenaTheme, safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
@@ -5290,6 +5293,7 @@
             upper.visible=!preview||explore.upstairs;
             if(label)label.visible=!blocksView(localPlayer.position,camera.position,model.position,5.8,9);
         }
+        const builderView=showroom(THREE,disposeCatVisualGroup);
         let homeModel,landmarks,trailModel;
         function setLighting(dusk) {
             const palette=getBiomeForLevel(arenaLevel());
@@ -5330,6 +5334,7 @@
                 disposeCatVisualGroup(homeModel);
             }
             homeModel=cottage(THREE,state);
+            homeModel.userData.design=state;
             scene.add(homeModel);
         }
         function setExplorerPose({x,z,yaw,pitch,heading,surface=0}) {
@@ -7698,6 +7703,11 @@
                 else meter.lastElementChild.style.transform='scaleX('+(remaining/4000)+')';
             }
             if (podium) return podium.render(renderer,lowMotion.matches ? 0 : dt,camera.aspect);
+            if(explore.building&&homeModel){
+                builderView.render(renderer,homeModel,explore,performance.now()/1000);
+                return;
+            }
+            builderView.reset();
             drawSparks();
             drawFeedback(dt);
             // Camera Positioning:
@@ -7725,12 +7735,6 @@
                         camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-.12:2.05,0);
                     }else camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
-            } else if (explore.building) {
-                const wide=camera.aspect>1;
-                const distance=wide?Math.max(23,44/camera.aspect):Math.max(29,24/camera.aspect);
-                const lift=explore.upstairs?5:0;
-                camera.position.set(0,lift+4+distance*(explore.interior?.72:.4),-7+distance);
-                camera.lookAt(wide?distance*camera.aspect*.18:0,lift+(wide?3:3-distance*.23),-7);
             } else if (eyes&&explore.active&&journey?.stage) {
                 const p=localPlayer.position;
                 camera.position.set(p.x,p.y+2.32,p.z);

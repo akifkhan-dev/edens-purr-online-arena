@@ -11,28 +11,7 @@ export function label(T,parent,text,w=6){
   m.userData.ownsMap=true;
   const s=new T.Sprite(m);s.scale.set(w,w*.22,1);parent.add(s);return s;
 }
-export function buddy(T,i){
-  const g=new T.Group(),{ball,box,finish}=studio(T,g),color=[cream,0x4eb889,0xff7334,gold,0x303956,0xb3a3ef][i];
-  ball(color,0,.66,0,.65,.7,.66);
-  ball(color,0,1.24,.15,.78,.74,.73);
-  ball(cream,0,.59,.4,.51,.53,.33);
-  for(const s of [-1,1]){
-    ball(ink,s*.32,1.29,.82,.105,.16,.084);ball(0xffffff,s*.3,1.34,.89,.041,.05,.035);
-    ball(rose,s*.47,1.09,.74,.1,.06,.064);
-    if(i!==5)ball(i===4?gold:color,s*.32,.16,.28,.27,.15,.33);
-    if(i===0){
-      ball(cream,s*.39,2.08,.1,.24,.72,.21,-s*.21);
-      ball(0xf9909b,s*.39,2.11,.22,.14,.56,.11,-s*.21);
-    }
-    if(i===1||i===2||i===3)ball(i===3?0xafffff:i===2?gold:mint,s*.84,1,-.23,.4,.88,.17,-s*.78);
-    if(i===1||i===5)box(i===1?gold:color,s*.46,1.84,.21,.44,.45,.32,.78);
-    if(i===4)ball(ink,s*.64,.71,0,.21,.49,.31,s*.32);
-    if(i===3)ball(ink,s*.24,1.98,.13,.045,.3,.05,-s*.36);
-    if(i===2)ball(gold,s*.11,1.99,.01,.12,.39,.12,-s*.35);
-  }
-  ball(i===4||i===2?gold:rose,0,1.12,.91,.14,.09,.11);
-  finish();return g;
-}
+export {buddy} from './creatures.js';
 export function grove(T,id,name,hint,where){
   const scene=new T.Scene(),floor=new T.Group();
   floor.userData.blocks=[];scene.add(floor);
@@ -116,7 +95,9 @@ export function town(T,kitten,clock,pos,show,talk){
       const {p,g,tag}=a,u=routine(p,time.minute);
       g.position.set(u.x,u.sleep?.08:.13+.08*Math.sin(3*t+p.i),u.z);
       g.scale.set(1.27,u.sleep?.57:1.27,1.27);
-      g.rotation.y=dist(pos,u)<5?Math.atan2(pos.x-u.x,pos.z-u.z):0;
+      const moving=a.status&&dist(a.status,u)>.0001;
+      if(moving)g.rotation.y=Math.atan2(u.x-a.status.x,u.z-a.status.z);
+      else if(dist(pos,u)<5)g.rotation.y=Math.atan2(pos.x-u.x,pos.z-u.z);
       tag.position.set(u.x,u.sleep?1.97:3.4,u.z);tag.visible=dist(pos,u)<13;
       a.sign.visible=dist(pos,p)<24;
       a.status=u;

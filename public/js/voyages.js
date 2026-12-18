@@ -15,7 +15,7 @@ const cream=0xfff0c6,gold=0xffbc31,oak=0x823f29,pink=0xff467b,mint=0x56edce,ink=
 const at=(x,z)=>({x,z});
 function part(T,parent,x,y,z,draw){
   const g=new T.Group();parent.add(g);g.position.set(x,y,z);
-  const kit=studio(T,g);draw(kit);kit.finish();return g;
+  const kit=studio(T,g);draw(kit,g);kit.finish();return g;
 }
 function balloon({ball,disc,box}){
   box(oak,0,.7,0,3,1.4,2.6);
@@ -170,8 +170,14 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       disc(0x91ecea,x*.76,4,z*.76,.81,8,.81);
       for(const y of [.42,8])box(cream,x*.76,y,z*.76,2.4,.76,2.4);
     }
-    const fish=Array.from({length:11},(_,i)=>item(0,0,0,({ball,box})=>{
-      ball(i%2?gold:pink,0,0,0,1.23,.75,.48);box(cream,-1.24,0,0,.84,.84,.2,.78);
+    const fish=Array.from({length:11},(_,i)=>item(0,0,0,({ball,box},body)=>{
+      ball(i%2?gold:pink,0,0,0,1.23,.75,.48);const tail=body.userData.fin=new T.Group(),f=studio(T,tail);
+      body.add(tail);tail.position.x=-.91;
+      for(const s of [-1,1]){
+        f.ball(cream,-.4,.27*s,0,.56,.24,.13,-s*.6);
+        ball(cream,.1,-.09,s*.44,.32,.16,.09,.2);
+      }
+      f.finish();
       for(const s of [-1,1])ball(ink,.62,.14,s*.4,.14,.14,.12);
     }));
     const bubble=new T.Mesh(new T.SphereGeometry(2.65,32,22),new T.ShaderMaterial({
@@ -200,7 +206,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       bubble.position.copy(pos);bubble.position.y+=1.75;glint.position.copy(bubble.position);
       fish.forEach((f,i)=>{
         const a=i*2.4+t*.27;
-        f.position.set(Math.sin(a)*(9+i),5+i%6+Math.cos(3*a),Math.cos(a)*(9+i));f.rotation.y=a;
+        f.position.set(Math.sin(a)*(9+i),5+i%6+Math.cos(3*a),Math.cos(a)*(9+i));f.rotation.y=a;f.userData.fin.rotation.y=.7*Math.sin(t*8+i);
       });
       pearls.forEach((p,i)=>{p.visible=i>=step();p.position.y=2.5+.29*Math.sin(t*2+i);});
     };

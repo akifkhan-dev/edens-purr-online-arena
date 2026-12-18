@@ -111,9 +111,24 @@ function frontier(T,room,sea,low){
      const g=new T.Group(),a=studio(T,g),dolphin=j%2===0,c=dolphin?0x72b4db:0x61cb95;
      a.ball(dolphin?c:leaf,0,0,0,.88,.57,dolphin?2:1.1);a.ball(c,0,0,1.22,.52,.49,.61);
      if(dolphin)a.ball(c,0,-.11,1.81,.31,.22,.63);
+     const flippers=[];
      for(const s of [-1,1]){
        a.ball(ink,s*.44,.12,1.44,.084,.084,.09);
-       a.ball(c,s*.93,0,0,.72,.14,.4,s*.4);a.ball(c,s*.44,0,dolphin?-1.94:-.88,.56,.12,.32);
+       const fin=new T.Group(),f=studio(T,fin);
+       fin.position.set(.68*s,0,.27);g.add(fin);flippers.push(fin);
+       f.ball(c,s*.48,0,-.23,.72,.12,.34,0,s*.59);f.finish();
+       a.ball(0xffffff,s*.44,.151,1.49,.027,.027,.04);
+     }
+     const tail=new T.Group(),b=studio(T,tail);tail.position.z=dolphin?-1.47:-.69;g.add(tail);
+     g.userData.swim=t=>{
+       tail.rotation.x=.38*Math.sin(t*(dolphin?5:2)+j);
+       flippers.forEach((f,k)=>f.rotation.z=(k?1:-1)*Math.sin(t*(dolphin?3:5)+j)*.64);
+     };
+     if(dolphin)a.ball(c,0,.5,-.29,.101,.52,.31);
+     else for(let i=0;i<6;i++)a.ball(leaf,.47*Math.sin(i*1.047),.47,.54*Math.cos(i*1.047),.31,.11,.35);
+     for(const s of [-1,1]){
+       b.ball(c,s*.44,0,-.48,.56,.12,.32,0,s*.39);
+       if(s===1)b.finish();
      }
      a.finish();g.userData.kind=dolphin?'Dolphin':'Sea turtle';floor.add(g);swimmers.push(g);
    }
@@ -165,7 +180,7 @@ function frontier(T,room,sea,low){
      const f=Math.max(0,((g.userData.until||0)-t)/2.7);
      g.position.set(Math.sin(a)*15,4+i%3*1.6+.65*Math.sin(t*2+i)+Math.sin(f*Math.PI)*2,6+Math.cos(a)*9);
      g.rotation.y=Math.atan2(15*Math.cos(a),-9*Math.sin(a));
-     g.rotation.z=f*Math.PI*2;
+     g.rotation.z=f*Math.PI*2;g.userData.swim(t);
    });
    for(let j=0;j<count;j++)points.setXYZ(j,21*Math.sin(j*1.32),(j*8.25+t*(sea?1.1:.3))%17,20*Math.cos(j*2.31));
    points.needsUpdate=true;

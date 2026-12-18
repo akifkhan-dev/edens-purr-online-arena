@@ -1,3 +1,4 @@
+import {guideWalk} from './friendship.js';
 import {names} from './tunnel-world.js';
 import {studio} from './island-art.js';
 import {regions,dist,cycle} from './island-rules.js';
@@ -52,7 +53,7 @@ function stall(T,world,kitten){
     }
   });
 }
-export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announce,audio}){
+export function discoveries({T,world,actions,explore,pos,show,enter,clear,kitten,announce,audio}){
   const w=()=>explore.state,clock=()=>explore.serverTime;
   const clues=['Green eyes','A streak of gold','Roots and stone','Blue lanterns','The striped canopy','A little heartbeat','Under the leaves','Three colours','A distant chime'];
   const journal=el('journal'),shop=el('caravan'),button=el('journal-open');
@@ -66,12 +67,10 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
   });
   const arches=doors.map(d=>passage(T,world,d));
   const cart=stall(T,world,kitten);
-  const midnight=kitten(T,0x262138);
+  const midnight=kitten(T,0x262138,{eye:0xb0ff53});
   world.add(midnight);midnight.scale.setScalar(1.24);
-  for(const x of [-.31,.31]){
-    const eye=new T.Mesh(new T.SphereGeometry(.087,10,6),new T.MeshBasicMaterial({color:0xc6ff7b}));
-    eye.position.set(x,1.3,1.036);midnight.add(eye);
-  }
+  const walk=guideWalk({T,world,pos,show,actions,audio,guide:midnight,path:trail,
+    tint:0x99f462,finish:i=>claim('errand',i)});
   const star=prop(T,world,({ball})=>{
     ball(ivory,0,0,0,.5,.5,.5);
     for(let i=0;i<5;i++){
@@ -83,8 +82,8 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
   const tail=prop(T,world,({ball})=>{
     for(let i=1;i<=14;i++)ball(ivory,i*.85,i*.52,0,.48-i*.026,.4-i*.025,.4-i*.025);
   });
-  let night=false,notice=-1,tab='stories',lastBook,visibleCat=-1;
-  const visit={x:-3.7,z:1.4};
+  let night=false,notice=-1,tab='stories',lastBook;
+  const visit={x:-4,z:9};
   let petAgain=0;
   function claim(kind,i){
     const state=w(),result=discover(state,pos,clock(),night,kind,i);
@@ -101,7 +100,7 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
   function entries(j){
     const n=j.cat===trail.length;
     return [
-      [n,'Midnight','Midnight visits your cottage after dark.',j.cat?'Keep following the green eyes through the woods.':'At night, look down the path in Whispering Woods.'],
+      [n,'Midnight','Midnight visits your cottage after dark.',j.cat?'Return to the green paw prints and finish the task at each stop.':'At night, look down the path in Whispering Woods.'],
       [j.stars>0,'Shooting stars',j.stars+' gathered · Each fallen star yields stardust.','Watch the night sky. A golden star lands every 90 seconds.'],
       [j.paths&1,'The root tunnel','Whispering Woods · Kitten Grove','Walk south along the winding forest trail, past the trees.'],
       [j.paths&2,'The tide tunnel','Sunflower Fields · Flutter Meadow','Look for blue lanterns south of the flower fields.'],
@@ -168,16 +167,12 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
     cart.visible=m.open&&dist(pos,m)<45;
     cart.position.set(m.x,0,m.z);
     const home=j.cat===trail.length;
-    const goal=home?visit:trail[j.cat];
-    midnight.visible=(night||(!home&&j.cat>0))&&dist(pos,goal)<29;
-    if(midnight.visible){
-      const a=midnight.position;
-      if(visibleCat<0||dist(a,goal)>15)a.set(goal.x,0,goal.z);
-      visibleCat=j.cat;
-      const d=dist(a,goal),k=Math.min(1,dt*5/Math.max(.01,d));
-      midnight.rotation.y=d>.2?Math.atan2(goal.x-a.x,goal.z-a.z):Math.atan2(pos.x-a.x,pos.z-a.z);
-      a.x+=(goal.x-a.x)*k;a.z+=(goal.z-a.z)*k;a.y=.08+(d>.2?.19:.05)*Math.abs(Math.sin(t*9));
-    }
+    midnight.visible=home?night&&dist(pos,visit)<38:night||j.cat>0;
+    if(home){
+      walk.tick(t,dt,0,false);
+      midnight.position.set(visit.x+1.3*Math.sin(t*.53),.045,visit.z+.83*Math.cos(t*.53));
+      midnight.rotation.y=Math.atan2(pos.x-midnight.position.x,pos.z-midnight.position.z);
+    }else walk.tick(t,dt,j.cat,j.errand);
     star.visible=night&&s.stamp>j.last;tail.visible=star.visible&&s.age<4;
     if(star.visible){
       if(s.age<4&&notice!==s.stamp&&!busy&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
@@ -196,7 +191,7 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
       petAgain=clock()+3000;
       audio.playCollect(2);announce('Midnight purrs and leans into your paw.');
     });
-    else if(j.cat<trail.length&&midnight.visible&&nearby(pos,trail[j.cat])&&dist(midnight.position,trail[j.cat])<1)
+    else if(!j.errand&&!walk.moving&&j.cat<trail.length&&midnight.visible&&nearby(pos,trail[j.cat])&&dist(midnight.position,trail[j.cat])<1)
       show('A cat with green eyes',j.cat===trail.length-1?'Befriend':'Follow',()=>claim('cat',j.cat));
     else if(star.visible&&s.age>=4&&nearby(pos,s))show('A fallen star','Gather',()=>claim('star',s.stamp));
     else if(m.open&&nearby(pos,m,4.5))show('Saffron · Wandering merchant','Trade',()=>{
@@ -216,7 +211,7 @@ export function discoveries({T,world,explore,pos,show,enter,clear,kitten,announc
     }
     return true;
   }
-  return {update,interact,entrances:[...arches,cart],stop(){
+  return {update,interact,errand:walk.interact,entrances:[...arches,cart],stop(){
     for(const effect of el('meteor').getAnimations())effect.cancel();
     clearInterval(timer);journal.onclose=shop.onclose=null;
     journal.close();shop.close();el('offers').replaceChildren();button.onclick=null;delete button.dataset.ready;

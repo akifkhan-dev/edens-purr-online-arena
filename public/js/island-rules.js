@@ -21,16 +21,94 @@ export function cycle(ms){
   const night=hour<5||hour>=20;
   return {hour,minute,night,weather,phase:night?'Night':hour<8?'Sunrise':hour<17?'Day':'Sunset'};
 }
-export const furniture={bed:[-3,-1],pole:[3,-1.5],bowls:[3,1.5],mat:[0,1],sofa:[0,-2],kitchen:[-3,2],hearth:[1.5,-2],tank:[-1.5,-2],tv:[0,-2],frame:[3,-2]};
+// Positions are in world metres. Wall decor and rugs occupy different
+// vertical bands, so a rug can go under a table but two tables cannot stack.
+export const HOME_SCALE=1.18;
+export const furniture={bed:[-4,-1.5],pole:[4,-1.5],bowls:[4,2],mat:[0,0],sofa:[0,-2],kitchen:[-4,2],hearth:[1,2],tank:[-1.5,2],tv:[-4,-2],frame:[4,-2]};
+const extents={bed:[1.6,1.45],pole:[1.15,1.21],bowls:[1.37,.66],sofa:[1.86,.88],kitchen:[1.3,.8],hearth:[1.44,.64],tank:[.97,.63],tv:[1.4,.14],frame:[1.4,.14],mat:[1.85,1.85]};
+function footprint(id,[x,z,r,f]){
+  const [w,d]=extents[id],angle=r*Math.PI/4,c=Math.cos(angle),s=Math.sin(angle);
+  const wall=id==='tv'||id==='frame';
+  return {id,x:x/2-(wall?1.12*s:0),z:z/2-(wall?1.12*c:0),w:Math.abs(c)*w+Math.abs(s)*d,d:Math.abs(s)*w+Math.abs(c)*d,f,wall};
+}
+function clash(a,b){
+  if(a.f!==b.f||a.id==='mat'||b.id==='mat')return false;
+  if(a.wall!==b.wall&&(a.wall?b:a).id!=='pole')return false;
+  return Math.abs(a.x-b.x)<a.w+b.w+.045 && Math.abs(a.z-b.z)<a.d+b.d+.045;
+}
+export function fenceLine(has,side){
+  if(side<0&&has('pool'))return 14.4;
+  if(side>0&&(has('wing')||has('stall')||has('butterfly')))return 13.95;
+  if(has('estate'))return 13.9;
+  if(has('glass')&&side>0)return 9.65;
+  return has('solarium')?9.12:8;
+}
 export function placeOK(w,id,p){
   if(!Object.hasOwn(furniture,id)||!Array.isArray(p)||p.length!==4||!p.every(Number.isInteger))return false;
   const [x,z,r,f]=p,limit=w.owned.includes('estate')?16:8;
   return Math.abs(x)<=limit&&Math.abs(z)<=(limit===16?12:4)&&r>=0&&r<8&&(f===0||f===1&&w.owned.includes('loft')&&Math.abs(x)<=8&&Math.abs(z)<=4);
 }
+const planned=new WeakMap();
+export function layoutPlan(w){
+  const ids=Object.keys(furniture).filter(id=>w.owned.includes(id)&&!w.hidden?.includes(id));
+  const key=JSON.stringify([w.owned,w.hidden,w.layout]);
+  const cached=planned.get(w);
+  if(cached?.key===key)return cached.plan;
+  const plan={},used=[];
+  const has=k=>w.owned.includes(k)&&!w.hidden?.includes(k);
+  // Exterior features are drawn in cottage coordinates, furniture in metres.
+  const garden=[];
+  const reserve=(id,x,z,width,depth)=>{
+    if(has(id))garden.push({x:x*HOME_SCALE,z:z*HOME_SCALE,w:width*HOME_SCALE,d:depth*HOME_SCALE});
+  };
+  reserve('path',0,6,1.64,2.5);reserve('nest',3.7,6.3,1.34,1.34);
+  reserve('nightbloom',-5.4,5.41,1.65,1.65);reserve('pond',-6.8,8.6,3.1,2.3);
+  for(const side of [-1,1]){
+    reserve('lamps',side*2.5,7,.55,.55);
+    reserve('balcony',side*5,6,.2,.2);
+    reserve('pots',side*6.24,4.3,1.1,1.1);
+  }
+  // Reserve unedited items first. Rehome a conflicting legacy edit at the
+  // closest clear half-step. Leave the original requested coordinates intact.
+  const ordered=ids.sort((a,b)=>Number(!!w.layout?.[a])-Number(!!w.layout?.[b]));
+  for(const id of ordered){
+    const home=[...furniture[id].map(v=>v*2),0,0];
+    const requested=placeOK(w,id,w.layout?.[id])?w.layout[id]:home;
+    const fits=p=>{
+      const a=footprint(id,p);
+      if(Math.abs(a.x)+a.w>5.68||Math.abs(a.z)+a.d>3.45){
+        if(!has('estate')||a.f||a.wall||a.z-a.d<4.37||Math.abs(a.x)+a.w>5.68||a.z+a.d>8.25)return false;
+        if(garden.some(b=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.z-b.z)<a.d+b.d))return false;
+      }
+      if(a.wall&&!a.f&&has('window')&&Math.abs(a.x)<2.95&&a.z< -2.5)return false;
+      return !used.some(b=>clash(a,b));
+    };
+    let best=requested;
+    if(!fits(best)){
+      let cost=Infinity;
+      for(let x=-8;x<=8;x++)for(let z=-4;z<=4;z++)for(const r of new Set([requested[2],0])){
+        const p=[x,z,r,requested[3]],d=(x-requested[0])**2+(z-requested[1])**2+(r===requested[2]?0:30);
+        if(d<cost&&fits(p)){cost=d;best=p;}
+      }
+      if(!Number.isFinite(cost)){
+        // A completely packed, user-rotated room may leave no clear cell.
+        // Revert its arrangement to the guaranteed disjoint floor plan.
+        for(const k of ids)plan[k]=[...furniture[k].map(v=>2*v),0,w.layout?.[k]?.[3]||0];
+        break;
+      }
+    }
+    plan[id]=best;used.push(footprint(id,best));
+  }
+  planned.set(w,{key,plan});return plan;
+}
+export function freeSpot(w,id,p){
+  if(!placeOK(w,id,p))return false;
+  const next=layoutPlan({...w,layout:{...w.layout,[id]:p}}),cur=layoutPlan(w);
+  return next[id]?.every((v,i)=>v===p[i])&&Object.keys(cur).every(k=>k===id||cur[k].every((v,i)=>v===next[k][i]));
+}
 export function pose(w,id){
-  const [x,z]=furniture[id];
-  const p=w.layout?.[id];
-  return placeOK(w,id,p)?[p[0]/2,p[1]/2,p[2]*Math.PI/4,p[3]]:[x,z,0,0];
+  const p=layoutPlan(w)[id]||w.layout?.[id];
+  return placeOK(w,id,p)?[p[0]/2,p[1]/2,p[2]*Math.PI/4,p[3]]:[...furniture[id],0,0];
 }
 export function pack(w,items){
   if(!items.length)return [];

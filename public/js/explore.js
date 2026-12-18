@@ -7,11 +7,11 @@ import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
-import {pose,pack,unpack,furniture,placeOK} from './island-rules.js';
+import {HOME_SCALE,pose,pack,unpack,furniture,placeOK,freeSpot} from './island-rules.js';
 import {spacedDrop, PICKUP_COUNT} from './bot-arena.js';
 
 export const EXPLORE_RADIUS=144;
-export const HOME_SCALE=1.18;
+export {HOME_SCALE} from './island-rules.js';
 export const sites=[
   {name:'Moon gate',x:0,z:-109,color:0xc23853},
   {name:'Honey hills',x:100,z:0,color:0xf59a24},
@@ -635,15 +635,17 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     }
     if (!slots.open) slots.showModal();
   }
-  let editing=null;
+  let editing=null,selected=null;
   function edit(id){
-    editing=id;preview=null;interior=true;
+    editing=id;selected=id;preview=null;interior=true;
     rebuild(state);shopPage();
   }
   function shopPage() {
     balance();
-    el('house-preview').textContent=preview?'Preview · '+preview.name:'';
-    el('house-angle').textContent=interior?'Show roof':'See inside';
+    const current=catalogue.find(k=>k.id===selected);
+    el('house-preview').textContent=current?(preview?'Preview · ':'Placed · ')+current.name+(current.id in furniture?' · Floor '+(pose(state,current.id)[3]+1):''):'';
+    el('house-angle').textContent=current?'Whole house':interior?'Show roof':'See inside';
+
     const items=el('house-items');
     items.replaceChildren();
     for (const tab of shop.querySelectorAll('[data-section]')) tab.setAttribute('aria-pressed',String(section===tab.dataset.section));
@@ -654,7 +656,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       const label=node('p',catalogue.find(item=>item.id===id).name+' · Floor '+(floor+1)+' · '+x+', '+z);
       const move=(dx,dz,turn=0,f=floor)=>{
         const next=[x*2+dx,z*2+dz,(Math.round(angle*4/Math.PI)+turn+8)%8,f];
-        if(!placeOK(state,id,next)){label.textContent='Outside this floor. Move closer to the center.';return;}
+        if(!freeSpot(state,id,next)){label.textContent='That spot is blocked. Try a clear spot on this floor.';draw(marker,2*x,2*z);return;}
         if(!writable())return;
         state.layout??={};state.layout[id]=next;
         rebuild(state);save();shopPage();
@@ -701,9 +703,8 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       name.append(node('strong',item.name),node('small',locked?clue:need?'Needs '+catalogue.find(i=>i.id===item.needs).name:owned?'Owned':item.cost+' house pts'));
       const buy=button(locked?'Locked':owned?(fixed?'Built':state.hidden.includes(item.id)?'Place':'Store'):fixed?'Build':'Buy',()=>{
         if (!writable() || !install(state,item.id)) return;
-        preview=null;
-        if(item.section==='Furniture')interior=true;
-        if(item.section==='Paint'||item.id==='roof')interior=false;
+        preview=null;selected=state.hidden.includes(item.id)?null:item.id;
+        interior=!!selected&&(item.id in furniture||['pool','deck','tile','loft','balcony'].includes(item.id));
         rebuild(state);
         save();
         shopPage();
@@ -712,17 +713,18 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       buy.disabled=locked||(owned?fixed:need||item.cost>state.points);
       const row=node('div','','world-row');
       row.append(name);
-      if(!locked && (!owned||state.hidden.includes(item.id))) {
+      if(!locked) {
         const trying=preview===item;
         const tryButton=button(trying?'Undo':'View',()=>{
-          preview=trying?null:item;
-          interior=item.section==='Furniture';
+          preview=trying?null:item;selected=preview?.id||null;
+          interior=!!selected&&(item.id in furniture||['pool','deck','tile','loft','balcony'].includes(item.id));
           rebuild(trying?state:previewLayout(state,item.id));
           shopPage();
         });
         tryButton.className='try-item';
         tryButton.setAttribute('aria-label',(trying?'Undo preview of ':'Preview ')+item.name);
         row.append(tryButton);
+        name.onclick=()=>tryButton.click();name.style.cursor='pointer';
       }
       if(owned && !state.hidden.includes(item.id)&&item.id in furniture)row.append(button('Move',()=>edit(item.id)));
       row.append(buy);
@@ -731,9 +733,13 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   }
   shop.onclose=()=>{
     if(state && preview) rebuild(state);
-    editing=null;preview=null;interior=false;clear();
+    editing=null;preview=null;selected=null;interior=false;clear();
   };
-  el('house-angle').onclick=()=>{interior=!interior;shopPage();};
+  el('house-angle').onclick=()=>{
+    if(selected){if(preview)rebuild(state);selected=editing=preview=null;interior=false;}
+    else interior=!interior;
+    shopPage();
+  };
   function build() {
     if(!state) return;
     clear();
@@ -742,7 +748,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   }
   for (const tab of shop.querySelectorAll('[data-section]')) tab.onclick=()=>{
     if(preview)rebuild(state);
-    editing=null;preview=null;section=tab.dataset.section;interior=section==='Furniture';shopPage();
+    editing=null;preview=null;selected=null;section=tab.dataset.section;interior=section==='Furniture';shopPage();
   };
   el('share-home').onchange=e=>{
     state.shared=e.target.checked;
@@ -782,6 +788,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       balance();return true;
     },
     attempt,
+    get selection(){return {id:selected,editing,inside:interior};},
     get interior(){return shop.open && interior;},
     suspend() {
       stop();
