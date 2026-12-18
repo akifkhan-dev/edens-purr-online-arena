@@ -1,3 +1,4 @@
+import {farShore} from './highlands.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
 
@@ -282,5 +283,6 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
     };
   }
   k.finish();
-  return {scene,floor,r,spawn,move,prompt,returnPose:{x:v.x,z:v.z+4.5,heading:Math.PI,yaw:0,pitch:.4}};
+  const change=farShore(T,floor,id);
+  return {scene,floor,r,spawn,move(t,dt){move(t,dt);change(t);},prompt,returnPose:{x:v.x,z:v.z+4.5,heading:Math.PI,yaw:0,pitch:.4}};
 }

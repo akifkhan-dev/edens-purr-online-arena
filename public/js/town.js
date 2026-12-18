@@ -1,3 +1,4 @@
+import {walkHeight} from './relief.js';
 import {district} from './bellflower.js';
 import {wallet,trade,stockFor,stores,jobs,spots,distance,growth,fashions,colours} from './town-rules.js';
 import {goods} from './haven-rules.js';
@@ -335,7 +336,7 @@ export function town(ctx){
      const p=g.position,d=Math.hypot(p.x-x,p.z-z),factor=portrait||d>11?1:1-Math.exp(-dt*5);
      g.rotation.y=portrait?0:d>.24?Math.atan2(x-p.x,z-p.z):Math.atan2(pos.x-p.x,pos.z-p.z);
      p.x+=(x-p.x)*factor;p.z+=(z-p.z)*factor;
-     p.y=.11+(d>.24&&!portrait?.18*Math.abs(Math.sin(t*11)):0);
+     p.y=(id===-1?walkHeight(p.x,p.z,pos.y):0)+.11+(d>.24&&!portrait?.18*Math.abs(Math.sin(t*11)):0);
      g.scale.setScalar(size);g.rotation.x=0;
      if(follow&&age<2&&!portrait){
        if(trick===0)p.y+=2*Math.abs(Math.sin(age*Math.PI));

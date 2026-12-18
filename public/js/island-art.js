@@ -213,7 +213,10 @@ export function cottage(T,state) {
       ball(mint,0,5.95,3.43,.65,.65,.09);finish();
     }
     if(has('window')) {
-      ball(0x43a8da,0,2.66,-2.91,1.43,1.43,.12);
+      const glass=root.userData.glass=new T.MeshStandardMaterial({color:0x2570ad,emissive:0xff992e,emissiveIntensity:0});
+      const pane=new T.Mesh(new T.SphereGeometry(1,32,18),glass);
+      pane.scale.set(1.43,1.43,.12);pane.position.set(0,2.66,-2.91);shell.add(pane);
+      const rear=pane.clone();rear.position.z=-3.36;shell.add(rear);
       ring(oak,0,2.66,-2.8,1.44,1.44,1.44);
       for(let i=0;i<3;i++) box(cream,0,2.66,-2.69,.1,2.77,.09,i*Math.PI/3);
       ball(gold,0,2.66,-2.58,.32,.32,.14);

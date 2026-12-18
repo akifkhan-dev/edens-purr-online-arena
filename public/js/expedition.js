@@ -1,3 +1,6 @@
+import {terrainStep,fitPaws} from './relief.js';
+import {detailing,highlands} from './highlands.js';
+import {tiled} from './finishes.js';
 import {navigation} from './navigation.js';
 import {town} from './town.js';
 import {afterglow} from './afterglow.js';
@@ -28,22 +31,24 @@ function land(T,r,course=false){
   const c=colors[r.id];
   const blocks=root.userData.blocks=[];
   const solid=(x,z,radius)=>blocks.push({...at(r,x,z),radius});
-  disc(c,0,.022,0,32,.04,32);
+  if(course)tiled(T,root,r.id);
+  detailing(T,root,r.id);
   for(let i=0;i<21;i++){
     const [x,z]=circle(i,21,29);
-    disc(c,x,.02,z,4+(i%3),.042,4+(i%3));
     for(const s of [-1,1])ball(i%2?0x769872:0x897a78,x+s*.83,.19,z,.83,.41,.77);
   }
   if(r.id===0){
-    // A winding path between the groves.
-    for(let i=-13;i<=13;i++)disc(0xc8a37a,Math.sin(i*.37)*4,.045,i*2,2.2,.03,1.58);
-    for(let i=1;i<21;i++)disc(0xb4916b,i,.05,-8+Math.sin(i*.4)*2,1,.025,1);
+
     for(let i=0;i<38;i++){
       const [x,z]=circle(i*2.398,6.283,10+i*17%19);
       if(Math.abs(x)<6||x>0&&Math.abs(z+8)<4)continue;
       solid(x,z,1.37);
       const h=5+i%5;
       disc(0x553c35,x,h/2,z,.73,h,.73);
+      for(let j=0;j<5;j++){
+        const a=i+j*1.257;
+        ball(0x553c35,x+Math.sin(a),.11,z+Math.cos(a),.22,.29,1.26,0,a);
+      }
       for(let k=0;k<3;k++)ball([0x19634f,0x308968,0x75b255][k],x+Math.cos(k*2)*1.26,h+k,z+Math.sin(k*2),3.1,2.55,3);
       for(let k=0;k<5;k++)ball(0x147557,x+Math.sin(k)*2,h-1.8,z+Math.cos(k)*2,.24,1.64,.27);
       for(let b=0;b<5;b++){
@@ -162,6 +167,7 @@ function butterfly(T){
 
 export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
+  const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
   // Cut a sight line through tall foreground scenery as the camera turns.
   const focus=new T.Vector3();
@@ -544,6 +550,11 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   const guide=el('region-list');
   function open(){
     clear();guide.replaceChildren();
+    const walks=el('walks');walks.replaceChildren();
+    for(const [name,x,z,heading=Math.PI] of [['Summit trail',-57,-92],['Sky bridge',48,-103,Math.PI/2],['Ravine',61,-95],['Lake falls',75,34],['Stepping rocks',111,84]]){
+      const b=document.createElement('button');b.className='club-action';b.textContent=name;
+      b.onclick=()=>{atlas.close();jump({x,z,heading,yaw:Math.PI-heading,pitch:.32});};walks.append(b);
+    }
     for(const r of regions){
       const entry=document.createElement('button');
       const door=doors.find(d=>d.region===r.id);
@@ -747,7 +758,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       }
     }
     if(up&&(Math.abs(pos.x)>6.3||pos.z< -10.95||pos.z>(has('balcony')?.35:-3.05)))up=false;
-    floor=up?5:0;
+    floor=up?5:course?0:terrainStep(cat);
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
       if(d<=7)floor=.37+.68*Math.min(4,Math.floor(7-d));
@@ -779,6 +790,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
+    if(!course){hills(t,sun);if(!rest&&!up)fitPaws(cat);}
     shown=false;act=null;extra=null;
     target.visible=false;
     if(course?.prompt)course.prompt();
@@ -804,7 +816,8 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     }
     else {
       const v=voyages.find(v=>dist(pos,v)<3.8);
-      if(v)show(v.object,v.action,()=>travel(v));
+      if(dist(pos,{x:75,z:15})<3)show('Behind the falls','Descend',()=>skills.grotto());
+      else if(v)show(v.object,v.action,()=>travel(v));
       else if(!nav.legend.interact()&&!extras.interact()&&!skills.interact()&&!arcadeEntry()&&!village.interact(t)&&!secrets.interact()&&!fair.interact())interact();
     }
     if(rest&&!panel.classList.contains('rest-timer'))placeTimer();
@@ -812,7 +825,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){

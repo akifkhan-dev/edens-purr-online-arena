@@ -187,3 +187,11 @@ Three boops in one round eliminate a player. Ten seconds idle triggers a ten-sec
 - Local development without a database stores profiles in `.data/arena.json`. Keep this folder private and use one server process. Automated tests use isolated data. Static practice uses separate browser storage.
 - Deploy the root as one Node web service with `npm ci` and `npm start`. Set `NODE_ENV=production`, a stable random `SESSION_SECRET`, `DATABASE_URL` for PostgreSQL, and `PUBLIC_ORIGIN` to the HTTPS origin. The included Render configuration uses `/api/health`. The schema initializes at startup. Keep the secret stable so guest sessions remain valid. Keep real credentials out of Git.
 - Publish the frontend and server together. Premium payments remain disabled until verified payment processing is configured.
+
+## Scenic walks and battle arenas
+
+Open the Explore map and choose a scenic walk. Walk straight ahead from Sky bridge to cross the suspension bridge, or start at Ravine to pass underneath. Follow the path through Lake falls to find another entrance to the Lantern Deep. Saved positions distinguish the bridge from the valley floor.
+
+Each match draws three different venues from Sakura Sanctuary, Neon Rooftops, Royal Cat Courtyard, Tropical Paw Paradise and Moonlight Coliseum. The room shares its venue order with players and spectators. Practice uses the same rules. Floor patterns, landmarks and pads vary while pickup, spawn and hazard clearances stay consistent. Ponds and surf in battle arenas are decorative.
+
+The renderer builds terrain maps locally. Low quality uses smaller maps and fewer atmospheric effects. No new assets, database migrations or service credentials are needed.

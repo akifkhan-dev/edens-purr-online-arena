@@ -270,7 +270,10 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
   el('neighbors').addEventListener('guest',visitor);
   if(away){feel('Missed you','♥');announce('Welcome back! Your cat missed you.');}
   el('life-dialog').addEventListener('produce',counter);
-  return {bonus,tick,interact,idleMood,remember,hop,enabled,feel,
+  return {grotto(){
+    const room=underground(T,1,pos,h,show,save,announce,bonus);
+    room.returnPose={x:75,z:16,yaw:0,pitch:.38,heading:Math.PI};enter(null,room);
+  },bonus,tick,interact,idleMood,remember,hop,enabled,feel,
     get speed(){return (swimming()?1.27:1)*(enabled(8)?1.2:1);},
     stop(){transform(false);el('life-dialog').removeEventListener('produce',counter);clearInterval(countdown);ended=true;ui.close();body.replaceChildren();el('my-cat').onclick=null;el('neighbors').removeEventListener('guest',visitor);}};
 }

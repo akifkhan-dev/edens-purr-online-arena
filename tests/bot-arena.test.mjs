@@ -812,3 +812,43 @@ test('failed primary save preserves the earlier chapter recovery copy',async()=>
   assert.throws(()=>writeSlot(storage,'slot',primary,JSON.stringify(w)),/quota/);
   assert.equal(data.slot,primary);assert.equal(data['slot.backup'],old);
 });
+
+test('all 20 venue orders are distinct and practice uses the same hazards',async()=>{
+  const {arenaTheme}=await import('../public/js/bot-arena.js');
+  const {arena}=setup();
+  const orders=new Set();
+  for(let seed=0;seed<20;seed++){
+    const order=[1,2,3].map(round=>arenaTheme(seed,round));
+    assert.equal(new Set(order).size,3);
+    orders.add(order.join());
+    for(const [i,id] of order.entries()){
+      assert.ok(id>=0&&id<5);
+      arena.setRound(6,i+1,90,id);
+      assert.deepEqual(arena.layout,arenaLayout(6,i+1,id));
+    }
+  }
+  assert.equal(orders.size,20);
+});
+
+test('bridge deck is continuous from either bank and leaves the ravine open',async()=>{
+  const {terrainStep,walkHeight,rocks}=await import('../public/js/relief.js');
+  for(const sign of [-1,1]){
+    const cat={position:{x:61-13*sign,y:6,z:-103},velocity:{y:0},surface:6};
+    for(let j=0;j<=104;j++){
+      cat.position.x=61+sign*(j*.25-13);
+      cat.surface=terrainStep(cat);
+      assert.ok(cat.position.y>=5&&cat.position.y<6.3);
+      assert.equal(cat.surface,cat.position.y);
+    }
+    for(let i=-10;i<=10;i++)assert.equal(walkHeight(61,-103+i,0),0);
+  }
+  let y=0;
+  for(const r of rocks)assert.equal(y=walkHeight(r.x,r.z,y),r.h);
+});
+test('hills permit grounded pickups while bridge users cannot reach below',async()=>{
+  const {claimDrop}=await import('../public/js/explore.js');
+  const drops=[{x:-57,z:-103},{x:61,z:-103}];
+  assert.ok(claimDrop(drops,0,{...drops[0],y:8}));
+  assert.ok(!claimDrop(drops,1,{...drops[1],y:5.16}));
+  assert.ok(claimDrop(drops,1,{...drops[1],y:0}));
+});

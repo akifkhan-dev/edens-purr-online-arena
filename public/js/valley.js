@@ -1,5 +1,5 @@
 import {studio} from './island-art.js';
-import {regions} from './island-rules.js';
+import {elevation} from './relief.js';
 export function landscape({T,world,low,cat,scene,camera,renderer}){
  const ridge=new T.Group(),garden=new T.Group();
  world.add(ridge,garden);
@@ -11,28 +11,21 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    cliffs.ball(i%2?0x577f83:0x68878a,x*r,-3,z*r,16,h,16);
    cliffs.ball(z>.74?0xe8f6ff:i%3?fern:grass,x*r,h*.48-3,z*r,14,h*.64,14);
    for(let j=0;j<3;j++){
-     const u=x*(r-13)+j*3,v=z*(r-13),y=h*.39;
+     if(h<7)continue;
+     const u=x*(r-7)+j*2,v=z*(r-7),y=h*.24;
      cliffs.disc(oak,u,y,v,.54,7,.54);
      for(let k=0;k<3;k++)cliffs.ball(k===2?grass:fern,u,y+3+k*2,v,3-k*.62,2.38,3-k*.62);
    }
  }
  cliffs.finish();
- for(const region of regions){
-   const len=Math.hypot(region.x,region.z);
-   for(let j=17;j<len-22;j+=1.58){
-     const x=region.x*j/len+Math.sin(j*.142)*2,z=region.z*j/len+Math.cos(j*.142)*2;
-     a.disc(j%3<1?0xd6b088:0xe4bd8e,x,.052,z,2.37,.032,1.96);
-     for(const s of [-1,1])a.ball(0xe4d1ab,x+s*region.z*2.14/len,.11,z-s*region.x*2.14/len,.29,.14,.24);
-   }
- }
  for(let j=0;j<(low?94:340);j++){
    const t=j*2.39996,r=13+(j*43%124),x=Math.cos(t)*r,z=Math.sin(t)*r;
    if(Math.hypot(x-83,z-45)<23||Math.hypot(x,z-94)<32)continue;
    for(let k=-1;k<=1;k++){
-     const u=x+.63*k,h=.59+.22*Math.sin(j+k);
-     a.disc(fern,u,h/2,z,.043,h,.043);a.ball(grass,u+.12,.29,z,.28,.09,.12,.44);
-     for(let l=0;l<5;l++)a.ball([0xff7084,cream,0xb094ea][j%3],u+.146*Math.sin(l*1.257),h,z+.146*Math.cos(l*1.257),.13,.091,.13);
-     a.ball(0xffb82e,u,h+.05,z,.092,.085,.091);
+     const u=x+.63*k,y=elevation(u,z),h=.59+.22*Math.sin(j+k);
+     a.disc(fern,u,y+h/2,z,.043,h,.043);a.ball(grass,u+.12,y+.29,z,.28,.09,.12,.44);
+     for(let l=0;l<5;l++)a.ball([0xff7084,cream,0xb094ea][j%3],u+.146*Math.sin(l*1.257),y+h,z+.146*Math.cos(l*1.257),.13,.091,.13);
+     a.ball(0xffb82e,u,y+h+.05,z,.092,.085,.091);
    }
  }
  for(const x of [81,85]){
@@ -43,13 +36,13 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    }
  }
  for(let i=0;i<18;i++){
-   const x=83+(i%2?1:-1)*(5+i%4*1.7),z=25-i%3;
+   const x=75+(i%2?1:-1)*(5+i%4*1.7),z=25-i%3;
    a.ball(0x596977,x,2,z,2.45,4+i%5,2.4);a.ball(fern,x,5+i%5,z,2.55,1.43,2.52);
  }
  a.finish();
  const foam=new T.Group(),falls=studio(T,foam);world.add(foam);
  for(let i=0;i<11;i++)falls.ball(i%3?0x80defc:0xd2fbff,(i-5)*.57,3,0,.47,4.8,.48);
- foam.position.set(83,0,26);falls.finish();
+ foam.position.set(75,0,26);falls.finish();
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xd5f6ff,opacity:.71,transparent:true}),low?34:92);
  const dummy=new T.Object3D();foam.add(spray);spray.frustumCulled=false;
  const mirror=new T.PerspectiveCamera(),matrix=new T.Matrix4();
@@ -71,7 +64,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    if(q.w>0.&&min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.)lake=mix(lake,texture2D(mirrorTex,uv).rgb,.37+.52*edge);
  }
  float shine=pow(max(0.,dot(R,normalize(vec3(-.25,.44,-.83)))),80.);
- lake+=vec3(1.,.84,.57)*shine*sun+.12*smoothstep(1.79,2.,a+b);
+ lake+=mix(vec3(.63,.8,1.)*1.6,vec3(1.,.84,.57),sun)*shine+.12*smoothstep(1.79,2.,a+b);
  gl_FragColor=vec4(lake*(.42+.58*sun),.59+edge*.26);
  #include <tonemapping_fragment>
  #include <encodings_fragment>

@@ -1,7 +1,7 @@
 import {randomInt} from 'node:crypto';
 import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
-import { safeStart, startSpot, spacedDrop, PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
+import { arenaTheme, safeStart, startSpot, spacedDrop, PICKUP_COUNT, BotArena, hazardContact, HAZARD_RECOVERY } from '../../public/js/bot-arena.js';
 import {
   PHYSICS_CONSTANTS,
   BOT_PROFILES,
@@ -74,7 +74,7 @@ class GameRoom {
   }
 
   watchState() {
-    return {round:this.round,level:this.level,remaining:this.remaining,
+    return {venueSeed:this.venueSeed,round:this.round,level:this.level,remaining:this.remaining,
       collectibles:[...this.collectibles.values()]};
   }
 
@@ -154,7 +154,7 @@ class GameRoom {
   beginRound(round) {
     this.round = round;
     this.remaining = roundDuration(this.level);
-    this.arena.setRound(this.level,round,this.remaining);
+    this.arena.setRound(this.level,round,this.remaining,arenaTheme(this.venueSeed??0,round));
     for (const p of this.entrants) {
       if(!safeStart(p,this.arena.layout)){
         const others=this.entrants.filter(q=>p!==q).concat(this.arena.bots);
@@ -166,7 +166,7 @@ class GameRoom {
 
   matchState(p) {
     return {
-      round:this.round, remaining:this.remaining, level:this.level, score:p.score,
+      venueSeed:this.venueSeed,round:this.round, remaining:this.remaining, level:this.level, score:p.score,
       x:p.x,y:p.y,z:p.z, rotY:p.rotY, boops:p.roundBoopsReceived, freezes:p.roundFreezeCount,
       missions:p.missions, ready:p.ready, usedPower:p.superpowerUsedThisRound,
       superpowerTimer:p.superpowerTimer, hopCount:p.hopCount, hopResetTimer:p.hopResetTimer,
@@ -181,6 +181,7 @@ class GameRoom {
     if (!this.entrants.length) {
       for (const other of this.players.values()) other.canWatch=false;
       this.level = partyLevel || p.level;
+      this.venueSeed=randomInt(20);
       this.initBots();
       this.beginRound(1);
     }
@@ -485,7 +486,7 @@ class GameRoom {
     this.io.to(this.roomId).emit('world:snapshot', {
       t: Date.now(), roomId: this.roomId, region: this.region,
       players: playersPayload, bots: botsPayload,
-      round:this.round, remaining:this.remaining, level:this.level,
+      venueSeed:this.venueSeed,round:this.round, remaining:this.remaining, level:this.level,
       arenaTime: this.arena.roundTime,
       // Only moving magnet pickups need position updates between respawns.
       magnets: [...this.collectibles.values()].filter(c => c.pulled).map(c => [c.id,c.x,c.z])

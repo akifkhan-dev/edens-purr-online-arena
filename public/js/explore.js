@@ -1,3 +1,4 @@
+import {elevation} from './relief.js';
 import {validLegend} from './guardian-rules.js';
 import {validFamily} from './town-rules.js';
 import {validStory} from './afterglow.js';
@@ -209,7 +210,7 @@ export function refreshDrops(drops,player,now=Date.now()){
 }
 export function claimDrop(drops,i,pos,now=Date.now()){
   const d=drops[i];
-  if(!d || d.until || pos.y>2.4 || Math.hypot(d.x-pos.x,d.z-pos.z)>1.8)return false;
+  if(!d || d.until || pos.y>elevation(pos.x,pos.z)+2.4 || Math.hypot(d.x-pos.x,d.z-pos.z)>1.8)return false;
   d.until=now+(i%4===0?50000:35000);
   return true;
 }
@@ -229,7 +230,7 @@ function credit(w,i){
 }
 export function gather(w,position,index=-1) {
   const rewards=[];
-  if (position.y>2.4) return rewards;
+  if (position.y>elevation(position.x,position.z)+2.4) return rewards;
   if(index>=0 && claimDrop(w.drops,index,position))rewards.push(credit(w,index));
   for (const site of sites) {
     if (Math.hypot(site.x-position.x,site.z-position.z)>6 || w.visited.includes(site.name)) continue;
@@ -458,7 +459,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   async function take(){
     if(!state || !lastPos || !writable() || claiming || near<0 || shop.open || el('neighbors').open)return;
     const i=near,w=state,{x,y,z}=lastPos,d=field[i];
-    if(!d || d.until || Math.hypot(x-d.x,z-d.z)>1.8 || y>2.4)return;
+    if(!d || d.until || Math.hypot(x-d.x,z-d.z)>1.8 || y>elevation(x,z)+2.4)return;
     claiming=true;
     collect.hidden=true;
     try{
@@ -481,7 +482,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       if(d.until){first=Math.min(first,d.until);continue;}
       const distance=(d.x-pos.x)**2+(d.z-pos.z)**2;
       if(distance<best){best=distance;closest=d;}
-      if(distance<=1.8**2 && pos.y<=2.4)near=i;
+      if(distance<=1.8**2 && pos.y<=elevation(pos.x,pos.z)+2.4)near=i;
     }
     collect.hidden=claiming||near<0;
     if(!collect.hidden)collect.textContent='Collect '+(near%4?'yarn':'orb')+' · F';

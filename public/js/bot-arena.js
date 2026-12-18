@@ -25,7 +25,11 @@ const decrement = (cat, key, dt) => { cat[key] = Math.max(0, (cat[key] || 0) - d
 
 // Each footprint reserves the whole swept path. The spawn circle, bounce pads
 // and other hazards stay clear even at the outer edge of the patrol.
-export function arenaLayout(level, round) {
+export function arenaTheme(seed,round){
+  // A random starting venue and a nonzero stride give a no-repeat three-round match.
+  return ((seed%5)+(round-1)*(1+Math.floor(seed/5)%4))%5;
+}
+export function arenaLayout(level, round,theme=0) {
   let seed = level * 1000 + round * 100 + 17;
   function random() {
     seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
@@ -53,12 +57,12 @@ export function arenaLayout(level, round) {
   const speed = 1.05 + round*.16 + tier*.04;
   for (let i=0; i<1+Math.floor(round/2)+Math.floor(tier/4); i++) {
     const p = place(length+1.45);
-    if (p) beams.push({x:p.x,z:p.z,length,speed:speed*(i%2 ? -1 : 1)});
+    if (p) beams.push({x:p.x,z:p.z,length,speed:speed*((i+theme)%2 ? -1 : 1)});
   }
   const patrolRadius = 2 + round*.4 + tier*.12;
   for (let i=0; i<8 + tier + (round-1)*3; i++) {
     const p = place(patrolRadius+1.85);
-    if (p) mines.push({baseX:p.x, baseZ:p.z, phase:random()*2*Math.PI, patrolRadius});
+    if (p) mines.push({baseX:p.x, baseZ:p.z, phase:random()*2*Math.PI+theme*1.2566370614, patrolRadius});
   }
   return {mines, beams, pads};
 }
@@ -151,10 +155,10 @@ export class BotArena {
     this.setRound(1, 1);
   }
 
-  setRound(level, round, duration = 100) {
+  setRound(level, round, duration = 100,theme=0) {
     // Three lives must also last through the packaged game's longer rounds.
     this.recovery = Math.max(18, Math.min(54, duration * .18));
-    this.layout = arenaLayout(level, round);
+    this.layout = arenaLayout(level, round,theme);
     this.roundTime = 0;
     this.chains = new Map();
     for (const b of this.bots) {

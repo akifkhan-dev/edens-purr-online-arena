@@ -874,7 +874,7 @@
       <form method="dialog"><button aria-label="Close map">×</button></form>
       <h2>Island adventures</h2><button id="visit-willow" class="club-action">Visit Willow Village</button>
       <p>Choose a tunnel and walk through the arch to enter its world.</p>
-      <div id="isle-chart" aria-label="Travel to a region"></div><div id="region-list"></div>
+      <div id="isle-chart" aria-label="Travel to a region"></div><h3>Scenic walks</h3><div id="walks" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px"></div><div id="region-list"></div>
       <h3>Arcade tunnels</h3>
       <div id="arcade-list"></div>
       <p id="weather-note"></p>
@@ -1394,7 +1394,11 @@
         import {regions,regionAt} from './js/island-rules.js';
         import { EXPLORE_RADIUS, HOME_SCALE, initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
-        import { safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
+        import {venues,arenaDecor,bouncePad} from './js/venues.js';
+        import {surface} from './js/finishes.js';
+        import {contact} from './js/highlands.js';
+        import {elevation,walkHeight} from './js/relief.js';
+        import { arenaTheme, safeStart, spacedDrop, ISLAND_RADIUS, PICKUP_COUNT, BotArena, arenaLayout, hazardContact, HAZARD_RECOVERY } from "./js/bot-arena.js";
         import { fixedClock, standings, roundReward, roundDuration as getRoundDurationForLevel, clearBonus } from "./js/match-rules.js";
         import { EdensPurrMultiplayerBridge } from "./js/multiplayer-bridge.js";
 
@@ -2240,6 +2244,8 @@
 
         let gameStarted = false;
         let party=null, spectating=false, activeLevel=1;
+        let venueSeed=0, updateFloor, worldSky;
+        const venueIndex=()=>arenaTheme(venueSeed,currentRound);
         const arenaLevel=()=>gameStarted ? activeLevel : playerProfile.level;
         let currentOutfitCategoryFilter = 'Common';
         let previewOutfitId = 'none';
@@ -2822,13 +2828,22 @@
             boopMines.length = 0;
             sweeperBeams.length = 0;
 
-            const biome = getBiomeForLevel(arenaLevel());
-            const layout = arenaLayout(arenaLevel(), currentRound);
+            const biome = {...getBiomeForLevel(arenaLevel())};
+            const match=gameStarted&&!explore.active,id=match?venueIndex():0;
+            const layout=arenaLayout(arenaLevel(), currentRound,id);
+            if(match){
+                stars.visible=id===1||id===4;
+                const [name,skyTop,fogColor,rimColor,sweeperColor]=venues[id];
+                Object.assign(biome,{name,badge:name,skyTop,fogColor,rimColor,sweeperColor});
+                if(!id)biome.treeColors=[0xff94b6,0xffc4d1,0xffdbe7];
+                scene.fog.density=.004;
+            }
 
             // Apply Biome Sky, Fog & Island Colors
             document.body.style.background = `linear-gradient(180deg, ${biome.skyTop} 0%, ${biome.skyBot} 100%)`;
             scene.fog.color.setHex(biome.fogColor);
             renderer.setClearColor(biome.skyTop);
+            if(!gameStarted){stars.visible=false;scene.fog.density=.0032;}
             worldGroup.getObjectByName('menu-pedestal').visible = !gameStarted;
             if (islandMesh) islandMesh.material.color.setHex(biome.groundColor).multiplyScalar(.55);
             if (plazaMesh) plazaMesh.material.color.setHex(biome.plazaColor).multiplyScalar(.55);
@@ -2841,9 +2856,14 @@
             islandMesh.scale.set(radius/ISLAND_RADIUS,1,radius/ISLAND_RADIUS);
             const rimScale=(radius-.6)/(ISLAND_RADIUS-.6);
             rimMesh.scale.set(rimScale,rimScale,1);
-            obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,quality.mode==='low'));
+            const low=quality.mode==='low';
+            plazaMesh.visible=!gameStarted;
+            islandMesh.position.y=gameStarted?-4.18:-4;
+            updateFloor=explore.active?surface(THREE,obstaclesGroup,{radius,exploring:true,low}):match?arenaDecor(THREE,obstaclesGroup,id,low):null;
+            if(!match||!id)obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,low));
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 30; i++) {
+                if(match&&(id||i%3))continue;
                 const angle = (i / 30) * Math.PI * 2 + (arenaLevel() * 0.2);
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
@@ -2852,7 +2872,7 @@
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
-                prop.position.set(Math.cos(angle) * dist, 0, Math.sin(angle) * dist);
+                prop.position.set(x,explore.active?elevation(x,z):0,z);
                 prop.rotation.y=i*2.39996;
                 prop.scale.y*=.86+.24*Math.sin(i*13.5+1);
                 sightProps.push({mesh:prop,r:3.85*prop.scale.x,h:9*prop.scale.y});
@@ -2863,8 +2883,8 @@
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
                 if(explore.active&&(regionAt({x,z})||arcades.some(p=>Math.hypot(x-p.x,z-p.z)<8)))continue;
-                const shroom = mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
-                shroom.position.set(x, 0, z);
+                const shroom = match?bouncePad(THREE,id):mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
+                shroom.position.set(x, explore.active?elevation(x,z):0, z);
                 sightProps.push({mesh:shroom,r:2.6,h:2.5});
                 obstaclesGroup.add(shroom);
                 bouncyMushrooms.push({ mesh: shroom, x, z, radius: 2.5, bounceScale: 1.0 });
@@ -3648,6 +3668,7 @@
                 this.root = new THREE.Group();
                 this.visualGroup = new THREE.Group();
                 this.root.add(this.visualGroup);
+                this.shadowPatch=contact(THREE,this.root);
                 scene.add(this.root);
 
                 // Glowing Purr-Aura Ring
@@ -4735,7 +4756,7 @@
 
                     if(!journey?.stage)bouncyMushrooms.forEach(shroom => {
                         const d = Math.hypot(this.position.x - shroom.x, this.position.z - shroom.z);
-                        if (d < shroom.radius && this.position.y < 2.2 && this.unconsciousTimer <= 0 && this.napTimer <= 0 && this.freezeTimer <= 0) {
+                        if (d < shroom.radius && this.position.y < shroom.mesh.position.y+2.2 && this.unconsciousTimer <= 0 && this.napTimer <= 0 && this.freezeTimer <= 0) {
                             this.velocity.y = 16.5;
                             shroom.bounceScale = 1.45;
                             spawnBurstParticles(new THREE.Vector3(shroom.x, 1.5, shroom.z), 0xffd166, 12);
@@ -4750,6 +4771,10 @@
                 }
 
                 this.root.position.copy(this.position);
+                this.shadowPatch.rotation.set(-Math.PI/2,0,0);
+                this.shadowPatch.position.y=(gameStarted?(this.surface||0):this.position.y)-this.position.y+.077;
+                this.visualGroup.rotation.order='XYZ';
+                this.visualGroup.rotation.x=0;
                 this.visualGroup.rotation.y = this.rotationY;
 
                 this.visualGroup.position.set(0, 0, 0);
@@ -5168,7 +5193,7 @@
             sharedBots=!!state;
             if (state) {
                 currentRound=state.round;
-                activeLevel=state.level;
+                venueSeed=state.venueSeed??0;activeLevel=state.level;
                 roundTimeLeft=state.remaining;
                 multiplayerBridge.hooks.syncServerCollectibles(state.collectibles);
                 rebuildArenaObstacles();
@@ -5259,7 +5284,8 @@
         function showCottage(model) {
             // Only the explicit builder preview may hide parts of a cottage.
             const preview=model===homeModel && explore.building && explore.interior;
-            const {shell,upper,label}=model.userData;
+            const {shell,upper,label,glass}=model.userData;
+            if(glass)glass.emissiveIntensity=worldSky?.night?1.1:0;
             shell.visible=!preview;
             upper.visible=!preview||explore.upstairs;
             if(label)label.visible=!blocksView(localPlayer.position,camera.position,model.position,5.8,9);
@@ -5306,10 +5332,11 @@
             homeModel=cottage(THREE,state);
             scene.add(homeModel);
         }
-        function setExplorerPose({x,z,yaw,pitch,heading}) {
+        function setExplorerPose({x,z,yaw,pitch,heading,surface=0}) {
             localPlayer.isPouncing=false;
             localPlayer.pounceTimer=0;
-            localPlayer.position.set(x,0,z);
+            localPlayer.surface=walkHeight(x,z,Number.isFinite(surface)?surface:0);
+            localPlayer.position.set(x,localPlayer.surface,z);
             localPlayer.rotationY=localPlayer.targetRotationY=heading;
             localPlayer.velocity.set(0,0,0);
             camYaw=yaw;
@@ -5317,6 +5344,7 @@
         }
         let journey;
         function weatherSky({phase,weather,night}){
+            worldSky={phase,weather,night};
             const tint={Sunrise:0xffc18e,Day:0xa1def1,Sunset:0xe58288,Night:0x25234c};
             const color=weather==='Mist'?0xacbbca:weather==='Snow'?0xc3d4e9:weather==='Rain'?0x647696:tint[phase];
             renderer.setClearColor(night?tint.Night:color);
@@ -5334,7 +5362,7 @@
                 collectibles.forEach((c,i)=>{
                     const d=drops[i];
                     c.pendingRespawn=!d || !!d.until;
-                    if(d)c.mesh.position.set(d.x,.8,d.z);
+                    if(d){c.baseY=.8+elevation(d.x,d.z);c.mesh.position.set(d.x,c.baseY,d.z);}
                 });
             },
             beacon:setBeacon,
@@ -5349,7 +5377,7 @@
                 if(party) {club.error('Leave the private room before exploring.');return false;}
                 return !gameStarted && !startPending;
             },
-            position:()=>journey?.returnPose||({x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
+            position:()=>journey?.returnPose||({surface:localPlayer.surface,x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
             view:()=>setExplorerPose({x:0,z:7,yaw:0,pitch:.42,heading:Math.PI}),
             enter(state) {
                 audio.init();
@@ -5381,6 +5409,7 @@
             },
             exit() {
                 journey?.stop();journey=null;
+                for(const c of collectibles)c.baseY=.8;
                 setLighting(false);
                 setBeacon(null);
                 for(const model of [homeModel,landmarks]) {
@@ -5449,7 +5478,7 @@
                     b.emoteEl.classList.add('hidden');
                 }
             }
-            practice.setRound(arenaLevel(), round, getRoundDurationForLevel(arenaLevel()));
+            practice.setRound(arenaLevel(), round, getRoundDurationForLevel(arenaLevel()),arenaTheme(venueSeed,round));
             applyBots(practice.bots, false);
         }
 
@@ -6422,6 +6451,7 @@
             if(state?.collectibles) multiplayerBridge.hooks.syncServerCollectibles(state.collectibles);
             club.close();
             if (spotlightPreviewActive) window.closeSpotlightPreview();
+            venueSeed=state?.venueSeed??Math.floor(Math.random()*20);
             activeLevel=state?.level ?? playerProfile.level;
             document.getElementById('btn-quit-midgame').title=party?'Leave private match':'Quit match and lose one level';
             sharedBots = !!state;
@@ -6653,7 +6683,8 @@
                     if (winnerCutsceneActive) return;
                     // Keep the final arena visible until the confirmed result arrives.
                     if (spectating) {
-                        if (snapshot.round!==currentRound) {
+                        if (snapshot.round!==currentRound || snapshot.venueSeed!==venueSeed) {
+                            venueSeed=snapshot.venueSeed??0;
                             currentRound=snapshot.round;
                             rebuildArenaObstacles();
                         }
@@ -7090,13 +7121,12 @@
             localPlayer.iceBlockMesh.visible = false;
             lastMovedPosition.copy(localPlayer.position);
 
-            const biome = getBiomeForLevel(arenaLevel());
             document.getElementById('hud-round-label').textContent = `ROUND ${currentRound} OF 3 (LV.${arenaLevel()})`;
             rebuildArenaObstacles();
             createRoundMissions();
             updateHubStatsUI();
             updateSuperpowerButtonUI();
-            showViralClipMoment(`🔔 ${biome.name.toUpperCase()} — ROUND ${currentRound} STARTED!`);
+            showViralClipMoment(`🔔 ${venues[venueIndex()][0].toUpperCase()} — ROUND ${currentRound} STARTED!`);
         }
 
         function advanceRoundOrWinMatch(early = false) {
@@ -7457,6 +7487,7 @@
         let localBoopWindow = [];
 
         function animateArena(dt) {
+            updateFloor?.(dt,explore.active?worldSky:null);
                 // 4. Animate the same layout used by the shared collision code.
                 arenaTime += dt;
                 hazardCooldown = Math.max(0,hazardCooldown-dt);
@@ -7712,17 +7743,18 @@
                 const p=localPlayer.position;
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65*HOME_SCALE&&Math.abs(p.z-model.position.z)<4*HOME_SCALE;
                 const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
-                const camDist=journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
+                const passage=journey?.passage;
+                const camDist=passage?4.7:journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
                 const desiredCamPos=followTarget.set(
                     p.x-Math.sin(camYaw)*horizDist,
-                    room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
+                    passage?3.55:room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
                     p.z+Math.cos(camYaw)*horizDist
                 );
                 if(snapView||camera.position.distanceToSquared(desiredCamPos)<.000001){camera.position.copy(desiredCamPos);snapView=false;}
                 else camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
-                camera.lookAt(p.x,room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
+                camera.lookAt(p.x,passage?2.04:room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
             }
 
             const followed=spectating?focusCat().position:localPlayer.position;
