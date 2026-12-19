@@ -920,3 +920,31 @@ test('fences clear both wings and furniture placement resolves old overlaps cons
     assert.ok(fenceLine(k=>['solarium','wing','pool'].includes(k),side)>13);
   }
 });
+
+test('Maine Coon coats preserve all saved selections and match the arena roster',async()=>{
+  const {coats,defaultName}=await import('../public/js/maine-coats.js');
+  const {VALID_BREED_IDS,BOT_PROFILES}=await import('../src/config/catalog.js');
+  assert.deepEqual(VALID_BREED_IDS,['smokey','callie','scottish','siamese','persian','bengal','munchkin','mainecoon']);
+  const names=Object.values(coats).map(([name])=>name);
+  assert.equal(new Set(names).size,8);
+  assert.deepEqual([defaultName,...BOT_PROFILES.map(p=>p.name)],names);
+  for(const bot of BOT_PROFILES)assert.equal(coats[bot.breed][0],bot.name);
+});
+
+test('Maine Coon ships as one textured static GLB under the game mesh budget',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const file=await readFile(new URL('../public/maine-coon.glb',import.meta.url));
+  assert.equal(file.toString('ascii',0,4),'glTF');
+  assert.equal(file.readUInt32LE(4),2);
+  assert.equal(file.readUInt32LE(8),file.length);
+  const asset=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
+  assert.equal(asset.skins?.length||0,0);
+  assert.equal(asset.animations?.length||0,0);
+  assert.equal(asset.meshes.length,1);
+  const [mesh]=asset.meshes[0].primitives;
+  const faces=asset.accessors[mesh.indices].count/3;
+  assert.ok(faces>0&&faces<40000);
+  assert.ok(asset.accessors[mesh.attributes.TEXCOORD_0]);
+  const tex=asset.materials[mesh.material].pbrMetallicRoughness.baseColorTexture;
+  assert.ok(asset.bufferViews[asset.images[asset.textures[tex.index].source].bufferView]);
+});

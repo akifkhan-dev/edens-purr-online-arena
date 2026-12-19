@@ -82,7 +82,7 @@ export function initClub({profile,bridge,apply,sendRoom,preview}) {
     }
   }
   function wardrobe(c) {
-    content.append(el('p','Combine one coat and one accessory with your existing breed, hat and outfit.','club-note'));
+    content.append(el('p','Add a tint and an accessory to your Maine Coon’s coat, hat and outfit.','club-note'));
     for (const item of collection) {
       const equipped=c[item.slot]===item.id, owned=c.owned.includes(item.id);
       const b=button(equipped?'Remove':owned?'Equip':'Buy · '+item.price,

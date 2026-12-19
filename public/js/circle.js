@@ -72,7 +72,7 @@ export function circle({explore,socket,announce,clear,village,current,jump,cat,p
       if(m.move==='Hop')v.position.y+=Math.abs(Math.sin(t*Math.PI))*1.75;
       else{v.scale.y*=m.move==='Nap'?.52:.76;if(m.move==='Nap')cat.eyeGroup.scale.y=.05;}
       const peer=peers.get(m.peer);
-      if(peer?.model.visible)for(const o of peer.model.children)if(o.isInstancedMesh){
+      if(peer?.model.visible)for(const o of peer.model.children)if(o.isInstancedMesh||o.userData.visitor){
         if(m.move==='Hop')o.position.y+=Math.abs(Math.sin(t*Math.PI))*1.75;
         else o.scale.y*=m.move==='Nap'?.52:.76;
       }

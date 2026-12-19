@@ -141,6 +141,7 @@ function land(T,r,course=false){
   return root;
 }
 
+import {mountMaineCoon} from './maine-coon.js';
 import {kitten,animateCast} from './creatures.js';
 function butterfly(T){
   const g=new T.Group(),{ball,finish}=studio(T,g);
@@ -152,7 +153,7 @@ function butterfly(T){
   ball(0x452439,0,0,0,.11,.52,.17);finish();return g;
 }
 
-export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
+export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
@@ -326,14 +327,33 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
   reset();
   function peer(data){
     let p=peers.get(data.id);
+    const coat=Object.hasOwn(catTypes,data.coat)?data.coat:'smokey';
+    if(p&&p.coat!==coat){
+      actors.remove(p.model);dispose(p.model);peers.delete(data.id);p=null;
+    }
     if(!p){
       if(peers.size>=16)return;
-      const coats=[0xe8944f,0xadaabe,0xffdeb2,0x664756,0xf8f2e8];
-      const model=kitten(T,coats[data.id.charCodeAt(0)%coats.length]);model.scale.setScalar(1.35);
-      actors.add(model);p={model};peers.set(data.id,p);
+      const cfg=catTypes[coat],visitor={visualGroup:new T.Group(),breedKey:coat};
+      let model,walk;
+      if(mountMaineCoon(T,visitor,cfg,[cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2],null)){
+        // Keep mount, gesture and nameplate transforms independent of coat size.
+        model=new T.Group();
+        const body=new T.Group();body.userData.visitor=true;model.add(body);
+        body.add(visitor.visualGroup);visitor.visualGroup.scale.setScalar(cfg.visualScale/1.35);
+        let phase=0;
+        walk=(t,d)=>{
+          phase+=Math.min(d,1)*2.8;
+          visitor.paws.forEach((paw,i)=>{
+            paw.rotation.x=Math.min(.38,d*6)*Math.sin(phase+(i===1||i===2?Math.PI:0));
+          });
+          visitor.tailMesh.morphTargetInfluences[1]=.7*Math.sin(t*1.8);
+        };
+      }else model=kitten(T,cfg.bodyColor);
+      model.scale.setScalar(1.35);
+      actors.add(model);p={model,walk};peers.set(data.id,p);
       model.position.set(data.x,data.y,data.z);
     }
-    Object.assign(p,data,{seen:now()});
+    Object.assign(p,data,{coat,seen:now()});
   }
   function raceState(info){
     if(!play?.online)return;
@@ -771,6 +791,7 @@ export function expedition({T,scene,renderer,camera,cat,explore,warp,dispose,lig
       if(now()-p.seen>2500){actors.remove(p.model);dispose(p.model);peers.delete(id);continue;}
       p.model.visible=(p.course??-1)===(course?.r.id??-1);
       const v=p.model.position;
+      p.walk?.(t,.24*Math.hypot(p.x-v.x,p.z-v.z));
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }

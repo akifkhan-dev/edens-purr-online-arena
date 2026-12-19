@@ -1,3 +1,4 @@
+import {coats,coatKeys} from '../../public/js/maine-coats.js';
 import {ISLAND_RADIUS, LIMIT} from '../../public/js/bot-arena.js';
 export const PHYSICS_CONSTANTS = Object.freeze({
   ISLAND_RADIUS,
@@ -22,9 +23,7 @@ export const PHYSICS_CONSTANTS = Object.freeze({
   POWER_NAP_DURATION_SEC: 2.0
 });
 
-export const VALID_BREED_IDS = Object.freeze([
-  'smokey', 'callie', 'scottish', 'siamese', 'persian', 'bengal', 'munchkin', 'mainecoon'
-]);
+export const VALID_BREED_IDS = Object.freeze(coatKeys);
 
 export const VALID_HAT_IDS = Object.freeze([
   'none', 'crown', 'sakura', 'frog', 'halo', 'sprout', 'tiara', 'beret', 'nightcap', 'kitsune', 'unicorn', 'chef'
@@ -85,11 +84,11 @@ export const AUTHORITATIVE_OUTFITS = Object.freeze({
 });
 
 export const BOT_PROFILES = Object.freeze([
-  { id: 'bot_0', name: 'Callie 🌸',      breed: 'callie',    outfit: 'com_1',   hat: 'sakura' },
-  { id: 'bot_1', name: 'MochiBun 🍓',    breed: 'scottish',  outfit: 'com_2',   hat: 'beret' },
-  { id: 'bot_2', name: 'ChaiRoyale 👑',  breed: 'siamese',   outfit: 'rare_1',  hat: 'crown' },
-  { id: 'bot_3', name: 'CloudyFluff ☁️', breed: 'persian',   outfit: 'rare_3',  hat: 'halo' },
-  { id: 'bot_4', name: 'RajaTiger 🐯',   breed: 'bengal',    outfit: 'com_3',   hat: 'frog' },
-  { id: 'bot_5', name: 'Biscuit 🥞',     breed: 'munchkin',  outfit: 'rare_10', hat: 'sprout' },
-  { id: 'bot_6', name: 'NebulaLion 🌌',  breed: 'mainecoon', outfit: 'leg_3',   hat: 'unicorn' }
+  { id: 'bot_0', name: coats.callie[0],      breed: 'callie',    outfit: 'com_1',   hat: 'sakura' },
+  { id: 'bot_1', name: coats.scottish[0],    breed: 'scottish',  outfit: 'com_2',   hat: 'beret' },
+  { id: 'bot_2', name: coats.siamese[0],  breed: 'siamese',   outfit: 'rare_1',  hat: 'crown' },
+  { id: 'bot_3', name: coats.persian[0], breed: 'persian',   outfit: 'rare_3',  hat: 'halo' },
+  { id: 'bot_4', name: coats.bengal[0],   breed: 'bengal',    outfit: 'com_3',   hat: 'frog' },
+  { id: 'bot_5', name: coats.munchkin[0],     breed: 'munchkin',  outfit: 'rare_10', hat: 'sprout' },
+  { id: 'bot_6', name: coats.mainecoon[0],  breed: 'mainecoon', outfit: 'leg_3',   hat: 'unicorn' }
 ]);

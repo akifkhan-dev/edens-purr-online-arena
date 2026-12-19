@@ -307,15 +307,16 @@ export async function createEdenServer() {
       if(!inField()||now-lastPose<95||!point.safeParse(data).success||Math.hypot(data.x,data.z)>EXPLORE_RADIUS)return;
       if(pose?.course===16&&data.course!==16)plaza.leave();
       lastPose=now;pose=data;
+      const peer={...data,id:socket.id,name:club.name(),coat:current().breed};
       if(data.course===16&&plaza.concealed()){
-        plaza.reveal({...data,id:socket.id,name:club.name()});
+        plaza.reveal(peer);
         return;
       }
       if(data.course===13){
-        if(tea)socket.to(tea.channel).volatile.emit('field:peer',{...data,id:socket.id,name:club.name()});
+        if(tea)socket.to(tea.channel).volatile.emit('field:peer',peer);
         return;
       }
-      socket.to('field:'+room.region).volatile.emit('field:peer',{...data,id:socket.id,name:club.name()});
+      socket.to('field:'+room.region).volatile.emit('field:peer',peer);
       const r=races.get(room.region),entry=r?.players.get(socket.id);
       if(!entry||now<r.start||now>r.start+60000||r.winner)return;
       if(!entry.next&&dist(data,racePath[0])>4)return;

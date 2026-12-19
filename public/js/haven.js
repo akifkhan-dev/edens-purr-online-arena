@@ -212,6 +212,10 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
       cat.visualGroup.traverse(o=>{
         if(!o.isMesh||!o.material?.emissive)return;
         const original=o.material,ghost=original.clone();
+        if(o.geometry.userData.sharedCoon){
+          ghost.onBeforeCompile=original.onBeforeCompile;
+          ghost.customProgramCacheKey=original.customProgramCacheKey;
+        }
         ghost.emissive.setHex(0x57bde6);ghost.emissiveIntensity=.65;
         glow.set(o,original);o.material=ghost;
       });

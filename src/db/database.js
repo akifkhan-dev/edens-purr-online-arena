@@ -1,3 +1,4 @@
+import {defaultName} from '../../public/js/maine-coats.js';
 import {today, changeCareer} from '../../public/js/career.js';
 import {transact} from '../exchange.js';
 import pg from 'pg';
@@ -124,7 +125,7 @@ class DatabaseRepository {
           `INSERT INTO auth_sessions (token_hash, user_id, user_agent, ip_address, expires_at) VALUES ($1, $2, $3, $4, $5)`,
           [tokenHash, userId, userAgent, ipAddress, expiresAt]
         );
-        await client.query(`INSERT INTO player_profiles (user_id, friend_code) VALUES ($1, $2)`, [userId, friendCode]);
+        await client.query(`INSERT INTO player_profiles (user_id, friend_code, display_name) VALUES ($1, $2, $3)`, [userId, friendCode, defaultName]);
         await client.query(`INSERT INTO outfit_entitlements (user_id, outfit_id, source) VALUES ($1, 'none', 'starter')`, [userId]);
         await client.query('COMMIT');
       } catch (err) {
@@ -141,7 +142,7 @@ class DatabaseRepository {
       this.memory.sessions.set(tokenHash, { tokenHash, userId, expiresAt });
       this.memory.profiles.set(userId, {
         userId,
-        name: 'SmokeyPurr',
+        name: defaultName,
         friendCode,
         level: 1,
         walletPoints: 350,

@@ -158,7 +158,7 @@ export function town(ctx){
  function family(){
    page('Family tree');
    clockTimer=setInterval(clocks,500);
-   add('Your cat · '+cat.breedKey+'\nKittens walk together and leave for the wild after 48 hours. Care shortens their stay. Their names stay in your family tree.');
+   add('Your cat · '+cat.coatName+'\nKittens walk together and leave for the wild after 48 hours. Care shortens their stay. Their names stay in your family tree.');
    if(f.kids.length){
      const summary=add('');
      summary.style.cssText='font-variant-numeric:tabular-nums;color:#594388;font-weight:800;line-height:1.85';
@@ -203,7 +203,7 @@ export function town(ctx){
      for(const k of [null,...(f.alumni||[]).slice(-4)]){
        add('Adopt with '+(k?k.name:'your cat'),()=>{
          const p=k||cat.familyCoat,n=f.kids.length;
-         const child={parent:-1,...(k?{guardian:k.name}:{}),name:name.value.trim()||['Peanut','Miso','Biscuit','Poppy'][n],born:now(),bond:0,next:0,tricks:0,
+         const child={parent:-1,...(k?{guardian:k.name}:{}),name:name.value.trim()||['Peanut','Miso','Toffee','Poppy'][n],born:now(),bond:0,next:0,tricks:0,
            colour:n%2?p.patch:p.colour,patch:n%2?p.colour:p.patch,pattern:p.pattern};
          if(save(()=>{f.active=f.kids.length;f.kids.push(child);}))family();
        });

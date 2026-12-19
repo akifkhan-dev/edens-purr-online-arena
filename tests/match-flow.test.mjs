@@ -710,3 +710,19 @@ test('square notes require stage proximity and hide-and-seek resolves only after
   assert.ok(await act(seeker,'seek'));
   assert.match((await end)[0].result,/Seeker wins/);
 });
+
+test('Explore sends a visitor the coat selected on the server',{timeout:8000},async t=>{
+  const {join}=await game(t);
+  const a=await join(),b=await join();
+  for(const {socket} of [a,b]){
+    const ready=once(socket,'field:state');
+    socket.emit('field:join');
+    await ready;
+  }
+  a.p.breed='bengal';
+  const seen=once(b.socket,'field:peer');
+  a.socket.emit('field:pose',{x:0,z:0,y:0,angle:0});
+  const [peer]=await seen;
+  assert.equal(peer.id,a.socket.id);
+  assert.equal(peer.coat,'bengal');
+});

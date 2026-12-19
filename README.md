@@ -15,6 +15,12 @@ Open [localhost on port 3000](http://localhost:3000). For a multiplayer check, o
 
 The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL and access to the external Three.js, style, font and icon resources.
 
+## Maine Coon cats
+
+Choose a coat in **My cat & settings**. Sterling, Patches, Honey, Cocoa, Snowdrop, Tigerlily, Marmalade and Eclipse share one Maine Coon model. The profile name stays independent of the coat. Existing profile keys and unlocks are preserved.
+
+The [Grab3D Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/) is a static, AI-assisted CC0 asset. The game shares a 31,804-triangle mesh and a 2048 px atlas. The coat shader handles markings, eye colour, movement and blinks. The built-in cats remain available if loading fails. See [the asset license](public/maine-coon-LICENSE.txt) and [Three.js license](public/vendor/three-LICENSE.txt).
+
 ## Player menu
 
 - **Daily** lets you claim a login bonus of 50 points. Consecutive claims add 10 per day up to 110. Each day brings orb and boop targets and a three-round finish goal. Claim completed rewards before midnight UTC.

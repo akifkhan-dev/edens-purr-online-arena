@@ -1,0 +1,198 @@
+import {coatKeys} from './maine-coats.js';
+
+// One geometry and atlas for the whole session. Individual cats only own their
+// material and pose controls. Leave the procedural model available offline.
+let template;
+export async function loadMaineCoon(T){
+  const result=await new T.GLTFLoader().loadAsync(new URL('../maine-coon.glb',import.meta.url).href);
+  const model=result.scene.children[0];
+  if(!model?.isMesh||!model.material.map||!model.geometry.attributes.uv)throw Error('Missing Maine Coon texture or geometry');
+  model.material.map.anisotropy=2;
+  model.geometry.userData.sharedCoon=true;
+  template=model;
+}
+
+const scale=4.65, center=.105;
+export function mountMaineCoon(T,cat,cfg,colors,fabric){
+  if(!template)return false;
+  const group=cat.visualGroup;
+  const anchor=(x=0,y=0,z=0)=>{
+    const a=new T.Group();a.position.set(x,y,z);group.add(a);return a;
+  };
+  const head=cat.headGroup=anchor(.017*scale,.521*scale,(.394-center)*scale);
+  cat.ears=[];
+  cat.alertEyes=null;
+  cat.eyeGroup=new T.Group();
+  cat.animeMouthMesh=new T.Group();cat.animeMouthMesh.visible=false;
+  cat.tailGroup=anchor(0,.311*scale,(-.145-center)*scale);
+  cat.tailMesh={morphTargetInfluences:[0,0]};
+  cat.paws=[];
+  for(const front of [true,false])for(const side of [-1,1]){
+    const hip=anchor(side*.064*scale,.25*scale,((front?.305:-.085)-center)*scale);
+    hip.userData.restY=hip.position.y;
+    // The second attachment is used by the fishing line.
+    const tip=new T.Group();tip.position.set(0,-.222*scale,.045*scale);
+    hip.add(new T.Group(),tip);cat.paws.push(hip);
+  }
+  const mesh=new T.Mesh(template.geometry,template.material.clone());
+  mesh.name='Maine Coon';mesh.scale.setScalar(scale);mesh.position.z=-center*scale;
+  mesh.castShadow=true;mesh.receiveShadow=false;group.add(mesh);
+  cat.bodyMesh=mesh;
+  const palette=[colors[0],colors[1],colors[2]??colors[0],colors[3]??colors[2]??colors[0],
+    cat.useCustomColors?cat.customEyeLeft:cfg.eyeLeft,cat.useCustomColors?cat.customEyeRight:cfg.eyeRight];
+  const uniforms=coatShader(T,mesh.material,coatKeys.indexOf(cat.breedKey)+1||1,palette,fabric);
+  // Read the gameplay pose after walking, fishing, home and photo overrides.
+  mesh.onBeforeRender=()=>{
+    const {paws,eyeGroup,tailGroup,tailMesh}=cat;
+    paws.forEach((leg,i)=>{
+      uniforms.strideAngle.value.setComponent(i,leg.rotation.x);
+      uniforms.lift.value.setComponent(i,(leg.position.y-leg.userData.restY)/scale);
+    });
+    uniforms.look.value.set(head.rotation.x,head.rotation.y,head.rotation.z,head.position.y/scale-.521);
+    const w=tailMesh.morphTargetInfluences;
+    uniforms.flick.value.set(w[1]-w[0],tailGroup.rotation.x,1-eyeGroup.scale.y,cat.animeMouthMesh.visible?1:0);
+  };
+  return true;
+}
+
+// Skinning is procedural. The source mesh has no skeleton. Blend the shoulder,
+// neck and tail regions in the original metre coordinates so there are no seams.
+const poseShader=`
+uniform vec4 strideAngle, lift, look, flick;
+varying vec3 furPos;
+mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+vec3 poseCat(vec3 p) {
+  float front=smoothstep(.065,.16,p.z);
+  float side=smoothstep(-.02,.02,p.x);
+  float leg=(1.-smoothstep(.13,.295,p.y))*smoothstep(-.218,-.134,p.z);
+  float arm=mix(mix(strideAngle.z,strideAngle.w,side),mix(strideAngle.x,strideAngle.y,side),front);
+  float height=mix(mix(lift.z,lift.w,side),mix(lift.x,lift.y,side),front);
+  float neck=smoothstep(.366,.493,p.y)*smoothstep(.17,.345,p.z);
+  float plume=(1.-smoothstep(-.265,-.118,p.z))*smoothstep(.197,.324,p.y);
+  vec2 shoulder=vec2(.25,mix(-.085,.305,front));
+  p.yz=shoulder+turn(arm*leg)*(p.yz-shoulder);
+  p.y+=height*leg;
+  vec3 pivot=vec3(.017,.521,.394);
+  p-=pivot;
+  p.yz=turn(look.x*neck)*p.yz;
+  p.zx=turn(look.y*neck)*p.zx;
+  p.xy=turn(look.z*neck)*p.xy;
+  p.y+=look.w*neck;
+  p+=pivot;
+  p.z+=.145;p.y-=.31;
+  p.xz=turn(.46*flick.x*plume)*p.xz;
+  p.yz=turn(.53*flick.y*plume)*p.yz;
+  p.z-=.145;p.y+=.31;
+  p.x+=sign(p.x)*.009*flick.w*neck*smoothstep(.585,.665,p.y);
+  return p;
+}`;
+
+function coatShader(T,material,breed,palette,fabric){
+ const u={breed:{value:breed},coatCloth:{value:fabric},dressed:{value:!!fabric}};
+ for(const id of ['strideAngle','lift','look','flick'])u[id]={value:new T.Vector4()};
+ ['coat','bib','furPatch','accent','iris','otherIris'].forEach((k,i)=>u[k]={value:new T.Color(palette[i])});
+ material.customProgramCacheKey=()=>'maine-coon-v1';
+ material.onBeforeCompile=s=>{
+   Object.assign(s.uniforms,u);
+   s.vertexShader=poseShader+'\n'+s.vertexShader.replace('#include <begin_vertex>','furPos=position;vec3 transformed=poseCat(position);');
+   s.fragmentShader=`
+ varying vec3 furPos;
+ uniform int breed;
+ uniform bool dressed;
+ uniform vec4 flick;
+ uniform sampler2D coatCloth;
+ uniform vec3 coat,bib,furPatch,accent,iris,otherIris;
+ float hairSpot(vec3 p,vec3 o,vec3 r,float n){
+   return 1.-smoothstep(.80,1.04,length((p-o)/r)+n);
+ }
+ float dots(vec3 v){
+   vec3 c=floor(v);
+   vec3 x=fract(sin(vec3(dot(c,vec3(16.,23.,31.)),dot(c,vec3(25.,17.,90.)),dot(c,vec3(26.,13.,41.))))*1516.27);
+   return step(.86,x.y)*(1.-smoothstep(.035,.145,distance(fract(v),.2+.6*x)));
+ }
+ `+s.fragmentShader.replace('#include <map_fragment>',`
+ vec4 furRaw=texture2D(map,vUv);
+ {
+ vec3 p=furPos;
+ float x=p.x,y=p.y,z=p.z;
+ vec3 raw=furRaw.rgb;
+ vec3 weights=vec3(.32,.57,.11);
+ float l=dot(raw,weights);
+ float avg=dot(texture2D(map,vUv,2.2).rgb,weights);
+ float grain=clamp((l-avg)*1.12,-.23,.21);
+ float weave=sin(51.*z+37.*y)*sin(26.*y-69.*x)*.138+sin(133.*y+79.*z)*.055+grain*.69;
+ float stripe=1.-smoothstep(.12,.45,l);
+ float white=smoothstep(.72,.96,l);
+ float head=smoothstep(.28,.35,z)*smoothstep(.435,.49,y);
+ float tail=1.-smoothstep(-.218,-.126,z-.08*smoothstep(.37,.54,y));
+ tail*=smoothstep(.22,.36,y);
+ float chin=hairSpot(p,vec3(.022,.468,.47),vec3(.068,.04,.069),.25*weave);
+ float chest=smoothstep(.23,.39,z)*smoothstep(.218,.333,y)*(1.-smoothstep(.4,.48,y));
+ float pale=max(white,max(chin,chest*.72));
+ float ears=smoothstep(.568,.628,y)*head;
+ float dx=x-.022;
+ float faceMask=hairSpot(p,vec3(.023,.514,.473),vec3(.094,.084,.084),weave*.32);
+ float eyeArea=max(hairSpot(p,vec3(-.01,.537,.461),vec3(.016,.013,.016),0.),hairSpot(p,vec3(.048,.538,.447),vec3(.015,.013,.014),0.));
+ float nose=hairSpot(p,vec3(.030,.501,.497),vec3(.014,.010,.011),0.);
+ float pink=smoothstep(.47,.78,l)*smoothstep(.58,.613,y)*smoothstep(.395,.435,z);
+ float detail=clamp(.74+l*.39+grain*.58,.39,1.19);
+ vec3 f=mix(coat,bib,pale)*detail;
+ if(breed==1) f*=.87+.27*l;
+ if(breed==2){
+    float orange=max(hairSpot(p,vec3(.05,.365,.184),vec3(.19,.113,.112),weave),
+     hairSpot(p,vec3(-.07,.360,-.047),vec3(.098,.14,.095),weave));
+    orange=max(orange,hairSpot(p,vec3(.096,.235,-.083),vec3(.101,.088,.096),weave));
+    float dark=max(hairSpot(p,vec3(.06,.38,-.03),vec3(.14,.128,.117),weave),hairSpot(p,vec3(-.115,.31,.26),vec3(.097,.123,.086),weave));
+    dark=max(dark,hairSpot(p,vec3(.073,.158,.288),vec3(.075,.078,.054),weave));
+    float split=smoothstep(-.008,.008,dx+.026*weave);
+    float blaze=smoothstep(.002,.019,abs(dx)-max(0.,.044-(y-.49)*.39)+.025*weave);
+    float cap=head*blaze*smoothstep(.465,.513,y+.043*weave);
+    orange=max(orange,max(cap*(1.-split),tail));
+    dark=max(dark,max(cap*split,tail*smoothstep(.15,.48,stripe)));
+    f=mix(mix(coat,furPatch,orange),accent,dark)*detail;
+ }
+ if(breed==3){
+   float cap=smoothstep(.516,.596,y+.018*weave)*head;
+   f=mix(f,furPatch*detail,max(cap,.54*stripe));
+   f=mix(f,bib*detail,max(chin,head*(1.-smoothstep(.005,.021,abs(dx)))*(1.-smoothstep(.54,.602,y))));
+ }
+ if(breed==4){
+   float feet=(1.-smoothstep(.045,.209,y+.012*weave));
+   float face=1.-smoothstep(.036,.115,length((p-vec3(.023,.517,.47))*vec3(1.,1.11,.88))+weave*.016);
+   float mask=max(max(tail,feet),max(face,smoothstep(.555,.627,y)*head));
+   f=mix(f,mix(furPatch,accent,stripe)*(.61+.8*l+grain*.5),mask);
+ }
+ if(breed==5)f=mix(coat,bib,pale)*clamp(.845+l*.236+grain*.95,.5,1.12);
+ if(breed==6||breed==7){
+   float black=1.-smoothstep(.10,.49,l);
+   float cream=max(white,chin);
+   f=mix(mix(coat,furPatch,black),bib,cream)*(.72+.43*l+grain*.5);
+   if(breed==7)f=mix(f,accent*detail,max(chest,pale*.45));
+ }
+ if(breed==8){
+   float nebula=smoothstep(.07,.97,.39+.21*sin(19.*y+11.*z)+.29*cos(12.*z-26.*x)+.21*sin(38.*z+24.*y));
+   f=mix(coat,accent,nebula*.88)*(.58+.81*l+grain);
+   f=mix(f,mix(furPatch,bib,.4)*(.64+.6*l),max(chest,pale*.6));
+   f+=vec3(.65,.6,.69)*dots(p*58.)*(1.-head);
+ }
+ // Keep facial features distinct from the coat. Preserve the iris light and pupil.
+ float edges=head*(1.-smoothstep(.045,.158,l))*max(eyeArea,max(nose,.22*(1.-smoothstep(.540,.554,y))));
+ f=mix(f,raw,edges*.96);
+ f=mix(f,raw,max(nose,pink*.92));
+ vec3 eyeColor=mix(raw,(x<.018?iris:otherIris)*(.41+.83*l)+vec3(.105*l),smoothstep(.16,.45,l)*(1.-smoothstep(.81,.99,l)));
+ f=mix(f,eyeColor,eyeArea);
+ float lid=abs(y-.537);
+ f=mix(f,mix(coat*.8,vec3(.052),1.-smoothstep(.0007,.0026,lid)),eyeArea*smoothstep(.08,.48,flick.z+lid*12.));
+ if(dressed){
+    float lower=.226+.016*cos(z*16.);
+    float hem=min(min(.267-z,z+.114),y-lower);
+    vec2 clothUV=vec2((z+.114)*2.58,.364+clamp((y-lower)*2.46,0.,.63));
+    vec3 cloth=texture2D(coatCloth,clothUV).rgb;
+    f=mix(f,cloth*(.88+.17*l),smoothstep(-.003,.003,hem));
+ }
+ // The arena renderer uses linear output, unlike the sRGB model viewer.
+ diffuseColor*=vec4(pow(clamp(f,0.,1.),vec3(1.14))*.61,furRaw.a);
+ }`);
+ };
+ return u;
+}
