@@ -6,7 +6,7 @@ import {dist,HOME_SCALE as S} from './island-rules.js';
 import {studio} from './island-art.js';
 
 const el=id=>document.getElementById(id);
-const farm={x:6.75*S,z:-7-6*S},shop={x:10*S,z:-7+5*S};
+const farm={x:6.75*S,z:-7-6*S},shop={x:10*S,z:-7+5.55*S};
 const favorite=(row,labels)=>row.some(Boolean)?labels[row.indexOf(Math.max(...row))]:'Still deciding';
 const rests=['bed','sofa','mat'];
 export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announce,show,companion,current,sendPose}){
@@ -37,7 +37,7 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
     add(traits[h.trait]+' · '+emotion+' · Level '+level());
     add('Favourite food · '+favorite(h.meals,crops)+'\nFavourite furniture · '+favorite(h.rests,['Cloud bed','Velvet sofa','Blossom rug'])+'\nSleep spot · '+favorite([h.rests[0],h.rests[2]],['Cloud bed','Blossom rug']));
     add('Personality & friendships',personality);
-    add('Visit garden',()=>{go({x:8,z:-11});garden();setTimeout(()=>{if(!ended&&ui.open&&page==='Garden')sendPose();},180);});
+    add('Visit garden',()=>{go({...farm});garden();setTimeout(()=>{if(!ended&&ui.open&&page==='Garden')sendPose();},180);});
     add('Trading post & guestbook',()=>market());
     add('Explore abilities',ability);
     add('Underground trails',paths);
@@ -158,7 +158,7 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
     });
   }
   const watch=tunnels(T,world);
-  const shopAt=p=>p.items.includes('stall')&&dist(pos,{x:p.plot.x+10*S,z:p.plot.z+5*S})<3.6;
+  const shopAt=p=>p.items.includes('stall')&&dist(pos,{x:p.plot.x+10*S,z:p.plot.z+5.55*S})<3.6;
   function interact(){
     if(has('wing')&&dist(pos,{x:9*S,z:-7})<2.5){
       show('Reading room','Read',()=>{screen('Tales from below');add(['A violet cave waits west of Whispering Woods. Its doors never close.','The keeper beneath the rain listens to the waterfall.','Copper keeps the last train running. Look beneath the snow.','There is a seed that blooms in moonlight alone.'][h.visits.toString(2).split('1').length-1]);});return true;

@@ -1,5 +1,5 @@
 import {cottage} from './island-art.js';
-import {pose,furniture,layoutPlan} from './island-rules.js';
+import {STOREY,sizes,pose,furniture,layoutPlan} from './island-rules.js';
 import {HOME_SCALE as scale} from './explore.js';
 
 // Local focus, target height and framing diameter in metres. Only the chosen
@@ -47,12 +47,12 @@ export function showroom(T,dispose){
         const wall=id==='tv'||id==='frame';
         x=(u-(wall?1.12*Math.sin(angle):0))/scale;
         z=(v-(wall?1.12*Math.cos(angle):0))/scale;
-        y=f*5+(wall?3.5:id==='pole'?1.55:id==='mat'?.16:id==='bed'||id==='bowls'?.56:1.16);
+        y=f*STOREY+(wall?4.8:id==='tank'?1.88:sizes[id][1]/2+.14);
         yaw=angle+.18;elev=wall?.18:id==='mat'?1.24:.51;
-        size=id==='pole'||id==='mat'||id==='sofa'?5:4.24;
+        size=Math.max(...sizes[id])*1.17;
         if(editing){
           const expanded=!f&&active.includes('estate');
-          x=0;z=expanded?1.5:0;y=f*5+.5;size=expanded?21:15.5;yaw=0;elev=1.37;
+          x=0;z=expanded?1.5:0;y=f*STOREY+.5;size=expanded?30:25;yaw=0;elev=1.37;
         }
       }else{
         if(['deck','tile','path','estate','pond','seeds'].includes(id))elev=1.02;
@@ -72,9 +72,10 @@ export function showroom(T,dispose){
         }
         if(roof){
           keep.add('roof');keep.add('loft');
-          if(active.includes('loft'))y+=5;
+          y=9;if(active.includes('loft'))y+=STOREY;
         }
       }
+      if(!furnitureItem)size*=1.55;
       const owned=id&&!editing?active.filter(k=>keep.has(k)):active;
       const sample={...state,owned,hidden:[],layout:layoutPlan(state)};
       if(id&&!editing){sample.story=null;if(id!=='glass'&&id!=='trophies')sample.haven=null;}
@@ -84,9 +85,10 @@ export function showroom(T,dispose){
       if(furnitureItem&&level&&!editing){
         // The front railing would sit between the lens and low furniture.
         const upper=model.userData.upper;
-        for(const o of upper.children)if(o.isInstancedMesh)o.visible=false;
+        for(const o of upper.children)if(o.isInstancedMesh||o.name==='Loft railing')o.visible=false;
+        if(model.name!=='Orchard Cottage'){
         const floor=new T.Mesh(new T.BoxGeometry(10.4,.21,6.6),new T.MeshStandardMaterial({color:0xad6940}));
-        floor.position.y=5;upper.add(floor);
+        floor.position.y=STOREY;upper.add(floor);}
       }
       if(editing&&level)for(const k of Object.keys(furniture))if(model.userData[k]&&!pose(state,k)[3])model.userData[k].visible=false;
       frame={x:x*scale,y,z:z*scale-7,size,yaw,elev};

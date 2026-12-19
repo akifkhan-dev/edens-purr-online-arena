@@ -17,7 +17,7 @@ import {doors} from './discovery-rules.js';
 import {names,makeCourse,approach,startPoint} from './tunnel-world.js';
 import {catActions,poseController,species} from './cat-actions.js';
 import {discoveries} from './discoveries.js';
-import {HOME_SCALE,WEATHER_MS,regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
+import {STOREY,edgeDistance,HOME_SCALE,WEATHER_MS,regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
 import {studio} from './island-art.js';
 const el=id=>document.getElementById(id);
 const tau=Math.PI*2;
@@ -170,7 +170,7 @@ function butterfly(T){
   ball(0x452439,0,0,0,.11,.52,.17);finish();return g;
 }
 
-export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
+export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,restView,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
@@ -216,6 +216,10 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const peers=new Map();
   let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
   const pos=cat.position;
+  // Save a safe dismount point instead of placing the next session in a cushion.
+  if(has('loft')&&[5,STOREY].includes(w().player?.surface)&&Math.abs(pos.x)<5.32*HOME_SCALE&&Math.abs(pos.z+7)<6.23*HOME_SCALE){
+    up=true;floor=cat.surface=pos.y=STOREY;cat.root.position.copy(pos);
+  }
   const actions=catActions(T,actors,cat,audio),poses=poseController(cat);
   const secrets=discoveries({T,world,actions,explore,pos,show,enter,clear,kitten,announce,audio});
   const back=el('back-island'),info=el('course-title');
@@ -226,7 +230,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const fair=festival({T,cat,world,actors,peers,explore,socket,renderer,scene,camera,show,enter,leave,current:()=>course,clear,announce,dispose});
   const village=willow({fair,T,world,actors,cat,explore,enter,leave,current:()=>course,clear,show,kitten,socket,announce,renderer,camera,scene,up:()=>up,
     soak:()=>{
-      pos.set(-10,0,-7);cat.velocity.set(0,0,0);
+      pos.set(-10*HOME_SCALE,0,-7);cat.velocity.set(0,0,0);
       rest={id:'pool',start:t,end:t+60,yaw:0,label:'Soak'};
     },
     travel:r=>jump(approach(doors.find(d=>d.region===r.id)))});
@@ -435,7 +439,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     if(label&&action.textContent!==label)action.textContent=label;
   }
   action.onclick=()=>{if(!atlas.open&&!action.hidden&&act){const fn=act;act=null;fn();}};
-  cancel.onclick=()=>{reset();};
+  cancel.onclick=()=>{if(rest?.entry){pos.x=rest.entry.x;pos.z=rest.entry.z;}reset();};
   function destination(p,y=.35){
     target.visible=true;target.position.set(p.x,y,p.z);
     target.rotation.set(Math.PI/2,0,0);
@@ -634,23 +638,27 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
       else show(crop.crop+' · '+Math.ceil((crop.ready-now())/1000)+'s','',null);
       return true;
     }
-    if(dist(pos,home)>11)return false;
+    if(dist(pos,home)>17)return false;
     const distance=id=>{
-      const [x,z]=pose(w(),id);
-      return dist(pos,point(x,z-7));
+      const [x,z,angle]=pose(w(),id);
+      return edgeDistance(pos,id,x,z-7,angle)+(id==='mat'?1.07:0);
     };
     for(const id of ['bed','sofa','pole','bowls','mat'].sort((a,b)=>distance(a)-distance(b))){
       if(!has(id))continue;
       const [x,z,angle,f]=pose(w(),id);
-      if(f!==Number(up)||dist(pos,point(x,z-7))>2.35)continue;
+      if(f!==Number(up)||distance(id)>1.95||Math.abs(pos.y-floor)>.35)continue;
       const label={bed:'Nap',sofa:'Curl up',pole:'Scratch',bowls:'Eat',mat:'Loaf'}[id];
       show('At home',label,()=>{
         skills.remember(id);
         const long=['bed','sofa','mat'].includes(id);
-        rest={id,start:t,end:t+(long?60:5),yaw:id==='sofa'?0:angle,label};
-        const reach=id==='pole'||id==='bowls'?1:0;
-        pos.x=x+Math.sin(angle)*reach;pos.z=z-7+Math.cos(angle)*reach;
-        cat.targetRotationY=rest.yaw+(reach?Math.PI:0);
+        const yaw=angle+(id==='bed'?Math.PI/2:0);
+        rest={id,start:t,end:t+(long?63.7:5),yaw,label};
+        if(long){
+          const delta=cat.rotationY-yaw;
+          rest.entry={x:pos.x,z:pos.z,toX:x,toZ:z-7,turn:Math.atan2(Math.sin(delta),Math.cos(delta)),duration:id==='mat'?.38:.59};
+          cat.targetRotationY=yaw;
+          restView?.(angle,id,x,f*STOREY,z-7);
+        }else cat.targetRotationY=Math.atan2(x-pos.x,z-7-pos.z);
         cat.velocity.set(0,0,0);audio.playCollect(1);
       },false);
       return true;
@@ -665,14 +673,22 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   el('trip-extra').onclick=()=>{if(extra)plantCrop('Flowers');};
   el('stairs').onclick=()=>{
     if(!has('loft'))return;
-    up=!up;rest=null;pos.set(0,up?5:0,-6);cat.velocity.set(0,0,0);
+    up=!up;rest=null;pos.set(0,up?STOREY:0,-6);cat.velocity.set(0,0,0);
   };
   function life(dt,moving){
     const near=Array.from(peers.values()).find(p=>p.model.visible&&dist(pos,p.model.position)<6);
     idle=moving||play||course?.r.id>=18||pos.y>floor+.35?0:idle+dt;
     if(rest){
       idle=0;
-      if(moving||cat.velocity.y>0||rest.end<=t||!has(rest.id))rest=null;
+      if(moving||cat.velocity.y>0||rest.end<=t||!has(rest.id)){
+        if(rest.entry&&Math.hypot(pos.x-rest.entry.toX,pos.z-rest.entry.toZ)<7){
+          pos.x=rest.entry.x;pos.z=rest.entry.z;
+        }
+        rest=null;
+      }else if(rest.entry){
+        const e=rest.entry,a=Math.min(1,(t-rest.start)/e.duration,(rest.end-t)/e.duration),f=a*a*(3-2*a);
+        pos.x=e.x+(e.toX-e.x)*f;pos.z=e.z+(e.toZ-e.z)*f;
+      }
     }
     let mood=rest?.id;
     if(!mood&&idle>3){
@@ -708,11 +724,15 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     }
     if(mood==='bowls')h.rotation.x=.53+.19*Math.sin(t*7);
     if(mood==='pool'){
-      v.scale.y*=.73+.025*Math.sin(t*3);
+      v.position.y=1.04;v.scale.y*=.73+.025*Math.sin(t*3);
       cat.eyeGroup.scale.y=.08;
       for(const [i,paw] of cat.paws.entries())paw.rotation.x=.6*Math.sin(3*t+i*Math.PI);
     }
     if(rest&&['mat','bed','sofa'].includes(mood))poses.pose(rest,t);
+    else if(!course&&has('deck')&&Math.abs(pos.x)<5.1*HOME_SCALE&&Math.abs(pos.z+7)<3.22*HOME_SCALE){
+      v.position.y+=.115;
+      cat.shadowPatch.position.y+=.115;
+    }
     if(['sit','sleep'].includes(mood)){
       const nap=mood==='sleep';
       v.scale.y*=nap?.57:.76;
@@ -759,7 +779,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     if(ripe&&!grown)explore.commit(0,true);
     grown=ripe;
     if(up&&(Math.abs(pos.x)>5.32*HOME_SCALE||pos.z< -7-3.35*HOME_SCALE||pos.z> -7+(has('balcony')?6.23:3.35)*HOME_SCALE))up=false;
-    floor=up?5:course?0:terrainStep(cat);
+    floor=up?STOREY:course?0:terrainStep(cat);
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
       if(d<=7)floor=.37+.68*Math.min(4,Math.floor(7-d));
@@ -790,7 +810,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
       p.model.rotation.y=p.angle;
     }
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
-    el('stairs').hidden=!has('loft')||dist(pos,point(0,-7))>7;
+    el('stairs').hidden=!!rest||!has('loft')||Math.abs(pos.x)>5*HOME_SCALE||Math.abs(pos.z+7)>3.22*HOME_SCALE;
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
     animateCast(course?.scene||world,t,dt);
     if(!course){hills(t,sun);if(!rest&&!up)fitPaws(cat);}
@@ -828,7 +848,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,get resting(){return !!rest;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,get resting(){return !!rest;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},get savePoint(){return rest?.entry||pos;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){

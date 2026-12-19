@@ -46,7 +46,7 @@ export function town(T,kitten,clock,pos,show,talk){
     const {x,z,i}=p,c=[rose,0x3883ad,0xb474bb,oak,0x996345,mint,0x414686][i];
     const base=z-2;
     const shop=['bakery','fishing-hut','flower-shop','watermill','mansion','tea-house','clock-tower'][i];
-    const building=place(floor,shop,x,.05,base,[9.2,11,7.25]);
+    const building=place(floor,shop,x,.05,base,[10.25,13.2,8.14]);
     const sign=label(T,floor,p.shop);sign.position.set(x,5.32,base+3.83);
     if(i===1)place(floor,'fish-bowl',x+2.23,.08,base+4.47,1.33);
     if(!building){

@@ -7,7 +7,7 @@ import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
-import {regions,HOME_SCALE,pose,pack,unpack,furniture,placeOK,freeSpot} from './island-rules.js';
+import {regions,STOREY,HOME_SCALE,pose,pack,unpack,furniture,placeOK,freeSpot} from './island-rules.js';
 import {spacedDrop, PICKUP_COUNT} from './bot-arena.js';
 
 export const EXPLORE_RADIUS=144;
@@ -43,9 +43,9 @@ export const validPaint=items=>paints.filter(id=>items.includes(id)).length<=1&&
 // Shell pieces remain installed. Furnishings can be put away and restored for free.
 export const catalogue=[
   ['deck','Honey oak floor',40,'','Structure'],
-  ['walls','Cottage walls',80,'deck','Structure'],
-  ['roof','Rose tiled roof',110,'walls','Structure'],
-  ['window','Sunburst window',65,'walls','Structure'],
+  ['walls','Orchard cottage walls',80,'deck','Structure'],
+  ['roof','Terracotta cottage roof',110,'walls','Structure'],
+  ['window','Bay window',65,'walls','Structure'],
   ['kitchen','Maple kitchen',95,'deck','Furniture'],
   ['tv','Story television',85,'walls','Furniture'],
   ['hearth','Stone fireplace',110,'walls','Furniture'],
@@ -55,7 +55,7 @@ export const catalogue=[
   ['pool','Indoor spa wing',220,'roof','Garden'],
   ['paper','Willow wallpaper',45,'walls','Paint'],
   ['tile','Sea glass flooring',45,'deck','Paint'],
-  ['bed','Cloud cat bed',60,'deck','Furniture'],
+  ['bed','Cloud bolster bed',60,'deck','Furniture'],
   ['pole','Sisal climbing post',75,'deck','Furniture'],
   ['bowls','Fish supper',50,'deck','Furniture'],
   ['mat','Blossom rug',70,'deck','Furniture'],
@@ -65,7 +65,7 @@ export const catalogue=[
   ['lamps','Firefly lanterns',150,'','Garden'],
   ['pond','Lily pond',110,'','Garden'],
   ['swing','Porch swing',140,'','Garden'],
-  ['sofa','Velvet sofa',125,'deck','Furniture'],
+  ['sofa','Tufted sofa',125,'deck','Furniture'],
   ['seeds','Catnip & flower garden',95,'','Garden'],
   ['estate','Expanded plot',650,'roof','Structure'],
   ['loft','Second floor',340,'roof','Structure'],
@@ -116,7 +116,7 @@ export function previewLayout(w,id) {
 }
 
 function exclusions(player) {
-  return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
+  return [...plots.map(p=>({...p,clearance:29})),{x:0,z:-7,clearance:32},player,
     ...sites,...trail,...arenaTrees,...[...doors,...arcades].map(d=>({...d,clearance:6})),
     ...regions.map(({x,z})=>({x,z,clearance:30})),{x:75,z:24,clearance:15}];
 }
@@ -668,7 +668,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       if(state.owned.includes('loft'))grid.append(button(floor?'Downstairs':'Upstairs',()=>move(0,0,0,1-floor)));
       const pad=node('div','','floor-map'),marker=node('span','◆');
       pad.setAttribute('aria-label','Drag the diamond to move furniture');
-      const expanded=!floor&&state.owned.includes('estate'),mx=expanded?16:8,mz=expanded?12:4;
+      const expanded=!floor&&state.owned.includes('estate'),mx=19,mz=expanded?20:12;
       function draw(dot,a,b){
         dot.style.left=(50+45*a/mx)+'%';dot.style.top=(50+45*b/mz)+'%';
       }
@@ -807,7 +807,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       village.collide(pos);
       // Keep the doorway open. A solid back and two sides stop the cat from
       // walking through walls, including on a dash.
-      if(state.owned.includes('walls')&&pos.y<(state.owned.includes('loft')?10:5)) constrainToCottage(pos);
+      if(state.owned.includes('walls')&&pos.y<STOREY*(state.owned.includes('loft')?2:1)) constrainToCottage(pos);
       lastPos=pos;
       const results=gather(state,pos);
       for(const event of results) reward(event);

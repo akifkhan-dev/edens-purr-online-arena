@@ -50,7 +50,7 @@ function arcadeScenery(T,floor,i){
     place(floor,theme[n%3],Math.sin(a)*r,i===18?-5:.06,Math.cos(a)*r,[12,i===4?24:7+n%5,9],a+Math.PI);
   }
   if(i===1)for(const side of [-1,1]){
-    place(floor,'kitchen-table-set',side*18,.1,14,3.7);
+    place(floor,'kitchen-table-set',side*18,.1,14,4.53);
     place(floor,'potted-cactus',side*18,.1,-7,2);
   }
   if(i===2)for(const side of [-1,1])place(floor,'acorn',side*20,.1,-2,1.45);

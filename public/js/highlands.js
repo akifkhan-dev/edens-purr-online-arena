@@ -69,7 +69,7 @@ export function highlands(T,world,cat,explore,low){
  for(let i=0;i<leaves.count;i++){
    const j=Math.floor(i/3),a=i*2.094,r=6+j*13%26;
    const x=r*Math.cos(j*2.4)+Math.cos(a)*.18,z=r*Math.sin(j*2.4)+Math.sin(a)*.18;
-   stem.position.set(x,.14,z);stem.scale.set(.24,.055,.17);stem.rotation.set(0,-a,.3);stem.updateMatrix();
+   stem.position.set(x,Math.abs(x)<11&&Math.abs(z+7)<7?-.8:.14,z);stem.scale.set(.24,.055,.17);stem.rotation.set(0,-a,.3);stem.updateMatrix();
    leaves.setMatrixAt(i,stem.matrix);
  }
  world.add(leaves);

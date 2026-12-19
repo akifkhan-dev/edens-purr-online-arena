@@ -1,6 +1,6 @@
 import {tokenModel} from './world-models.js';
 import {studio} from './island-art.js';
-import {dist} from './island-rules.js';
+import {dist,restHeight} from './island-rules.js';
 
 const clamp=n=>Math.max(0,Math.min(1,n));
 const ease=n=>clamp(n)**2*(3-2*clamp(n));
@@ -163,19 +163,74 @@ export function catActions(T,world,cat,audio){
 
 // Reset transforms the normal walk cycle does not own before the next step.
 export function poseController(cat){
-  const v=cat.visualGroup,h=cat.headGroup,tail=cat.tailGroup;
-  let posed=false;
-  const base=h.position.clone(),tailBase=tail.position.clone();
-  const paws=cat.paws.map(p=>p.position.clone());
+  const v=cat.visualGroup;
+  let h=cat.headGroup,tail=cat.tailGroup,posed=false;
+  let base=h.position.clone(),tailBase=tail.position.clone();
+  let paws=cat.paws.map(p=>p.position.clone());
   function release(){
     if(!posed)return;
     posed=false;
+    cat.homePose=null;
+    if(cat.shadowPatch)cat.shadowPatch.scale.setScalar(1);
+    for(const g of v.children||[])if(g.userData?.restHidden){g.visible=true;delete g.userData.restHidden;}
+    v.position.set(0,0,0);
     if(cat.alertEyes){cat.alertEyes.visible=false;cat.eyeGroup.visible=true;}
     v.rotation.order='XYZ';v.rotation.x=v.rotation.z=0;
     h.position.copy(base);tail.position.copy(tailBase);
     cat.paws.forEach((p,i)=>{p.position.copy(paws[i]);p.rotation.x=0;});
   }
   function pose(rest,t){
+    // A coat change replaces the attachment points during the same session.
+    if(h!==cat.headGroup){
+      h=cat.headGroup;tail=cat.tailGroup;
+      base=h.position.clone();tailBase=tail.position.clone();
+      paws=cat.paws.map(p=>p.position.clone());
+    }
+    if(cat.maine){
+      posed=true;
+      // The body keeps its breed scale. Fold the limbs before lowering the
+      // ribcage, pivot around the supporting flank and breathe at the shoulder.
+      const age=Math.min(t-rest.start,(rest.end??Infinity)-t),nap=rest.id==='bed',sit=rest.id==='sofa';
+      const entry=rest.entry?.duration||0,land=ease(age/Math.max(.01,entry));
+      const elapsed=Math.max(0,age-entry);
+      const fold=ease(elapsed/.76);
+      const roll=nap?ease((elapsed-.22)/.96):0;
+      const reach=!sit&&!nap?ease(elapsed/.55)*(1-ease((elapsed-.78)/.83)):0;
+      const tuck=!sit&&!nap?ease((elapsed-.78)/.83):0;
+      const scale=cat.breedScale,heading=rest.yaw;
+      v.scale.setScalar(scale);v.rotation.order='YXZ';
+      v.rotation.y=heading;v.rotation.z=-roll*Math.PI/2;v.rotation.x=0;
+      const side=-1.34*scale*roll,forward=nap?.11*scale*roll:sit?.42*fold:.24*tuck;
+      const drop=nap?(.355*roll-.56*fold*(1-roll)):sit?0:-.63*tuck;
+      const hop=(nap||sit)?.78*Math.sin(land*Math.PI):0;
+      v.position.set(side*Math.cos(heading)+forward*Math.sin(heading),
+        restHeight[rest.id]*land+scale*drop+hop,forward*Math.cos(heading)-side*Math.sin(heading));
+      if(land<1&&rest.entry)v.rotation.y+=rest.entry.turn*(1-land);
+      cat.homePose=[nap?fold:0,tuck,sit?fold:0,t-rest.start];
+      h.position.y=base.y-(nap?.43*fold:sit?.08*fold:.2*reach+.13*tuck);
+      h.rotation.x=nap?.69*fold:sit?.02+.046*Math.sin(elapsed*1.72):.16*reach;
+      h.rotation.z=nap?.1*roll:.048*Math.sin(elapsed*1.54);
+      h.rotation.y=nap?-.49*roll:sit?.27*Math.sin(elapsed*.81):0;
+      const blink=1-.98*Math.max(0,1-Math.abs((elapsed%4.63)-2)/.13);
+      cat.eyeGroup.scale.y=nap?1-.995*ease((elapsed-.33)/.45):blink;
+      cat.paws.forEach((p,i)=>{
+        const s=i%2?1:-1;
+        p.rotation.x=nap?(i<2?.46+s*.12:-.64+s*.13)*fold:sit?(i<2?-.07:-.97)*fold:
+          i<2?-1.16*reach+1.08*tuck:-1.14*tuck;
+        p.position.y=paws[i].y+(nap?.16*fold:sit&&i>=2?-.06*fold:.25*tuck);
+      });
+      if(cat.shadowPatch){
+        const shadow=cat.shadowPatch;
+        shadow.position.y=.08+land*(restHeight[rest.id]+(nap?.007:-.061));
+        shadow.rotation.z=-rest.yaw;
+        shadow.scale.set(nap?.76:.7,nap?1.51:1.08,1);
+      }
+      tail.rotation.x=0;
+      if(nap||sit)for(const g of v.children||[])if(g.visible&&g.userData?.dim){
+        g.visible=false;g.userData.restHidden=true;
+      }
+      return;
+    }
     posed=true;
     const age=t-rest.start,settle=ease(age/.65);
     v.rotation.order='YXZ';v.rotation.y=rest.yaw;

@@ -46,7 +46,7 @@ export function scenery(T){
       if(data.barriers)for(const [x,z,w,d,y,h,yaw=0] of data.barriers){
         const a=m.elements,u=Math.hypot(a[0],a[2]),v=Math.hypot(a[8],a[10]);
         const panel=box(a[12]+a[0]*x+a[8]*z,a[14]+a[2]*x+a[10]*z,w*u,d*v,a[13]+y*a[5],a[13]+(y+h)*a[5],yaw+Math.atan2(-a[2],a[0]));
-        panel.ceiling=y>3.3&&h<=.6;
+        panel.ceiling=y>3.3&&(h<=.6||d<=.42&&w>4&&h<2.05);
         grid.add(panel);
       }
       if(data.blocks)for(const b of data.blocks)if(!b.fallback)

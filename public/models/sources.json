@@ -1668,6 +1668,246 @@
         "origin": "procedural",
         "sha256": "b413967719a9bc4955beb312c94410af4faf53338cbbcdb871274e42bc4d1f6c"
       }
+    ],
+    "cottage": [
+      {
+        "id": "modular-wall-straight",
+        "page": "https://grab3d.com/models/buildings/modular-wall-straight/",
+        "source": "https://grab3d.com/dl/modular-wall-straight/modular-wall-straight.glb",
+        "origin": "procedural",
+        "sha256": "51187d85cbe9527ce8828837dbc5d9de2f51aae88419ce9b8951a98b0e1d2e2e"
+      },
+      {
+        "id": "modular-wall-door",
+        "page": "https://grab3d.com/models/buildings/modular-wall-door/",
+        "source": "https://grab3d.com/dl/modular-wall-door/modular-wall-door.glb",
+        "origin": "procedural",
+        "sha256": "373688684376074e8b9572ad2bdfb3a2c7a365daec1e7ce524ed2dee93f202f2"
+      },
+      {
+        "id": "modular-wall-window",
+        "page": "https://grab3d.com/models/buildings/modular-wall-window/",
+        "source": "https://grab3d.com/dl/modular-wall-window/modular-wall-window.glb",
+        "origin": "procedural",
+        "sha256": "53a68200abae71424e4cc5ad037ea89521715fe6c3649368c000c38de78195c5"
+      },
+      {
+        "id": "modular-floor-tile",
+        "page": "https://grab3d.com/models/buildings/modular-floor-tile/",
+        "source": "https://grab3d.com/dl/modular-floor-tile/modular-floor-tile.glb",
+        "origin": "procedural",
+        "sha256": "271ebad2f20213a9e8ce8cad91566c1b782327680249de696a71a1b04a5c2607"
+      },
+      {
+        "id": "modular-pillar",
+        "page": "https://grab3d.com/models/buildings/modular-pillar/",
+        "source": "https://grab3d.com/dl/modular-pillar/modular-pillar.glb",
+        "origin": "procedural",
+        "sha256": "8e5609ae0de200925c445cacea7e555adc20823bb4e9afc55acd142bad422912"
+      },
+      {
+        "id": "modular-railing",
+        "page": "https://grab3d.com/models/buildings/modular-railing/",
+        "source": "https://grab3d.com/dl/modular-railing/modular-railing.glb",
+        "origin": "procedural",
+        "sha256": "7f807e4a3fd59eaef8d8871180e5a4d6ee2b350ca01449048e42b4e43935a0c5"
+      },
+      {
+        "id": "cottage-house",
+        "page": "https://grab3d.com/models/buildings/cottage-house/",
+        "source": "https://grab3d.com/dl/cottage-house/cottage-house.glb",
+        "origin": "procedural",
+        "sha256": "25db376b30222d4b78fa73ae3818e15cf23fe28b553129f13c14e068fcb25813"
+      },
+      {
+        "id": "round-window",
+        "page": "https://grab3d.com/models/buildings/round-window/",
+        "source": "https://grab3d.com/dl/round-window/round-window.glb",
+        "origin": "procedural",
+        "sha256": "319aef2a48bde1c0386a2872ed4abdafbb5723ad2e93e4d2641f7630e9ccecd8"
+      },
+      {
+        "id": "bay-window",
+        "page": "https://grab3d.com/models/buildings/bay-window/",
+        "source": "https://grab3d.com/dl/bay-window/bay-window.glb",
+        "origin": "procedural",
+        "sha256": "31c6162fee3f054ceb04e5c6454bc94b749210d47ff70e40676da6b921b3bb92"
+      },
+      {
+        "id": "curtains",
+        "page": "https://grab3d.com/models/furniture/curtains/",
+        "source": "https://grab3d.com/dl/curtains/curtains.glb",
+        "origin": "procedural",
+        "sha256": "909e8fffb684c9c5a4594e45904ece2fb4c9e94aed2e01ff4597ec6dfbab07b5"
+      },
+      {
+        "id": "dog-bed",
+        "page": "https://grab3d.com/models/furniture/dog-bed/",
+        "source": "https://grab3d.com/dl/dog-bed/dog-bed.glb",
+        "origin": "procedural",
+        "sha256": "58905da9e312078632123ef45238e9ce099242a0bfb2214313b7cd512cc02ff8"
+      },
+      {
+        "id": "retro-tv",
+        "page": "https://grab3d.com/models/electronics/retro-tv/",
+        "source": "https://grab3d.com/dl/retro-tv/retro-tv.glb",
+        "origin": "procedural",
+        "sha256": "a773bc9932ce9c4fb1fc2988a9bee7aca537172a3f5ef1702733db0e1c9c1ee0"
+      },
+      {
+        "id": "kitchen-counter",
+        "page": "https://grab3d.com/models/furniture/kitchen-counter/",
+        "source": "https://grab3d.com/dl/kitchen-counter/kitchen-counter.glb",
+        "origin": "procedural",
+        "sha256": "ecf9b62cc8548657691d129182d07b494f4c73d974cd8a5e4106c6378bce87df"
+      },
+      {
+        "id": "kitchen-sink",
+        "page": "https://grab3d.com/models/furniture/kitchen-sink/",
+        "source": "https://grab3d.com/dl/kitchen-sink/kitchen-sink.glb",
+        "origin": "procedural",
+        "sha256": "2ad11ac7f1e4c056d61502380f4c082d353c6171e3dcc24ccc0d461b5c0fe2cb"
+      },
+      {
+        "id": "kitchen-cabinet",
+        "page": "https://grab3d.com/models/furniture/kitchen-cabinet/",
+        "source": "https://grab3d.com/dl/kitchen-cabinet/kitchen-cabinet.glb",
+        "origin": "procedural",
+        "sha256": "c801670b584a55797c8a2b4565a527d7f11d29d174290ef4618c107cb8df40f4"
+      },
+      {
+        "id": "ceiling-lamp",
+        "page": "https://grab3d.com/models/furniture/ceiling-lamp/",
+        "source": "https://grab3d.com/dl/ceiling-lamp/ceiling-lamp.glb",
+        "origin": "procedural",
+        "sha256": "de68961768a6b15d3d6fd02a1134a78cb380872e42bc0a8f7614cfa9f0b46575"
+      },
+      {
+        "id": "wall-clock",
+        "page": "https://grab3d.com/models/furniture/wall-clock/",
+        "source": "https://grab3d.com/dl/wall-clock/wall-clock.glb",
+        "origin": "procedural",
+        "sha256": "0913b292f520a03fd9b871e45487f5e56424074b9071e3f01e1ad7f0c938020b"
+      },
+      {
+        "id": "wall-art",
+        "page": "https://grab3d.com/models/furniture/wall-art/",
+        "source": "https://grab3d.com/dl/wall-art/wall-art.glb",
+        "origin": "procedural",
+        "sha256": "b87aa9c3d67918ce4b805b5dc98ce836aec9db4e83b6b26c84ad9f316b3217ad"
+      },
+      {
+        "id": "armchair",
+        "page": "https://grab3d.com/models/furniture/armchair/",
+        "source": "https://grab3d.com/dl/armchair/armchair.glb",
+        "origin": "procedural",
+        "sha256": "d651cd9c7a8aa3a21d0885ffba4c3012df6a0624bcee429cd6704ed70db07d0a"
+      },
+      {
+        "id": "floor-lamp",
+        "page": "https://grab3d.com/models/furniture/floor-lamp/",
+        "source": "https://grab3d.com/dl/floor-lamp/floor-lamp.glb",
+        "origin": "procedural",
+        "sha256": "6d2e11cea2046a76c0e8792fffa779a2809401ce90804fac8caada6a7a935f83"
+      },
+      {
+        "id": "hanging-basket",
+        "page": "https://grab3d.com/models/nature/hanging-basket/",
+        "source": "https://grab3d.com/dl/hanging-basket/hanging-basket.glb",
+        "origin": "procedural",
+        "sha256": "018f949c061eca06de138cd2f0990751e3944e2df0ae877360ef3ade40fbf6d8"
+      },
+      {
+        "id": "monstera-plant",
+        "page": "https://grab3d.com/models/nature/monstera-plant/",
+        "source": "https://grab3d.com/dl/monstera-plant/monstera-plant.glb",
+        "origin": "procedural",
+        "sha256": "62a29055cb18cef6bc8d4b2fae3c52b5d455b6f100893a6e6299d89d661a3822"
+      },
+      {
+        "id": "clawfoot-bathtub",
+        "page": "https://grab3d.com/models/furniture/clawfoot-bathtub/",
+        "source": "https://grab3d.com/dl/clawfoot-bathtub/clawfoot-bathtub.glb",
+        "origin": "procedural",
+        "sha256": "ea2d9c6e33f965b46d8b6d971616c30d448a87c4098d5aa90a2ed10af72dc34c"
+      },
+      {
+        "id": "raised-garden-bed-module",
+        "page": "https://grab3d.com/models/nature/raised-garden-bed-module/",
+        "source": "https://grab3d.com/dl/raised-garden-bed-module/raised-garden-bed-module.glb",
+        "origin": "procedural",
+        "sha256": "b2cd81e72aea45b4adc689711a721b600dd71c2bab87e9999b0f0ffa64d5d842"
+      },
+      {
+        "id": "picture-frame",
+        "page": "https://grab3d.com/models/props/picture-frame/",
+        "source": "https://grab3d.com/dl/picture-frame/picture-frame.glb",
+        "origin": "procedural",
+        "sha256": "ce998847d0bd468d0cd1a649d0553c5442a20c48c55bf874d8033b08302a8f7e"
+      },
+      {
+        "id": "fish-tank",
+        "page": "https://grab3d.com/models/props/fish-tank/",
+        "source": "https://grab3d.com/dl/fish-tank/fish-tank.glb",
+        "origin": "procedural",
+        "sha256": "7fe17a8ae2088488d64f77653b995d895843769921a733a23d55b2e2f02804bd"
+      },
+      {
+        "id": "greenhouse",
+        "page": "https://grab3d.com/models/buildings/greenhouse/",
+        "source": "https://grab3d.com/dl/greenhouse/greenhouse.glb",
+        "origin": "procedural",
+        "sha256": "78187afd65379f11733d0e8d197a6260b19f95dd8cbe4eb7cb69dd8fb14a7eae"
+      },
+      {
+        "id": "hedge-row",
+        "page": "https://grab3d.com/models/nature/hedge-row/",
+        "source": "https://grab3d.com/dl/hedge-row/hedge-row.glb",
+        "origin": "procedural",
+        "sha256": "d3e2b9d55dc8c27d279e1cc4abbd3a9e24eed569eb98ecaf8be8921d546d9245"
+      },
+      {
+        "id": "wind-chime",
+        "page": "https://grab3d.com/models/props/wind-chime/",
+        "source": "https://grab3d.com/dl/wind-chime/wind-chime.glb",
+        "origin": "procedural",
+        "sha256": "4607376400f4af837ed563be2d0dafac2e654c0139363c06e4678d6db9798967"
+      },
+      {
+        "id": "koi-fish-pond-small",
+        "page": "https://grab3d.com/models/nature/koi-fish-pond-small/",
+        "source": "https://grab3d.com/dl/koi-fish-pond-small/koi-fish-pond-small.glb",
+        "origin": "procedural",
+        "sha256": "7a572f8a659b6b5e6627e9102a74f477e4eb20c393bfc24a617f042426701de9"
+      },
+      {
+        "id": "stepping-stones",
+        "page": "https://grab3d.com/models/props/stepping-stones/",
+        "source": "https://grab3d.com/dl/stepping-stones/stepping-stones.glb",
+        "origin": "procedural",
+        "sha256": "b4ac5eb9b189157818481fbc40a18216e6b9529cf137943b9f64bd309537191a"
+      },
+      {
+        "id": "shoji-sliding-wall",
+        "page": "https://grab3d.com/models/buildings/shoji-sliding-wall/",
+        "source": "https://grab3d.com/dl/shoji-sliding-wall/shoji-sliding-wall.glb",
+        "origin": "procedural",
+        "sha256": "b67bceb6d0c9b4120ea9a7a8becf8a32dd4ed479c8c2e21ed2385c91a7488378"
+      },
+      {
+        "id": "coffee-table",
+        "page": "https://grab3d.com/models/furniture/coffee-table/",
+        "source": "https://grab3d.com/dl/coffee-table/coffee-table.glb",
+        "origin": "procedural",
+        "sha256": "33fd4b6fe40ce27706524b86d9de4632805b81e9e53cb8be803512254d769053"
+      },
+      {
+        "id": "dresser",
+        "page": "https://grab3d.com/models/furniture/dresser/",
+        "source": "https://grab3d.com/dl/dresser/dresser.glb",
+        "origin": "procedural",
+        "sha256": "dbe6be3208cec4678ccb5b8aafb1c19afa83cde0d5cc86b8a21a4a303fdb9455"
+      }
     ]
   }
 }

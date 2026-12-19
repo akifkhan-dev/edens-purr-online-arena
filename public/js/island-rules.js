@@ -21,18 +21,29 @@ export function cycle(ms){
   const night=hour<5||hour>=20;
   return {hour,minute,night,weather,phase:night?'Night':hour<8?'Sunrise':hour<17?'Day':'Sunset'};
 }
-// Positions are in world metres. Wall decor and rugs occupy different
-// vertical bands, so a rug can go under a table but two tables cannot stack.
-export const HOME_SCALE=1.36;
-export const furniture={bed:[-4,-1.5],pole:[4,-1.5],bowls:[4,2],mat:[0,0],sofa:[0,-2],kitchen:[-4,2],hearth:[1,2],tank:[-1.5,2],tv:[-4,-2],frame:[4,-2]};
-const extents={bed:[1.6,1.45],pole:[1.15,1.21],bowls:[1.37,.66],sofa:[1.86,.88],kitchen:[1.3,.8],hearth:[1.44,.64],tank:[.97,.63],tv:[1.4,.14],frame:[1.4,.14],mat:[1.85,1.85]};
+// Keep the loafing rug clear. Only wall decor can sit above lower pieces.
+export const HOME_SCALE=2.1, STOREY=6.65;
+// Full dimensions in game metres, shared by the mesh, interactions and editor.
+// The longest Maine Coon measures 5.10 m, plus clearance for paws and the bolster.
+export const sizes={
+  bed:[7.6,1.31,6.1],sofa:[7.1,2.68,3.95],pole:[2.9,4.6,2.9],bowls:[3.2,.72,1.55],
+  kitchen:[4.75,3.05,2.1],hearth:[3.9,3.4,1.7],tank:[3.35,2.15,1.72],
+  mat:[5.9,.06,4.2],tv:[3.3,2.16,.45],frame:[3.5,2.36,.41]
+};
+export const restHeight={bed:.14+sizes.bed[1]*.62,sofa:.14+sizes.sofa[1]*.617,mat:.14+sizes.mat[1]};
+export function edgeDistance(p,id,x,z,angle){
+  const dx=p.x-x,dz=p.z-z,c=Math.cos(angle),s=Math.sin(angle),[w,,d]=sizes[id];
+  return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-w/2),Math.max(0,Math.abs(dx*s+dz*c)-d/2));
+}
+export const furniture={bed:[-5.5,-2.5],pole:[8,-3.5],bowls:[7.5,0],mat:[0,3],sofa:[2.5,-3.5],kitchen:[-7,4.5],hearth:[7.5,4.5],tank:[-8,1.5],tv:[-6,-4.5],frame:[4.5,-4.5]};
+const extents=Object.fromEntries(Object.entries(sizes).map(([id,[w,,d]])=>[id,[w/2,d/2]]));
 function footprint(id,[x,z,r,f]){
   const [w,d]=extents[id],angle=r*Math.PI/4,c=Math.cos(angle),s=Math.sin(angle);
   const wall=id==='tv'||id==='frame';
   return {id,x:x/2-(wall?1.12*s:0),z:z/2-(wall?1.12*c:0),w:Math.abs(c)*w+Math.abs(s)*d,d:Math.abs(s)*w+Math.abs(c)*d,f,wall};
 }
 function clash(a,b){
-  if(a.f!==b.f||a.id==='mat'||b.id==='mat')return false;
+  if(a.f!==b.f)return false;
   if(a.wall!==b.wall&&(a.wall?b:a).id!=='pole')return false;
   return Math.abs(a.x-b.x)<a.w+b.w+.045 && Math.abs(a.z-b.z)<a.d+b.d+.045;
 }
@@ -45,8 +56,8 @@ export function fenceLine(has,side){
 }
 export function placeOK(w,id,p){
   if(!Object.hasOwn(furniture,id)||!Array.isArray(p)||p.length!==4||!p.every(Number.isInteger))return false;
-  const [x,z,r,f]=p,limit=w.owned.includes('estate')?16:8;
-  return Math.abs(x)<=limit&&Math.abs(z)<=(limit===16?12:4)&&r>=0&&r<8&&(f===0||f===1&&w.owned.includes('loft')&&Math.abs(x)<=8&&Math.abs(z)<=4);
+  const [x,z,r,f]=p,limit=19;
+  return Math.abs(x)<=limit&&z>=-12&&z<=(!f&&w.owned.includes('estate')?20:12)&&r>=0&&r<8&&(f===0||f===1&&w.owned.includes('loft'));
 }
 const planned=new WeakMap();
 export function layoutPlan(w){
@@ -77,16 +88,17 @@ export function layoutPlan(w){
     const fits=p=>{
       const a=footprint(id,p);
       if(Math.abs(a.x)+a.w>5*HOME_SCALE-.22||Math.abs(a.z)+a.d>3.15*HOME_SCALE-.26){
-        if(!has('estate')||a.f||a.wall||a.z-a.d<3.15*HOME_SCALE+.15||Math.abs(a.x)+a.w>5*HOME_SCALE-.22||a.z+a.d>8.25)return false;
+        if(!has('estate')||a.f||a.wall||a.z<5.9||Math.abs(a.x)+a.w>5*HOME_SCALE-.22||a.z+a.d>12.25)return false;
         if(garden.some(b=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.z-b.z)<a.d+b.d))return false;
       }
+      if(!a.wall&&id!=='mat'&&has('walls')&&Math.abs(a.x)<a.w+2.25&&a.z+a.d>4.5)return false;
       if(a.wall&&!a.f&&has('window')&&Math.abs(a.x)<2.95&&a.z< -2.5)return false;
       return !used.some(b=>clash(a,b));
     };
     let best=requested;
     if(!fits(best)){
       let cost=Infinity;
-      for(let x=-8;x<=8;x++)for(let z=-4;z<=4;z++)for(const r of new Set([requested[2],0])){
+      for(let x=-19;x<=19;x++)for(let z=-12;z<=12;z++)for(const r of new Set([requested[2],0])){
         const p=[x,z,r,requested[3]],d=(x-requested[0])**2+(z-requested[1])**2+(r===requested[2]?0:30);
         if(d<cost&&fits(p)){cost=d;best=p;}
       }

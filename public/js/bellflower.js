@@ -65,7 +65,7 @@ function plaza(T,room,kitten){
  for(let i=0;i<4;i++)box(ink,5,10+i*.65,-21,4-i,.71,4-i);
  }
  place(floor,'pergola',0,.08,8,[7,5.4,5]);
- place(floor,'bench',0,.1,9.85,[3.7,1.27,1.5]);
+ place(floor,'bench',0,.1,9.85,[6.55,2.95,2.45]);
  place(floor,'picket-fence',-5,0,-22,1.8);
  place(floor,'bird-bath',-9,0,-21,2.3);
  for(const [i,h] of [[6,2],[7,2],[8,4],[9,2.5]])sign(T,floor,spots[i][0],spots[i][1],h,spots[i][2],4.1);

@@ -3,10 +3,10 @@ CC0 1.0 Universal Public Domain Dedication
 https://creativecommons.org/publicdomain/zero/1.0/
 https://grab3d.com/developers/
 
-The individual assets in woodland.glb, journeys.glb, town.glb and treasures.glb are from Grab3D.
+The individual assets in woodland.glb, journeys.glb, town.glb, treasures.glb and cottage.glb are from Grab3D.
 See sources.json for the model pages, original unrigged files, SHA-256 digests
 and creation methods reported by the publisher. Some assets are AI-assisted.
 The game versions use simplified meshes, compressed colour maps and static
-geometry. Perches and stands have been removed from some assets. Runtime code
+geometry. The cottage-house roof was separated from its walls. Perches and stands have been removed from some assets. Runtime code
 provides the movement. The separate Maine Coon license is in maine-coon-LICENSE.txt.
 The meshoptimizer decoder license is in vendor/meshopt-LICENSE.md.

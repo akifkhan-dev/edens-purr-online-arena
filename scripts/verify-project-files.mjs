@@ -2,6 +2,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/js/orchard.js',
+  'public/models/cottage.glb',
   'public/js/solids.js',
   'public/js/scenery-physics.js',
   'public/js/chase-camera.js',

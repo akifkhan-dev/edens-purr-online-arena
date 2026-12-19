@@ -22,8 +22,9 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
  cliffs.finish();batch(T,ridge);
  for(let j=0;j<(low?94:340);j++){
    const t=j*2.39996,r=13+(j*43%124),x=Math.cos(t)*r,z=Math.sin(t)*r;
+   if(Math.abs(x)<12&&Math.abs(z+7)<8)continue;
    if(Math.hypot(x-83,z-45)<23||Math.hypot(x,z-94)<32)continue;
-   if(j%4!==0&&place(garden,['grass-clump','daisy-patch','lavender-bush','small-rock-set','fern'][j%5],
+   if(place(garden,['grass-clump','daisy-patch','lavender-bush','small-rock-set','fern'][j%5],
      x,elevation(x,z)+.035,z,[2.5,.57+.11*(j%4),2.4],t))continue;
    for(let k=-1;k<=1;k++){
      const u=x+.63*k,y=elevation(u,z),h=.59+.22*Math.sin(j+k);

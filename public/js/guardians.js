@@ -190,7 +190,8 @@ export function guardians({T,world,cat,explore,kitten,audio,show,jump,page,add,c
    if(bolt.visible&&!reduced&&t-lastVoice>8){audio.chirp(115,32,1.4,.085);lastVoice=t;}
    const chasing=event.chase&&event.round>s.star&&(focusStar||!s.tracking||!goal());
    const dest=chasing?[event.x,event.z]:s.tracking&&goal();
-   path.visible=marker.visible=!!dest;
+   marker.visible=!!dest;
+   path.visible=!!dest&&!cat.homePose;
    if(fallen&&quest){fallen.visible=!!chasing;quest.visible=!chasing;}
    if(!dest)return;
    marker.position.set(dest[0],2+.27*Math.sin(t*2),dest[1]);marker.rotation.y=t;

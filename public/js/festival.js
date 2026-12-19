@@ -2,7 +2,7 @@ import {plazaArt} from './square.js';
 import {eventAt,sites,caches,exhibits,relics,shelves,travel,newAlbum,discovery,newRound,snapshot,contribute} from './festival-rules.js';
 import {festivalArt,campArt,gallery,vehicle,styleHat,wildlife,specimen} from './festival-art.js';
 import {studio} from './island-art.js';
-import {dist} from './island-rules.js';
+import {dist,STOREY} from './island-rules.js';
 import {label} from './willow-art.js';
 const el=id=>document.getElementById(id);
 const timer=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -295,11 +295,11 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     if(moving||rest||time>until)gesture=0;
     if(moving||rest||course||time>actionEnd)action='';
     const lake=Math.hypot(pos.x-83,pos.z-45)<21;
-    const indoors=Math.abs(pos.x)<7&&Math.abs(pos.z+7)<5;
+    const indoors=Math.abs(pos.x)<11&&Math.abs(pos.z+7)<7;
     ride=course||rest||indoors||action||(a.ride===2?!lake:lake&&![4,5,6].includes(a.ride))?-1:a.ride;
     const v=cat.visualGroup,h=cat.headGroup;
-    const height=dress(accessories,ride,style,false);
-    if(cat.hatMesh)cat.hatMesh.visible=!style;
+    const height=dress(accessories,ride,rest?0:style,false);
+    if(cat.hatMesh)cat.hatMesh.visible=!style&&rest?.id!=='bed'&&rest?.id!=='sofa';
     accessories.position.copy(pos);accessories.rotation.y=cat.rotationY;
     if(ride>=0){
       const drift=ride>=4&&ride<=6?.19*Math.sin(t*2):0;
@@ -343,7 +343,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
         v.position.y=1.84*Math.sin(Math.min(1,age*1.5)*Math.PI);v.scale.y*=.68;
       }else{
         const roof=action==='roof',f=Math.min(1,age/1.1,left/1.1);
-        v.position.y=f*(roof?(w.owned.includes('loft')?11.8:6.8):4.6);
+        v.position.y=f*(roof?((w.owned.includes('loft')?2:1)*STOREY+4.32):4.6);
         if(roof)v.position.z=-3.4*f;
         else{cat.targetRotationY=Math.PI;cat.paws.forEach((p,i)=>p.rotation.x=-.88+.48*Math.sin(10*t+i*Math.PI));}
       }

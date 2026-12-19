@@ -4,7 +4,7 @@ import {formation} from './town-rules.js';
 import {walkHeight} from './relief.js';
 import {friends,shards,bit,count,freshLife} from './life-rules.js';
 import {studio} from './island-art.js';
-import {regions,dist,pack,pose} from './island-rules.js';
+import {HOME_SCALE,edgeDistance,regions,dist,pack,pose} from './island-rules.js';
 import {visibleLayout} from './explore.js';
 import {buddy,station,gate,town,seventh,gathering,archive} from './willow-art.js';
 const el=id=>document.getElementById(id);
@@ -309,7 +309,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
         enter(null,seventh(T,kitten,pos,show,ending));
       });return true;
     }
-    if(has('pool')&&dist(pos,{x:-10,z:-7})<3){
+    if(has('pool')&&dist(pos,{x:-10*HOME_SCALE,z:-7})<4.5){
       show('Indoor spa','Soak',soak);
       return true;
     }
@@ -322,13 +322,13 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
       ['hearth',s.fire?'Put out fire':'Light fire',()=>change({fire:1-s.fire},0,true)]
     ];
     for(const [id,label,action] of options)if(has(id)){
-      const [x,z,,floor]=pose(w,id);
-      const d=dist(pos,{x,z:z-7});
+      const [x,z,r,floor]=pose(w,id);
+      const d=edgeDistance(pos,id,x,z-7,r);
       if(floor===Number(up())&&d<1.55){
         const closer=['sofa','pole','bed','mat','bowls'].some(other=>{
           if(!has(other))return false;
-          const [a,b,,h]=pose(w,other);
-          return h===floor&&dist(pos,{x:a,z:b-7})<=d;
+          const [a,b,angle,h]=pose(w,other);
+          return h===floor&&edgeDistance(pos,other,a,b-7,angle)<=d;
         });
         if(closer)continue;
         show('At home',label,action);return true;

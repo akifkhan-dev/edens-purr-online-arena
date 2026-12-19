@@ -979,8 +979,8 @@ test('world packs contain the catalogued static models and all six companions',a
       ids.add(id);
     }
   }
-  assert.ok(bytes<12*1024*1024);
-  assert.equal(ids.size,237);
+  assert.ok(bytes<14*1024*1024);
+  assert.equal(ids.size,271);
   assert.equal(friends.length,companionModels.length);
   for(const id of companionModels)assert.ok(ids.has(id),id);
 });
@@ -1040,5 +1040,44 @@ test('Arena solid layout covers the same trunks and sweeper bases on both ends',
     for(const {x,z} of layout.trunks.concat(layout.beams)){
       assert.ok(layout.solids.some(b=>b.x===x&&b.z===z&&b.bottom===0&&b.top>1));
     }
+  }
+});
+
+test('Orchard interior fits a full-size cat, including on the diagonal upstairs',async()=>{
+  const {sizes,STOREY,layoutPlan,pose,furniture,edgeDistance,pack,unpack}=await import('../public/js/island-rules.js');
+  const room={owned:['deck','walls','roof','window','loft',...Object.keys(furniture)],layout:{bed:[0,-1,1,1]},hidden:[]};
+  assert.ok(sizes.bed[0]>.996*4.65*1.1+2);
+  assert.ok(sizes.sofa[1]+3.6<STOREY);
+  const [x,z,yaw,f]=pose(room,'bed');
+  assert.equal(f,1);assert.equal(yaw,Math.PI/4);
+  const p={x:x+4.1*Math.sin(yaw),z:z+4.1*Math.cos(yaw)};
+  assert.ok(Math.abs(edgeDistance(p,'bed',x,z,yaw)-1.05)<1e-6);
+  assert.deepEqual(layoutPlan(unpack(pack(room,room.owned))),layoutPlan(room));
+  const deck=box(0,0,21.5,13.65,STOREY-.16,STOREY+.04);
+  const feet={x:1,y:STOREY,z:2};
+  sweep(feet,0,0,{x:2,y:0,z:1},[deck]);
+  assert.ok(Math.abs(feet.x-1)<1e-6&&Math.abs(feet.z-2)<1e-6);
+});
+
+test('Maine Coon rolls onto the cushion and returns to standing after a coat swap',async()=>{
+  const {restHeight}=await import('../public/js/island-rules.js');
+  function vector(x=0,y=0,z=0){
+    return {x,y,z,clone(){return vector(this.x,this.y,this.z);},copy(p){this.set(p.x,p.y,p.z);},
+      set(x,y,z){Object.assign(this,{x,y,z});},setScalar(n){this.set(n,n,n);}};
+  }
+  const joint=()=>({position:vector(0,1,0),rotation:vector(),scale:vector(1,1,1)});
+  const cat={maine:true,visualGroup:joint(),headGroup:joint(),tailGroup:joint(),paws:Array.from({length:4},joint),eyeGroup:joint()};
+  const rig=poseController(cat);
+  for(const scale of [.86,1.04,1.1]){
+    cat.breedScale=scale;cat.headGroup=joint();cat.paws=Array.from({length:4},joint);
+    const rest={id:'bed',yaw:Math.PI*.75,start:0,end:63.7,entry:{turn:.4,duration:.59}};
+    rig.pose(rest,2.2);
+    assert.equal(cat.visualGroup.rotation.z,-Math.PI/2);
+    assert.ok(cat.eyeGroup.scale.y<.02&&cat.headGroup.rotation.x>.5);
+    assert.ok(Math.abs(cat.visualGroup.position.y-restHeight.bed-.355*scale)<.00001);
+    rig.release();rig.pose(rest,rest.end-.3);
+    assert.ok(Math.abs(cat.visualGroup.rotation.z)<1e-8);
+    assert.ok(cat.eyeGroup.scale.y>.95);
+    rig.release();assert.equal(cat.homePose,null);assert.equal(cat.headGroup.position.y,1);
   }
 });

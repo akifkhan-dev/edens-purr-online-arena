@@ -1,17 +1,34 @@
+import {MeshoptDecoder} from '../vendor/meshopt.js';
 import {coatKeys} from './maine-coats.js';
 
 // One geometry and atlas for the whole session. Individual cats only own their
 // material and pose controls. Leave the procedural model available offline.
 let template;
 export async function loadMaineCoon(T){
-  const result=await new T.GLTFLoader().loadAsync(new URL('../maine-coon.glb',import.meta.url).href);
+  const result=await new T.GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(new URL('../maine-coon.glb',import.meta.url).href);
   const model=result.scene.children[0];
   if(!model?.isMesh||!model.material.map||!model.geometry.attributes.uv)throw Error('Missing Maine Coon texture or geometry');
+  // The unrigged model is stored with 15-bit positions. Reconstruct the
+  // author's coordinate frame once, before measuring the cat or posing it.
+  // Three r128's CPU transforms read the raw normalized integer attributes.
+  const geo=model.geometry;
+  for(const name of ['position','normal']){
+    const a=geo.getAttribute(name);
+    if(!a?.normalized)continue;
+    const scale=a.array instanceof Int8Array?127:32767;
+    const attr=new T.BufferAttribute(new Float32Array(a.count*3),3);
+    for(let i=0;i<a.count;i++)attr.setXYZ(i,a.getX(i)/scale,a.getY(i)/scale,a.getZ(i)/scale);
+    geo.setAttribute(name,attr);
+  }
+  model.updateWorldMatrix(true,false);
+  geo.applyMatrix4(model.matrixWorld);
+  geo.computeBoundingBox();geo.computeBoundingSphere();
   model.material.map.anisotropy=2;
   model.geometry.userData.sharedCoon=true;
   template=model;
 }
 
+const standing=[0,0,0,0];
 const scale=4.65, center=.105;
 export function mountMaineCoon(T,cat,cfg,colors){
   if(!template)return false;
@@ -49,6 +66,7 @@ export function mountMaineCoon(T,cat,cfg,colors){
       uniforms.lift.value.setComponent(i,(leg.position.y-leg.userData.restY)/scale);
     });
     uniforms.look.value.set(head.rotation.x,head.rotation.y,head.rotation.z,head.position.y/scale-.521);
+    uniforms.home.value.fromArray(cat.homePose||standing);
     const w=tailMesh.morphTargetInfluences;
     uniforms.flick.value.set(w[1]-w[0],tailGroup.rotation.x,1-eyeGroup.scale.y,cat.animeMouthMesh.visible?1:0);
   };
@@ -58,10 +76,11 @@ export function mountMaineCoon(T,cat,cfg,colors){
 // Skinning is procedural. The source mesh has no skeleton. Blend the shoulder,
 // neck and tail regions in the original metre coordinates so there are no seams.
 const poseShader=`
-uniform vec4 strideAngle, lift, look, flick;
+uniform vec4 strideAngle, lift, look, flick, home;
 varying vec3 furPos;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec3 poseCat(vec3 p) {
+  vec3 bind=p;
   float front=smoothstep(.065,.16,p.z);
   float side=smoothstep(-.02,.02,p.x);
   float leg=(1.-smoothstep(.13,.295,p.y))*smoothstep(-.218,-.134,p.z);
@@ -80,16 +99,46 @@ vec3 poseCat(vec3 p) {
   p.y+=look.w*neck;
   p+=pivot;
   p.z+=.145;p.y-=.31;
-  p.xz=turn(.46*flick.x*plume)*p.xz;
+  p.xz=turn(.46*flick.x*plume*(1.-max(home.x,max(home.y,home.z))))*p.xz;
   p.yz=turn(.53*flick.y*plume)*p.yz;
   p.z-=.145;p.y+=.31;
   p.x+=sign(p.x)*.009*flick.w*neck*smoothstep(.585,.665,p.y);
+  float resting=max(home.x,max(home.y,home.z));
+  if(resting>0.){
+    float hind=1.-smoothstep(-.04,.31,bind.z);
+    float chest=smoothstep(-.05,.2,bind.z)*(1.-neck);
+    p.x*=1.+.035*resting*chest*sin(home.w*2.07);
+    p.y+=.004*resting*chest*sin(home.w*2.07);
+    p.y-=.226*hind*home.z*(1.-leg*.22);
+    p.z+=.071*hind*home.z*(1.-plume);
+    p.y=max(p.y,.136*home.y);
+    // Bend the plume to lie along the flank instead of entering the backrest.
+    float wrap=plume*(home.z+.88*home.y);
+    float t=clamp((-.14-bind.z)/.36,0.,1.);
+    p.z=mix(p.z,-.09-.085*sin(t*4.62)+.145*t*t,wrap);
+    p.x+=wrap*.215*sin(1.64*t);
+    p.y=mix(p.y,.095+(bind.y-.47)*.39+.008*sin(home.w*1.8+t),wrap);
+    p.x-=.033*t*home.z;
+    // In the right-side sleeping pose positive local X faces the mattress.
+    // Ease the tail over the cushion, then compress only the fur at contact.
+    p.y-=home.x*plume*(.075+.21*t*t);
+    p.z+=home.x*(plume*.14*t*t+hind*.037);
+    p.z-=home.x*chest*.025;
+    p.x+=home.x*leg*.047;
+    p.x-=home.x*neck*.057;
+    p.y-=home.x*neck*.021;
+    p.z-=home.x*neck*.032;
+    p.x=mix(p.x,.039,home.x*plume*.45);
+    float contact=max(0.,p.x-.063);
+    p.x=mix(p.x,min(p.x,.063)+contact/(1.+62.*contact),home.x);
+    p.y=max(p.y,.001);
+  }
   return p;
 }`;
 
 function coatShader(T,material,breed,palette){
  const u={breed:{value:breed}};
- for(const id of ['strideAngle','lift','look','flick'])u[id]={value:new T.Vector4()};
+ for(const id of ['strideAngle','lift','look','flick','home'])u[id]={value:new T.Vector4()};
  ['coat','bib','furPatch','accent','iris','otherIris'].forEach((k,i)=>u[k]={value:new T.Color(palette[i])});
  material.customProgramCacheKey=()=>'maine-coon-v1';
  material.onBeforeCompile=s=>{
@@ -179,8 +228,9 @@ function coatShader(T,material,breed,palette){
  f=mix(f,raw,max(nose,pink*.92));
  vec3 eyeColor=mix(raw,(x<.018?iris:otherIris)*(.41+.83*l)+vec3(.105*l),smoothstep(.16,.45,l)*(1.-smoothstep(.81,.99,l)));
  f=mix(f,eyeColor,eyeArea);
- float lid=abs(y-.537);
- f=mix(f,mix(coat*.8,vec3(.052),1.-smoothstep(.0007,.0026,lid)),eyeArea*smoothstep(.08,.48,flick.z+lid*12.));
+ float lid=abs(y-.537-5.*pow(abs(x-(x<.018?-.01:.048)),2.));
+ float eyelids=max(hairSpot(p,vec3(-.01,.537,.461),vec3(.024,.019,.024),0.),hairSpot(p,vec3(.048,.538,.447),vec3(.023,.019,.022),0.));
+ f=mix(f,mix(coat*.8,vec3(.052),1.-smoothstep(.0007,.0026,lid)),eyelids*smoothstep(.08,.48,flick.z));
  // The arena renderer uses linear output, unlike the sRGB model viewer.
  diffuseColor*=vec4(pow(clamp(f,0.,1.),vec3(1.14))*.61,furRaw.a);
  }`);

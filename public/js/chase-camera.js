@@ -14,13 +14,13 @@ export function chaseCamera(){
   return (dt,p,request,limit)=>{
     const {heading,tilt,zoom,reset,room,passage,deep,reduced,speed,sprint,aspect,grounded,offset}=request;
     const snap=reset||yaw===undefined||Math.hypot(p.x-focus.x,p.z-focus.z)>9;
-    const angle=room||passage?clamp(tilt*.4,.035,.46):tilt;
+    const angle=request.rest?clamp(tilt*.66,.055,.97):room||passage?clamp(tilt*.4,.035,.46):tilt;
     const target=p.y+(passage?1.95:room?1.85:1.82)+offset;
     if(snap){
       yaw=heading;pitch=angle;phase=run=sway=hold=0;
       focus.x=p.x;focus.y=target;focus.z=p.z;
     }
-    yaw=turn(yaw,heading,38,dt);
+    yaw=turn(yaw,heading,request.rest?11:38,dt);
     pitch=damp(pitch,angle,30,dt);
     focus.x=damp(focus.x,p.x,21,dt);
     focus.z=damp(focus.z,p.z,21,dt);
@@ -29,7 +29,7 @@ export function chaseCamera(){
     const pace=grounded&&!reduced?clamp((speed-.6)/10,0,1):0;
     sway=damp(sway,pace,10,dt);
     if(pace)phase+=dt*(5+pace*6);
-    const goal=(passage?4.3:room?6.8:deep?8.6:13.2)*zoom*(1+.135*run)*clamp(.84/aspect,1,1.55);
+    const goal=(request.rest==='bed'?6.85:request.rest?8.35:passage?4.3:room?6.8:deep?8.6:13.2)*zoom*(1+.135*run)*clamp(.84/aspect,1,1.55);
     arm=snap?goal:damp(arm,goal,9,dt);
     const side=.036*sway*Math.sin(phase),rise=.022*sway*Math.sin(phase*2);
     const dx=-Math.sin(yaw)*Math.cos(pitch)*arm+Math.cos(yaw)*side;

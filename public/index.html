@@ -4416,7 +4416,7 @@
                 const material=new THREE.SpriteMaterial({map:new THREE.CanvasTexture(sign),depthWrite:false});
                 const label=new THREE.Sprite(material);
                 label.scale.set(9,1.406,1);
-                label.position.y=items.includes('roof')?8.68:items.includes('walls')?6.3:5.1;
+                label.position.y=items.includes('loft')?20.9:items.includes('roof')?14.4:items.includes('walls')?7.8:5.1;
                 model.add(label);
                 model.userData.label=label;
                 neighborModels.set(plot,model);
@@ -4534,7 +4534,7 @@
                 if(party) {club.error('Leave the private room before exploring.');return false;}
                 return !gameStarted && !startPending;
             },
-            position:()=>journey?.returnPose||({surface:localPlayer.surface,x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
+            position:()=>journey?.returnPose||({surface:localPlayer.surface,x:journey?.savePoint.x??localPlayer.position.x,z:journey?.savePoint.z??localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
             view:()=>setExplorerPose({x:0,z:7,yaw:0,pitch:.42,heading:Math.PI}),
             enter(state) {
                 audio.init();
@@ -4557,7 +4557,20 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                journey=expedition({T:THREE,catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,dispose:disposeCatVisualGroup,
+                journey=expedition({T:THREE,catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,restView:(angle,id,x,y,z)=>{
+                    // Check the whole orbit once when sitting down. Prefer a
+                    // face-on shot, and let the player orbit freely afterwards.
+                    camPitch=id==='sofa'?.39:id==='mat'?1.07:.39;
+                    const pivot={x,y:y+(id==='sofa'?3.42:id==='mat'?1.53:2),z};
+                    const desired=-angle+(id==='bed'?-.78:id==='mat'?-1.23:-.53);
+                    let best=-Infinity;
+                    for(const delta of [0,.36,-.36,.72,-.72,1.18,-1.18,1.65,-1.65,2.15,-2.15,Math.PI]){
+                      const a=desired+delta,dist=id==='bed'?6.85:8.35,k=dist*Math.cos(camPitch*.66);
+                      const end={x:x-k*Math.sin(a),y:pivot.y+dist*Math.sin(camPitch*.66),z:z+k*Math.cos(a)};
+                      const score=physical.limit(scene,pivot,end)-Math.abs(delta)*.085;
+                      if(score>best){best=score;camYaw=a;}
+                    }
+                  },dispose:disposeCatVisualGroup,
                   light:setLighting,sky:weatherSky,socket:()=>multiplayerBridge?.socket,announce:showViralClipMoment,
                   clear:clearControls,audio,low:quality.mode==='low',outcome,view:setView});
                 journey.tick(0,false);
@@ -6732,9 +6745,9 @@
                 const cat=localPlayer, speed=Math.hypot(cat.velocity.x,cat.velocity.z);
                 const state=chase(dt,p,{
                     heading:camYaw,tilt:camPitch,zoom:controls.distance,reset:snapView,
-                    room,passage,deep:journey?.deep,reduced:lowMotion.matches,aspect:camera.aspect,
+                    room,passage,rest:journey?.restView,deep:journey?.deep,reduced:lowMotion.matches,aspect:camera.aspect,
                     speed,sprint:speed>6&&(sprinting()||cat.isPouncing||superpowerActiveTimer>0),
-                    grounded:p.y<=(cat.surface||0)+.1,offset:journey?.perched?cat.visualGroup.position.y:(journey?.rideHeight||0)
+                    grounded:p.y<=(cat.surface||0)+.1,offset:journey?.perched?cat.visualGroup.position.y:(journey?.restLift||journey?.rideHeight||0)
                 },clearance);
                 snapView=false;
                 camera.position.copy(state.end);

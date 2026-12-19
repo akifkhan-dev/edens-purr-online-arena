@@ -4,7 +4,7 @@ import {solidModel} from './scenery-physics.js';
 import {MeshoptDecoder} from '../vendor/meshopt.js';
 const models=new Map();
 export const hasModel=id=>models.has(id);
-export const modelPacks=['woodland','journeys','town','treasures'];
+export const modelPacks=['woodland','journeys','town','treasures','cottage'];
 function unpack(T,node){
   const group=new T.Group(),bounds=new T.Box3();
   node.updateMatrixWorld(true);
@@ -85,7 +85,7 @@ export function batch(T,parent){
       mesh.frustumCulled=false;mesh.receiveShadow=true;
       parent.add(mesh);
     }
-    if(solidModel(copies[0].name)){
+    if(!copies[0].userData.passable&&solidModel(copies[0].name)){
       const list=parent.userData.solidCopies??=[];
       for(const g of copies)list.push({id:g.name,dim:g.userData.dim,transform:g.matrix.clone()});
     }
