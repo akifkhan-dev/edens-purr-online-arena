@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {studio} from './island-art.js';
 import {grove,label} from './willow-art.js';
@@ -51,6 +52,8 @@ export function specimen(k,kind,c,variant=0){
 export function gallery(T,album,open){
   const a=grove(T,17,'Willow Museum','Approach a stand to inspect its collection or donate finds.',{x:0,z:-45});
   const {floor,art:{box,disc,finish}}=a;
+  floor.userData.barriers=[[0,-21,45,.6,0,14]];
+  for(const side of [-1,1])for(let i=-4;i<=4;i++)floor.userData.barriers.push([20*side,i*5,1.2,1.2,0,12]);
   box(0xb47457,0,.04,0,44,.1,44);box(0x673369,0,.12,1,6,.08,40);
   for(let i=-4;i<=4;i++){
     box(ink,i*5,7,-21,5,14,.6);
@@ -59,6 +62,7 @@ export function gallery(T,album,open){
   }
   const stands=shelves.map(([name],i)=>{
     const x=i===6?0:(i%2?1:-1)*(13-3*Math.floor(i/2)),z=i===6?-15:11-9*Math.floor(i/2);
+    floor.userData.blocks.push({x,z,radius:4.23,height:1.15});
     disc(ink,x,.51,z,3.5,1,3.5);disc(gold,x,1.04,z,3.59,.18,3.59);
     const tag=label(T,floor,name,5);tag.position.set(x,5.7,z);
     return {x,z,i,tag};
@@ -69,7 +73,14 @@ export function gallery(T,album,open){
     if(cases.has(id))return cases.get(id);
     const {category}=exhibits[id];
     const {x,z}=stands[category];
-    const g=model(T,floor,x,2.7,z,k=>specimen(k,category,[gold,mint,rose,0x51badc,0x9949ff][id%5],id-(exhibits.length-8)));
+    const choices=[
+      ['low-poly-clownfish'],['cute-butterfly'],['gem','energy-crystal','fantasy-diamond','crystal-cluster-magic','rock-candy','crystal-ball'],
+      ['masquerade-mask','scroll','ancient-coin','bell','medal-pickup'],
+      ['fairy-lantern-flower','daisy-patch','sunflower','lavender-bush'],['cute-owl','cute-fox','cute-squirrel'],
+      ['star-pickup','crown','magic-orb','seashell','game-token-set','energy-crystal','ringed-planet','feather-collectible']
+    ][category];
+    const index=id-exhibits.findIndex(e=>e.category===category);
+    const g=tokenModel(T,floor,choices[index%choices.length],x,2.7,z,2.1,[gold,mint,rose,0x51badc,0x9949ff][id%5])||model(T,floor,x,2.7,z,k=>specimen(k,category,[gold,mint,rose,0x51badc,0x9949ff][id%5],id-(exhibits.length-8)));
     cases.set(id,g);return g;
   }
   finish();
@@ -126,6 +137,7 @@ export function festivalArt(T,event){
   }else if(i===4){
     for(let j=1;j<10;j++){
       const x=25*Math.sin(j*.628),z=25*Math.cos(j*.628);
+      if(place(floor,'market-stall',x,0,z,[5.7,5.8,4],j*.628+Math.PI))continue;
       for(let n=-3;n<=3;n++)box(n%2?cream:rose,x+n*.74,4,z,.76,.6,4);
       box(mint,x,1,z,5,2,3);
       for(const s of [-2,2])disc(oak,x+s,2,z,.13,4,.13);
@@ -134,7 +146,7 @@ export function festivalArt(T,event){
   }else if(i===5){
     for(let j=0;j<35;j++)ball(cream,27*Math.sin(j),1,27*Math.cos(j),3,2,3);
     for(const s of sites)ring(cream,s.x,2.4,s.z,2.6,2.6,.42);
-    a.marker=model(T,floor,0,3,0,m=>m.box(gold,0,0,0,1.25,1.25,.5,.78));
+    a.marker=tokenModel(T,floor,'quest-marker-diamond',0,3,0,1.84)||model(T,floor,0,3,0,m=>m.box(gold,0,0,0,1.25,1.25,.5,.78));
   }else if(i===6){
     k.disc(ink,0,0,0,7,1,7);k.ball(mint,0,.4,0,4,2.4,4);
     for(let j=0;j<16;j++)k.ball(c,6*Math.sin(j*.393),-.5,6*Math.cos(j*.393),.58,.58,.58);
@@ -143,13 +155,15 @@ export function festivalArt(T,event){
     for(let j=1;j<20;j++){
       const x=24*Math.sin(j*.314),z=24*Math.cos(j*.314);
       if(z>0&&Math.abs(x)<10)continue;
+      if(place(floor,'cherry-blossom-tree',x,0,z,10.5,j))continue;
       disc(oak,x,3,z,.5,6,.5);
       for(let q=0;q<4;q++)ball(q%2?0xff95ac:0xffcecb,x+Math.sin(q)*2,6+q*.52,z+Math.cos(q)*2,3.3,2.63,3.3);
     }
     for(let j=0;j<150;j++)k.ball(cream,22*Math.sin(j),j%14,23*Math.cos(j*1.73),.2,.09,.24);
   }
   k.finish();finish();
-  const finds=sites.map(s=>model(T,floor,s.x,1,s.z,b=>{
+  const reward=['star-pickup','fantasy-diamond','magic-orb','seashell','game-token-set','energy-crystal','ringed-planet','daisy-patch'][i];
+  const finds=sites.map(s=>tokenModel(T,floor,reward,s.x,1,s.z,1.89,c)||model(T,floor,s.x,1,s.z,b=>{
     if(i===3){
       b.disc(ink,0,.29,0,.1,1.36,.1);b.ball(cream,-.34,-.32,0,.51,.34,.22);
       b.box(gold,.31,.91,0,.7,.29,.18,-.33);
@@ -199,7 +213,7 @@ export function campArt(T){
     else if(i<7)k.box(mint,(i-5.5)*4,8.7,0,5.3,.58,9,i===5?.55:-.55);
     else{k.disc(oak,0,11,0,.19,4,.19);k.box(gold,1.3,12,0,2.6,1.6,.18);}
   }));
-  const chest=model(T,floor,0,0,0,k=>{k.box(oak,0,.8,0,2.6,1.6,1.6);k.box(gold,0,1.44,0,2.7,.25,1.75);});
+  const chest=place(floor,'magic-chest-glowing',0,0,0,[3.1,2.48,2.48])||model(T,floor,0,0,0,k=>{k.box(oak,0,.8,0,2.6,1.6,1.6);k.box(gold,0,1.44,0,2.7,.25,1.75);});
   a.animate=(t,state)=>{
     fire.scale.y=.92+.14*Math.sin(t*9);
     parts.forEach((p,i)=>p.visible=state.work>i);
@@ -209,6 +223,21 @@ export function campArt(T){
 }
 
 export function vehicle(T,parent,i){
+  const rig=new T.Group();
+  const [id,width,height,length,yaw,y]=[
+    ['skateboard',2.23,.8,4.85,0,0],['bicycle',2,3.1,5.1,0,0],
+    ['rowboat',4.6,1.27,6.68,0,-.24],['mine-cart-loaded',3.44,1.13,4,0,0],
+    ['sky-glider-cozy',9,2.2,6,0,4.2],['rug',4,.32,5.5,0,1.45],
+    ['hot-air-balloon',7.8,13,7.8,0,1.12],['wooden-toy-train',3,1.62,6,0,0]
+  ][i];
+  const mount=place(rig,id,0,y,0,[width,height,length],yaw);
+  if(mount){
+    mount.userData.passable=true;
+    const [w,h,d]=mount.userData.dim,sideways=w>d&&i!==4&&i!==6;
+    if(sideways)mount.rotation.y=Math.PI/2;
+    mount.scale.set((sideways?length:width)/w,height/h,(sideways?width:length)/d);
+    parent.add(rig);return rig;
+  }
   return model(T,parent,0,0,0,({box,disc,ring,ball})=>{
     if(i===0||i===1||i===3||i===7){
       const bike=i===1;
@@ -250,6 +279,10 @@ export function vehicle(T,parent,i){
   });
 }
 export function styleHat(T,parent,id){
+  const headwear=new T.Group();
+  if(place(headwear,['','top-hat','straw-hat','crown'][id],0,0,0,[1.17,1.07,1.17])){
+    parent.add(headwear);return headwear;
+  }
   return model(T,parent,0,0,0,k=>{
     if(id===1){k.disc(rose,0,0,0,1,.12,1);k.disc(ink,0,.37,0,.63,.74,.63);k.disc(gold,0,.2,0,.65,.13,.65);}
     if(id===2)for(let i=0;i<9;i++)k.ball(i%2?cream:rose,.83*Math.cos(i*.698),0,.83*Math.sin(i*.698),.34,.31,.31);
@@ -257,8 +290,8 @@ export function styleHat(T,parent,id){
   });
 }
 export function wildlife(T,parent){
-  const bird=model(T,parent,0,0,0,k=>specimen(k,5,0x98543a));
-  const box=model(T,parent,0,0,0,k=>{
+  const bird=tokenModel(T,parent,'cute-owl',0,0,0,1.84)||model(T,parent,0,0,0,k=>specimen(k,5,0x98543a));
+  const box=place(parent,'wooden-crate',0,0,0,[3.58,2.43,3.55])||model(T,parent,0,0,0,k=>{
     for(const s of [-1,1]){
       k.box(0xbe8452,1.64*s,.9,0,.17,1.8,3.42);
       k.box(0xe7ac70,0,.9,s*1.7,3.45,1.8,.17);

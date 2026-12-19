@@ -24,7 +24,7 @@ export function navigation(ctx){
    add(w.points+' house points · '+w.orbs+' orbs · '+w.yarn+' yarn');
    add('Seeds  /  Harvest\n'+crops.map((name,i)=>name+'   '+h.seeds[i]+'  /  '+h.basket[i]).join('\n'));
    add(w.owned.length+' building pieces · '+(w.album?.seen.length||0)+' discoveries · '+w.story.pics.length+' photos');
-   add('Wallet, wardrobe & shops',()=>{close();borough.inventory();});
+   add('Wallet, artifacts & shops',()=>{close();borough.inventory();});
    add('House inventory',to('open-builder'));add('Garden & skills',to('my-cat'));
    add('Collection book',()=>{close();fair.book();});
    add('Photo album',to('house-album'));

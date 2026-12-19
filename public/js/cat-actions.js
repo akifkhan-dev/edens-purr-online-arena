@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
 
@@ -13,6 +14,8 @@ export const species=[
 function butterfly(T,[name,top,bottom,w,h],i){
   const root=new T.Group();
   root.name=name;
+  const wings=tokenModel(T,root,'cute-butterfly',0,0,0,2.6*w,top);
+  if(wings){wings.scale.y=h;return root;}
   const {ball,finish}=studio(T,root);
   for(const side of [-1,1]){
     ball(0x382442,side*.6*w,.25,0,.67*w,.53*h,.095,side*.72);
@@ -31,6 +34,9 @@ function butterfly(T,[name,top,bottom,w,h],i){
 }
 function catchModel(T,color){
   const g=new T.Group(),{ball,finish}=studio(T,g);
+  const fish=tokenModel(T,g,'low-poly-clownfish',0,-1.06,0,2.14,color);
+  if(fish)fish.rotation.x=-Math.PI/2;
+  else{
   // The hook sits at the mouth. The tail hangs below it while reeling.
   ball(color,0,-.82,0,.51,.89,.36);
   ball(0xffeabf,-.21,-.85,.02,.32,.72,.32);
@@ -43,6 +49,7 @@ function catchModel(T,color){
   }
   ball(color,.46,-.99,0,.22,.36,.12,.33);
   finish();
+  }
   const hook=new T.Mesh(new T.TorusGeometry(.14,.029,6,18,Math.PI*1.54),new T.MeshStandardMaterial({color:0xd6e7f2}));
   hook.position.set(0,.045,.09);hook.rotation.z=2;g.add(hook);
   return g;

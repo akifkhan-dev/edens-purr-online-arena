@@ -14,6 +14,7 @@ export function contact(T,root){
 }
 export function highlands(T,world,cat,explore,low){
  const b=new T.Group(),a=studio(T,b);world.add(b);
+ b.userData.barriers=[-1,1].map(s=>[0,s*2.4,20,.18,5.1,3.3]);
  b.position.set(crossing.x,0,crossing.z);
  for(let j=-13;j<=13;j++){
    const x=j*.78,y=deck(x+61,-103);
@@ -41,6 +42,7 @@ export function highlands(T,world,cat,explore,low){
    p.disc(0x77758c,x,h/2,z,1.68,h,1.68);
    p.disc(0x97bd76,x,h-.05,z,1.65,.1,1.65);
  }
+ (world.userData.barriers??=[]).push(...[-1,1].map(s=>[75+s*4.66,19,3.24,13.15,0,6.4]),[75,19,11,13,4.53,3]);
  // A sheltered passage behind the waterfall.
  for(let j=0;j<7;j++){
    const z=14+j*1.65;

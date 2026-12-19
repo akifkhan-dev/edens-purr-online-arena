@@ -1,3 +1,4 @@
+import {sweep} from '../../public/js/solids.js';
 import {randomInt} from 'node:crypto';
 import {matchRecord} from '../../public/js/career.js';
 import {roundDuration, roundReward, standings, clearBonus} from '../../public/js/match-rules.js';
@@ -363,6 +364,11 @@ class GameRoom {
       clampedZ = p.z + Math.sin(dirA) * maxStep;
     }
 
+    if(this.arena?.layout?.solids){
+      const point={x:clampedX,y:Math.max(0,Math.min(28,nextY)),z:clampedZ};
+      sweep(point,p.x,p.z,{x:0,z:0},this.arena.layout.solids);
+      clampedX=point.x;clampedZ=point.z;
+    }
     p.vx = (clampedX - p.x) / dt;
     p.vz = (clampedZ - p.z) / dt;
     p.x = Number(clampedX.toFixed(2));

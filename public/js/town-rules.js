@@ -15,7 +15,7 @@ export const jobs=[
  ['Fisher',[[7,'Cast line'],[7,'Reel in',4],[1,'Deliver silver trout']]],
  ['Treasure hunter',[[11,'Search the wreck'],[12,'Mine crystal'],[13,'Excavate relic'],[5,'Donate relic']]]
 ];
-export const fashions=['Peach cape','Marine cape','Plum cape','Honey cape','Rose chaise','Lagoon chaise','Lilac chaise','Sunburst chaise'];
+export const fashions=['Peach lantern','Marine lantern','Plum lantern','Honey lantern','Rose chaise','Lagoon chaise','Lilac chaise','Sunburst chaise'];
 export const colours=[0xff846a,0x239aaf,0x8850ac,0xffbd38];
 export const stockFor=now=>{
  const week=Math.floor((now+3*86400000)/604800000);

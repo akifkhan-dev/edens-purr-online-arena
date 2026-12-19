@@ -1,3 +1,5 @@
+import {place} from './world-models.js';
+import {tokenModel} from './world-models.js';
 import {formation} from './town-rules.js';
 import {walkHeight} from './relief.js';
 import {friends,shards,bit,count,freshLife} from './life-rules.js';
@@ -212,9 +214,11 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   const stones=shards.map(a=>{
     const g=new T.Group(),k=studio(T,g);world.add(g);g.position.set(a.x,0,a.z);
     k.disc(0x27607e,0,.54,0,.94,1.08,.94);k.disc(0x85f4e8,0,1.12,0,1,.16,1);
-    k.box(0xffc140,0,2.49,0,1.27,1.27,.8,.785);k.box(0xfff4a8,0,2.49,.44,.49,.49,.16,.785);
+    if(!tokenModel(T,g,'fantasy-diamond',0,2.49,0,1.8,0xffca40))
+      k.box(0xffc140,0,2.49,0,1.27,1.27,.8,.785);
     k.finish();return g;
   });
+  for(const side of [-1,1])(world.userData.barriers??=[]).push([2.5*side,station.z,.42,.42,0,4]);
   const props=studio(T,world);
   for(const x of [-2.5,2.5])props.box(0x854833,x,2,station.z,.42,4,.42);
   props.box(0x287169,0,4,station.z,6.25,.52,3);

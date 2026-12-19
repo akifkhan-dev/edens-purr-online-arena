@@ -81,7 +81,7 @@ export function town(T,kitten,clock,pos,show,talk){
     }else{
       for(const side of [-1,1])place(floor,'flower-planter',x+side*3.3,.08,base+3.5,[2.4,1.45,1.22]);
     }
-    floor.userData.blocks.push({x,z:base,radius:4.5});
+    if(!building)floor.userData.blocks.push({x,z:base,radius:4.5});
     const g=kitten(T,[0xd98045,0x57729d,0xffedcb,0x654235,0x9587b6,0xe1af80,ink][i]);floor.add(g);
     const tag=label(T,floor,p.name,3.25);
     return {p,g,tag,sign};

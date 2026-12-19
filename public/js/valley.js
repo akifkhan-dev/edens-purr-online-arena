@@ -33,6 +33,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    }
  }
  for(const x of [81,85]){
+   (garden.userData.barriers??=[]).push([x,63,.28,16,0,2.04]);
    for(let z=55;z<=71;z+=4){
      a.disc(oak,x,1,z,.14,2,.14);
      a.ball(cream,x,2,z,.19,.16,.19);
@@ -40,7 +41,9 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    }
  }
  for(let i=0;i<18;i++){
-   const x=75+(i%2?1:-1)*(5+i%4*1.7),z=25-i%3;
+   // Keep a clear lane at x=83 from the lake to the fishing tunnel.
+   const x=[70,79.3,66.6,87.5][i%4],z=25-i%3;
+   garden.userData.barriers.push([x,z,4.55,4.44,0,6.7]);
    a.ball(0x596977,x,2,z,2.45,4+i%5,2.4);a.ball(fern,x,5+i%5,z,2.55,1.43,2.52);
  }
  a.finish();batch(T,garden);

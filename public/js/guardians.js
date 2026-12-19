@@ -1,9 +1,11 @@
+import {tokenModel} from './world-models.js';
 import {studio} from './island-art.js';
 import {chapters,endings,finishChapter,phenomenon} from './guardian-rules.js';
 import {dist} from './island-rules.js';
 const gold=0xffbd52,ivory=0xffefc8,ink=0x32435b,green=0x42976d,rose=0xd55355;
 function landmarks(T,world,s,kitten){
  const base=new T.Group();world.add(base);
+ base.userData.barriers=[[-118,22,5.8,5.8,0,13]];
  const a=studio(T,base);
  for(let j=0;j<6;j++)a.disc(j%2?rose:ivory,-118,1+j*2,22,3.4-j*.29,2,3.4-j*.29);
  a.disc(ink,-118,12,22,3,.52,3);a.disc(gold,-118,13.5,22,1.6,2.65,1.6);
@@ -103,8 +105,11 @@ export function guardians({T,world,cat,explore,kitten,audio,show,jump,page,add,c
    });
  }
  const marker=new T.Group(),m=studio(T,marker);world.add(marker);
+ const fallen=tokenModel(T,marker,'star-pickup',0,0,0,2.24,0xffb526);
+ const quest=tokenModel(T,marker,'quest-marker-diamond',0,0,0,2.24);
+ if(!fallen||!quest){
  for(let i=0;i<5;i++)m.ball(gold,.52*Math.sin(i*1.257),.52*Math.cos(i*1.257),0,.32,.55,.24,-i*1.257);
- m.ball(ivory,0,0,0,.56,.56,.48);m.finish();
+ m.ball(ivory,0,0,0,.56,.56,.48);m.finish();}
  const path=new T.Group(),p=studio(T,path);world.add(path);
  for(let i=0;i<8;i++)p.ball(gold,(i%2-.5)*.48,.23,i+1,.17,.11,.24);p.finish();
  const sky=new T.Group();world.add(sky);
@@ -186,6 +191,7 @@ export function guardians({T,world,cat,explore,kitten,audio,show,jump,page,add,c
    const chasing=event.chase&&event.round>s.star&&(focusStar||!s.tracking||!goal());
    const dest=chasing?[event.x,event.z]:s.tracking&&goal();
    path.visible=marker.visible=!!dest;
+   if(fallen&&quest){fallen.visible=!!chasing;quest.visible=!chasing;}
    if(!dest)return;
    marker.position.set(dest[0],2+.27*Math.sin(t*2),dest[1]);marker.rotation.y=t;
    path.position.copy(pos);path.rotation.y=Math.atan2(dest[0]-pos.x,dest[1]-pos.z);

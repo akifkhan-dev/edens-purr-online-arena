@@ -5,7 +5,7 @@ export const collection = [
   {id:'blossom',slot:'skin',name:'Cherry blossom',price:180,colors:[0xec89aa,0xfff4de,0xa73a60,0xffc6a3]},
   {id:'tide',slot:'skin',name:'Lagoon',price:300,colors:[0x41b7b2,0xdffff4,0x175577,0x94ffda]},
   {id:'dusk',slot:'skin',name:'Twilight',price:480,colors:[0x7351ad,0xfbcbe9,0x30265b,0xff9f70]},
-  {id:'bow',slot:'accessory',name:'Velvet bow',price:120,icon:'🎀'},
+  {id:'bow',slot:'accessory',name:'Heart pin',price:120,icon:'💗'},
   {id:'wings',slot:'accessory',name:'Sky wings',price:320,icon:'🪽'},
   {id:'orbit',slot:'accessory',name:'Star orbit',price:520,icon:'🪐'}
 ];

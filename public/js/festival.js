@@ -145,7 +145,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
       add(p.name||'Explorer');add('Wave',()=>act('wave',0,id));add('Send herb parcel',()=>act('gift',0,id));
       if(stage()===16)add('Vote for this look',()=>act('vote',0,id));
     }
-    add('Change headwear · '+['None','Top hat','Flowers','Crown'][style],()=>{style=(style+1)%4;dialog.close();});
+    add('Change headwear · '+['None','Top hat','Straw hat','Crown'][style],()=>{style=(style+1)%4;dialog.close();});
     for(const [i,text] of ['Sit together','Happy hop','Tilt head'].entries())add(text,()=>{gesture=i+1;until=t+8;dialog.close();});
     add('Download group photo',photo);
     for(const b of a.bonds)add(b.name+' · Friendship level '+(1+Math.floor(b.xp/4))+' · '+b.xp+' hearts');
@@ -265,7 +265,8 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
   function dress(group,mount,hat,remote){
     attach(group,mount,'vehicle',remote);attach(group,hat,'hat',remote);
     const lift=(elevation[mount]||0)*(remote?.64:1);
-    if(group.userData.hat)group.userData.hat.position.y=lift+(remote?1.96:3.85);
+    if(group.userData.hat)group.userData.hat.position.y=lift+(remote?1.96:2.87);
+    if(group.userData.hat)group.userData.hat.position.z=remote?.8:1.22;
     return lift;
   }
   function tick(time,moving,sun,rest,idle){
@@ -298,6 +299,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     ride=course||rest||indoors||action||(a.ride===2?!lake:lake&&![4,5,6].includes(a.ride))?-1:a.ride;
     const v=cat.visualGroup,h=cat.headGroup;
     const height=dress(accessories,ride,style,false);
+    if(cat.hatMesh)cat.hatMesh.visible=!style;
     accessories.position.copy(pos);accessories.rotation.y=cat.rotationY;
     if(ride>=0){
       const drift=ride>=4&&ride<=6?.19*Math.sin(t*2):0;
@@ -362,8 +364,9 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
   }
   function indoorWall(p){return Math.abs(p.x)>3.42&&Math.abs(p.x)<4.9&&Math.abs(p.z+7)<2.8;}
   return {tick,find,interact,museum,book,camp,get perched(){return action==='roof'||action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
-    get speed(){return travel[ride]?.[2]||1;},get snow(){return weather==='Snow';},
+    get rideHeight(){return elevation[ride]||0;},get speed(){return travel[ride]?.[2]||1;},get snow(){return weather==='Snow';},
     pose:()=>({mount:ride,style,gesture}),stop(){
+      if(cat.hatMesh)cat.hatMesh.visible=true;
       stopped=true;clearInterval(countdown);disconnect();dialog.close();body.replaceChildren();button.onclick=social.onclick=null;
     }};
 }

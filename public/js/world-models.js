@@ -1,9 +1,10 @@
 // All props share immutable geometry and materials, including across scene changes.
 // Bake the source transforms once into a centred, ground-level local frame.
+import {solidModel} from './scenery-physics.js';
 import {MeshoptDecoder} from '../vendor/meshopt.js';
 const models=new Map();
 export const hasModel=id=>models.has(id);
-export const modelPacks=['woodland','journeys','town'];
+export const modelPacks=['woodland','journeys','town','treasures'];
 function unpack(T,node){
   const group=new T.Group(),bounds=new T.Box3();
   node.updateMatrixWorld(true);
@@ -84,6 +85,10 @@ export function batch(T,parent){
       mesh.frustumCulled=false;mesh.receiveShadow=true;
       parent.add(mesh);
     }
+    if(solidModel(copies[0].name)){
+      const list=parent.userData.solidCopies??=[];
+      for(const g of copies)list.push({id:g.name,dim:g.userData.dim,transform:g.matrix.clone()});
+    }
     parent.remove(...copies);
   }
 }
@@ -100,16 +105,7 @@ export function landmarks(T,root,id,course){
     [['snowy-cabin',-11,-16,8,.54],['iceberg',15,7,5],['snowman',-8,9,3.4],['dome-tent',12,-10,4.5,-1.1],['campfire',8,-7,1.6],['ice-block',-15,4,3,.23],['ice-block',-12,4,1.7,-.15]],
     [['roman-ruins',-17,-16,[15,11,11],.63],['ruin-archway',15,15,8,-.54],['dead-tree',-19,14,9],['boulder-rock-set',19,-15,2.4]]
   ];
-  for(const args of points[id]){
-    const prop=put(...args);
-    if(!prop)continue;
-    // Stop at large stationary props without blocking course objectives.
-    if(['windmill','fishing-hut','lighthouse-small','garden-shed','snowy-cabin','treehouse','mine-entrance-tunnel'].includes(prop.name)){
-      const [w,,d]=prop.userData.dim;
-      const radius=Math.min(3.65,Math.min(w,d)*prop.scale.x*.46+.46);
-      root.userData.blocks.push({x:root.position.x+args[1],z:root.position.z+args[2],radius});
-    }
-  }
+  for(const args of points[id])put(...args);
   if(id===4)for(let i=0;i<21;i++){
     const t=i*2.4,x=20*Math.sin(t),z=20*Math.cos(t);
     if(Math.abs(x)>7)put('snowy-pine-tree',x,z,6+i%6,t);
@@ -148,4 +144,22 @@ export function stage(T,parent){
     place(g,i%2?'lavender-bush':'daisy-patch',13*Math.sin(a),.02,13*Math.cos(a),[4,1.36,3.2],a);
   }
   batch(T,g);
+}
+
+// Centre a collectible on its original animation/interaction pivot. Keep the
+// outer scale free for animations and give tinted copies their own material.
+export function tokenModel(T,parent,id,x,y,z,size,tint){
+  if(!hasModel(id))return null;
+  const pivot=new T.Group();
+  const g=place(pivot,id,0,0,0,[size,size,size]);
+  g.position.y=-g.userData.dim[1]*g.scale.y*.5;
+  g.userData.passable=true;
+  if(tint!==undefined)for(const part of g.children){
+    const m=part.material=part.material.clone();
+    m.userData.worldShared=false;
+    m.color.lerp(new T.Color(tint),.48);
+    m.emissive.setHex(tint);m.emissiveIntensity=.22;
+  }
+  pivot.position.set(x,y,z);
+  parent.add(pivot);return pivot;
 }

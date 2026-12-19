@@ -1,3 +1,5 @@
+import {place} from './world-models.js';
+import {tokenModel} from './world-models.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
 import {elevation} from './relief.js';
@@ -9,16 +11,17 @@ export function guideWalk({T,world,pos,show,actions,audio,guide,path,finish,tint
   const kit=(draw)=>{
     const g=new T.Group(),a=studio(T,g);draw(a);a.finish();group.add(g);return g;
   };
-  const chest=kit(a=>{
+  const chest=place(group,'magic-chest-glowing',0,0,0,[2.4,2,1.8])||kit(a=>{
     a.box(0x8d4531,0,.48,0,1.85,.94,1.15);
     a.ball(0xac5939,0,.94,0,.95,.51,.59);
     for(const x of [-.67,.67])a.box(0xffcd55,x,.59,0,.16,1.18,1.19);
     a.box(0xffce55,0,.76,.62,.4,.45,.12);
   });
-  const pointer=kit(a=>{
+  const pointer=tokenModel(T,group,'quest-marker-diamond',0,0,0,1.35)||kit(a=>{
     for(const s of [-1,1])a.box(0xffce43,s*.21,0,0,.64,.18,.25,s*.74);
   });
-  const marks=[0,1,2].map(i=>[2,3,4,5].map(task=>kit(a=>{
+  const marks=[0,1,2].map(i=>[2,3,4,5].map(task=>
+    tokenModel(T,group,['sunflower','fairy-lantern','magic-orb','lantern'][task-2],0,0,0,1.64,[0xff9d41,0x62fcce,0xff92d8][i])||kit(a=>{
     const color=[0xff9d41,0x62fcce,0xff92d8][i];
     if(task===2){
       a.disc(0x268675,0,-.53,0,.06,1.06,.06);

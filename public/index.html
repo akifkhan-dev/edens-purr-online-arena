@@ -541,13 +541,13 @@
                 <span class="text-2xl animate-pulse">🔦✨</span>
                 <div>
                     <div id="spotlight-tier-badge" class="text-[10px] font-extrabold uppercase tracking-widest text-pink-600">3D CENTER-STAGE SPOTLIGHT</div>
-                    <div id="spotlight-item-title" class="text-base sm:text-xl font-extrabold text-[#5c4338]">Seraphim Empress of Eden</div>
+                    <div id="spotlight-item-title" class="text-base sm:text-xl font-extrabold text-[#5c4338]">Royal Crown</div>
                 </div>
             </div>
 
             <button onclick="window.closeSpotlightPreview()" class="pill-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-extrabold text-xs sm:text-sm border-2 border-white shadow-xl flex items-center gap-2">
                 <i class="ph-fill ph-arrows-in-simple text-lg"></i>
-                <span>Exit Spotlight & Return to Wardrobe</span>
+                <span>Exit Spotlight & Return to Artifacts & hats</span>
             </button>
         </div>
 
@@ -749,10 +749,10 @@
                     <span class="text-[9px]">[Q] 10s</span>
                 </button>
 
-                <button id="btn-hop" aria-label="Hop (E or Shift)" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
+                <button id="btn-hop" aria-label="Hop (E)" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
                     <i class="ph-fill ph-arrow-fat-lines-up text-lg sm:text-xl"></i>
                     <span>HOP</span>
-                    <span class="text-[8px] opacity-75">[E / Shift]</span>
+                    <span class="text-[8px] opacity-75">[E]</span>
                 </button>
 
                 <button id="btn-pounce" aria-label="Boop (Space)" class="pill-btn w-18 h-18 sm:w-22 sm:h-22 px-4 py-4 rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border-4 border-white shadow-xl relative overflow-hidden">
@@ -964,8 +964,8 @@
                         <span class="font-semibold text-[#4e3d35]" id="preview-stage-cat-title">🐈‍⬛ Sterling · Silver Smoke</span>
                     </div>
                     <div class="flex items-center justify-between">
-                        <span class="text-[#8a7369] font-medium">Outfit</span>
-                        <b id="preview-stage-outfit-name" class="font-semibold text-[#d85c77]">Natural Fluffy Coat</b>
+                        <span class="text-[#8a7369] font-medium">Artifact</span>
+                        <b id="preview-stage-outfit-name" class="font-semibold text-[#d85c77]">No artifact</b>
                     </div>
                     <div class="flex items-center justify-between">
                         <span class="text-[#8a7369] font-medium">Headwear</span>
@@ -982,7 +982,7 @@
             <!-- Subtle Bottom Stage Hint Pill -->
             <div class="cozy-glass rounded-full px-4 py-2.5 pointer-events-auto text-center self-start">
                 <p class="text-[11px] font-medium text-[#8a7369]" style="font-family: 'Quicksand', sans-serif;">
-                    ✨ Click any outfit or <b class="text-[#4e3d35]">3D Spotlight View</b> to inspect your cat up close
+                    ✨ Click any artifact or <b class="text-[#4e3d35]">3D Spotlight View</b> to inspect your cat up close
                 </p>
             </div>
         </div>
@@ -1015,7 +1015,7 @@
                         🪙 <b id="hub-stat-points">350</b>
                     </span>
                     <span class="bg-[#f5f3ff] border border-[#ddd6fe] text-[#5b21b6] px-3 py-1 rounded-full text-xs font-semibold">
-                        👗 <b id="hub-stat-outfits-count">1</b>/42
+                        💎 <b id="hub-stat-outfits-count">0</b>/30
                     </span>
                 </div>
                 <div id="multiplayer-connection-pill" class="text-[11px] font-semibold text-[#15803d] bg-[#f0fdf4] px-3 py-1 rounded-full border border-[#bbf7d0]">
@@ -1035,11 +1035,7 @@
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="ph-fill ph-paint-brush-broad"></i>
-                    <span>Wardrobe</span>
-                </button>
-                <button onclick="window.switchHubTab('tab-store')" id="btn-tab-store" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full text-xs sm:text-sm flex items-center gap-1.5">
-                    <i class="ph-fill ph-sparkle"></i>
-                    <span>Boutique</span>
+                    <span>Artifacts & hats</span>
                 </button>
                 <button onclick="window.switchHubTab('tab-servers')" id="btn-tab-servers" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs sm:text-sm flex items-center gap-1.5">
                     <i class="ph-fill ph-users-three"></i>
@@ -1059,7 +1055,7 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-white/70 p-1.5 rounded-full border border-[#f3e8e4] w-fit">
                         <div class="flex flex-wrap gap-1">
                             <button onclick="window.switchCustomizeSubTab('sub-outfits')" id="btn-sub-outfits" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs">
-                                👗 Outfits (30)
+                                💎 Artifacts (30)
                             </button>
                             <button onclick="window.switchCustomizeSubTab('sub-hats')" id="btn-sub-hats" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
                                 👑 Hats (12)
@@ -1073,7 +1069,7 @@
                         </div>
                     </div>
 
-                    <!-- SUB-PANE A: 30 Earned Outfits -->
+                    <!-- SUB-PANE A: 30 Earned Artifacts -->
                     <div id="sub-outfits" class="cust-sub-pane space-y-3">
                         <div class="flex flex-wrap items-center justify-between gap-2 px-1">
                             <div class="flex flex-wrap gap-1.5">
@@ -1142,6 +1138,9 @@
 
                     <!-- SUB-PANE D: SOUNDS, MUSIC & VIBRATIONS -->
                     <div id="sub-settings" class="cust-sub-pane hidden space-y-3">
+                        <label class="quality-setting">Camera distance <input id="camera-zoom" type="range" min="45" max="165" value="100"></label>
+                        <label class="quality-setting">Look sensitivity <input id="look-speed" type="range" min="25" max="200" value="100"></label>
+                        <p class="text-xs px-2">Drag to look or right-click for mouse look. Esc releases the mouse. Scroll or use − / + to zoom. R centres behind your cat. Hold Shift to sprint, E to hop.</p>
                         <label class="quality-setting">Graphics quality
                           <select id="graphics-quality">
                             <option value="auto">Auto · adaptive</option><option value="low">Low</option>
@@ -1182,37 +1181,6 @@
                         </div>
                     </div>
 
-                </div>
-
-                <!-- ========================================================= -->
-                <!-- TAB 2: BOUTIQUE STORE -->
-                <!-- ========================================================= -->
-                <div id="tab-store" class="hub-tab-pane hidden space-y-3.5">
-                    <div class="bg-[#fff5f7] border border-[#fbcfe8] p-3.5 rounded-2xl flex flex-wrap items-center justify-between gap-3">
-                        <div>
-                            <h3 class="text-sm sm:text-base font-bold text-[#4e3d35]">✨ Eden's Purr Boutique</h3>
-                            <p class="text-[11px] text-[#8a7369]" style="font-family: 'Quicksand', sans-serif;">
-                                Tap any outfit to preview it in 3D Spotlight mode.
-                            </p>
-                        </div>
-                        <div class="flex items-center gap-2 bg-white px-3 py-1.5 rounded-full border border-[#f3e8e4]">
-                            <span class="text-xs font-semibold text-[#8a7369]">Currency</span>
-                            <select id="store-currency-select" class="bg-transparent text-[#4e3d35] font-semibold text-xs focus:outline-none">
-                                <option value="INR">🇮🇳 INR (₹)</option>
-                                <option value="USD">🇺🇸 USD ($)</option>
-                                <option value="EUR">🇪🇺 EUR (€)</option>
-                                <option value="GBP">🇬🇧 GBP (£)</option>
-                                <option value="JPY">🇯🇵 JPY (¥)</option>
-                            </select>
-                        </div>
-                    </div>
-
-                    <div id="mystery-outfit-showcase"></div>
-
-                    <div class="text-xs font-semibold text-[#8a7369] px-1">
-                        Iconic Collection (Tap to preview in 3D):
-                    </div>
-                    <div id="iconic-store-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
                 </div>
 
                 <!-- ========================================================= -->
@@ -1267,97 +1235,6 @@
     </div>
 
     <!-- ===================================================================== -->
-    <!-- PAYMENT GATEWAY MODAL (UPI / CARDS / STREAMLABS CHECKOUT) -->
-    <!-- ===================================================================== -->
-    <div id="payment-gateway-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/65 backdrop-blur-md">
-        <div class="cozy-glass rounded-[36px] max-w-lg w-full p-5 sm:p-6 border-4 border-white shadow-2xl space-y-4">
-            <div class="flex items-center justify-between border-b border-pink-200 pb-3">
-                <div class="flex items-center gap-2.5">
-                    <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-emerald-400 to-teal-600 text-white flex items-center justify-center text-xl shadow">
-                        💳
-                    </div>
-                    <div>
-                        <h3 class="font-extrabold text-base sm:text-lg text-[#5c4338]">Eden's Purr Secure Checkout</h3>
-                        <p class="text-[11px] font-bold text-[#7a5c4f]">Official Streamlabs Tip Gateway • UPI & Cards Supported</p>
-                    </div>
-                </div>
-                <button id="btn-close-payment" class="w-8 h-8 rounded-full bg-pink-100 text-pink-700 font-extrabold flex items-center justify-center">✕</button>
-            </div>
-
-            <!-- Selected Outfit Summary -->
-            <div class="bg-gradient-to-r from-pink-50 via-purple-50 to-amber-50 p-3.5 rounded-2xl border-2 border-pink-200 flex items-center justify-between">
-                <div>
-                    <span id="pay-modal-tier-badge" class="text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-rose-500 text-white">ICONIC OUTFIT</span>
-                    <div id="pay-modal-outfit-name" class="font-extrabold text-sm sm:text-base text-[#5c4338] mt-0.5">Seraphim Six-Winged Empress</div>
-                    <div id="pay-modal-outfit-desc" class="text-[11px] text-[#7a5c4f]">Permanent Account Unlock + Instant 3D Equip</div>
-                </div>
-                <div class="text-right">
-                    <div class="text-[10px] font-bold text-[#7a5c4f]">Total Amount</div>
-                    <div id="pay-modal-price-display" class="text-xl sm:text-2xl font-extrabold text-emerald-700">₹100 INR</div>
-                    <div id="pay-modal-equiv-display" class="text-[10px] font-bold text-gray-500">($1.06 USD / €0.98 EUR)</div>
-                </div>
-            </div>
-
-            <!-- Payment Method Tabs (UPI or Credit/Debit Card) -->
-            <div class="space-y-2.5">
-                <div class="flex gap-2">
-                    <button id="btn-pay-method-upi" onclick="window.selectPayMethod('upi')" class="flex-1 py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5">
-                        <span>📱</span><span>UPI (GPay / PhonePe / Paytm)</span>
-                    </button>
-                    <button id="btn-pay-method-card" onclick="window.selectPayMethod('card')" class="flex-1 py-2 rounded-xl bg-white text-[#5c4338] border border-pink-200 font-extrabold text-xs flex items-center justify-center gap-1.5">
-                        <span>💳</span><span>Credit / Debit Card</span>
-                    </button>
-                </div>
-
-                <!-- UPI Input Box -->
-                <div id="pay-pane-upi" class="p-3 rounded-2xl bg-white/90 border border-emerald-200 space-y-2">
-                    <label class="block text-[11px] font-extrabold text-[#5c4338]">Enter Your UPI ID or Pay Directly on Streamlabs:</label>
-                    <input id="input-upi-id" type="text" placeholder="yourname@okaxis / @ybl / @paytm" class="w-full px-3 py-2 rounded-xl border border-gray-300 text-xs font-bold" />
-                    <div class="flex items-center gap-2 text-[10px] font-bold text-emerald-800">
-                        <span>✓ Instant UPI Verification</span>
-                        <span>•</span>
-                        <span>✓ ₹100 Iconic / ₹200 Mysterious</span>
-                    </div>
-                </div>
-
-                <!-- Card Input Box -->
-                <div id="pay-pane-card" class="hidden p-3 rounded-2xl bg-white/90 border border-pink-200 space-y-2">
-                    <label class="block text-[11px] font-extrabold text-[#5c4338]">Cardholder Details (Processed via Streamlabs Checkout):</label>
-                    <input type="text" placeholder="Cardholder Name" class="w-full px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold" />
-                    <div class="grid grid-cols-3 gap-2">
-                        <input type="text" placeholder="Card Last 4 (Optional)" maxlength="4" class="col-span-2 px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold" />
-                        <input type="text" placeholder="MM/YY" maxlength="5" class="px-3 py-1.5 rounded-xl border border-gray-300 text-xs font-bold" />
-                    </div>
-                </div>
-            </div>
-
-            <!-- Official Streamlabs Link & Verification Action -->
-            <div class="bg-amber-50 border border-amber-300 rounded-2xl p-3 text-xs space-y-2">
-                <div class="font-extrabold text-amber-950 flex items-center justify-between">
-                    <span>🔗 Official Payment Portal:</span>
-                    <a href="https://streamlabs.com/kiraplays_yt/tip" target="_blank" rel="noopener noreferrer" class="text-pink-600 underline font-extrabold">streamlabs.com/kiraplays_yt/tip ↗</a>
-                </div>
-                <p class="text-[11px] text-amber-900 font-semibold">
-                    Step 1: Click <b>"Open Streamlabs to Pay"</b> below to send the exact outfit amount via Card or UPI.<br>
-                    <b>Security Notice:</b> You can support the creator at <b>streamlabs.com/kiraplays_yt/tip</b> and preview all Iconic & Mysterious outfits in 3D Spotlight mode. Automatic paid outfit unlocks are safely disabled until a signed webhook payment gateway is enabled on the server.
-                </p>
-                <div id="payment-security-status-box" class="hidden p-2.5 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 font-bold text-[11px]"></div>
-            </div>
-
-            <div class="flex flex-col sm:flex-row gap-2.5 pt-1">
-                <a id="btn-open-streamlabs-link" href="https://streamlabs.com/kiraplays_yt/tip" target="_blank" rel="noopener noreferrer" class="flex-1 pill-btn py-3 rounded-2xl bg-gradient-to-r from-indigo-500 to-purple-600 text-white font-extrabold text-xs sm:text-sm text-center flex items-center justify-center gap-1.5">
-                    <i class="ph-fill ph-arrow-square-out text-lg"></i>
-                    <span>1. Open Streamlabs to Pay</span>
-                </a>
-                <button id="btn-confirm-payment-unlock" class="flex-1 pill-btn py-3 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-extrabold text-xs sm:text-sm flex items-center justify-center gap-1.5">
-                    <i class="ph-fill ph-check-circle text-lg"></i>
-                    <span>2. Complete & Unlock Outfit</span>
-                </button>
-            </div>
-        </div>
-    </div>
-
-    <!-- ===================================================================== -->
     <!-- AESTHETIC POSTCARD SNAPSHOT MODAL -->
     <!-- ===================================================================== -->
     <div id="postcard-modal" class="fixed inset-0 z-40 hidden items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
@@ -1390,7 +1267,12 @@
     <script type="module">
         import {coats,defaultName} from './js/maine-coats.js';
         import {loadMaineCoon,mountMaineCoon} from './js/maine-coon.js';
-        import {loadWorld,place,hasModel,stage,skyline} from './js/world-models.js';
+        import {scenery} from './js/scenery-physics.js';
+        import {sweep} from './js/solids.js';
+        import {chaseCamera,cameraSettings,turn} from './js/chase-camera.js';
+        const physical=scenery(THREE),chase=chaseCamera();
+        let arenaSolids=[];
+        import {loadWorld,place,tokenModel,hasModel,stage,skyline} from './js/world-models.js';
         const worldReady=loadWorld(THREE);
         const modelReady=loadMaineCoon(THREE).then(()=>true).catch(error=>{
             console.warn('Maine Coon unavailable. Using the built-in cats.',error);
@@ -1972,7 +1854,7 @@
         const audio = new CozyCatAudio();
 
         // ============================================================================
-        // 2. 8 MAINE COON COATS + 41 OUTFITS + 12 HATS
+        // 2. 8 MAINE COON COATS + 30 ARTIFACTS + 12 HATS
         // ============================================================================
         const CAT_BREEDS = {
             smokey: {
@@ -2069,87 +1951,53 @@
         }
 
         // ============================================================================
-        // 42 TOTAL OUTFITS (INCLUDING 10 COMPLETELY DISTINCT ICONIC OUTFITS + 1 MYSTERIOUS)
-        // ============================================================================
+        // Equipment uses the original entitlement ids in existing saves and network messages.
         const CAT_OUTFITS = [
-            { id: 'none', name: 'Natural Fluffy Coat', tier: 'Starter', reqLevel: 1, reqPoints: 0, primary: 0xff4d79, accent: 0xffd166, style: 'none', desc: 'Show the full mane, chest ruff and plume tail.' },
-
-            // ---------------- 10 COMMON OUTFITS (Easy Points: 100 - 350) ----------------
-            { id: 'com_1', name: 'Ruby Sailor Uniform', tier: 'Common', reqLevel: 1, reqPoints: 100, primary: 0x1d3557, accent: 0xe63946, style: 'sailor', desc: 'Navy pleated sailor tunic with a bright ruby-red chest bow & white collar stripes!' },
-            { id: 'com_2', name: 'Strawberry Knit Cardigan', tier: 'Common', reqLevel: 1, reqPoints: 125, primary: 0xff4d6d, accent: 0xffe066, style: 'sweater', desc: 'Rich berry-pink chunky knit sweater dotted with golden strawberry seeds & frills!' },
-            { id: 'com_3', name: 'Bumblebee Striped Hoodie', tier: 'Common', reqLevel: 1, reqPoints: 150, primary: 0xffbe0b, accent: 0x2b1d0e, style: 'bee', desc: 'Vibrant honey-gold & espresso stripes with translucent buzzing bee wings!' },
-            { id: 'com_4', name: 'Mint Polka-Dot Pinafore', tier: 'Common', reqLevel: 1, reqPoints: 175, primary: 0x06d6a0, accent: 0xffffff, style: 'apron', desc: 'Fresh mint-green flared skirt dress with crisp snow-white polka dots!' },
-            { id: 'com_5', name: 'Cozy Lavender Pajama Set', tier: 'Common', reqLevel: 1, reqPoints: 200, primary: 0x9b5de5, accent: 0xfee440, style: 'sweater', desc: 'Dreamy violet fleece nightshirt embroidered with glowing yellow crescent moons!' },
-            { id: 'com_6', name: 'Sunny Sunflower Overalls', tier: 'Common', reqLevel: 1, reqPoints: 225, primary: 0x118ab2, accent: 0xffd166, style: 'apron', desc: 'Denim-blue farmer overalls with a big blooming golden sunflower chest badge!' },
-            { id: 'com_7', name: 'Peach Gingham Maid Apron', tier: 'Common', reqLevel: 1, reqPoints: 250, primary: 0xff758f, accent: 0xffffff, style: 'apron', desc: 'Sweet café maid frilly dress with a giant snow-white waist ribbon!' },
-            { id: 'com_8', name: 'Sky Blue Raincoat & Bow', tier: 'Common', reqLevel: 1, reqPoints: 280, primary: 0x00bbf9, accent: 0xffbe0b, style: 'cape', desc: 'Glossy cerulean-blue rain poncho with sunny yellow ducky buttons!' },
-            { id: 'com_9', name: 'Cherry Blossom Haori Jacket', tier: 'Common', reqLevel: 1, reqPoints: 310, primary: 0xff85a1, accent: 0x5c0029, style: 'kimono', desc: 'Festival pink haori coat with crimson cuffs and a braided waist cord!' },
-            { id: 'com_10', name: 'Marshmallow Puffer Vest', tier: 'Common', reqLevel: 1, reqPoints: 350, primary: 0xf15bb5, accent: 0x00f5d4, style: 'sweater', desc: 'Quilted bubblegum-pink winter puffer jacket with neon mint collar trim!' },
-
-            // ---------------- 10 RARE OUTFITS (Level 6+ & Points: 700 - 1400) ----------------
-            { id: 'rare_1', name: 'Royal Crimson Velvet Cape', tier: 'Rare', reqLevel: 6, reqPoints: 700, primary: 0xd90429, accent: 0xffd166, style: 'royal', desc: 'Deep crimson velvet monarch mantle with spotted ermine fur & gold shoulder epaulettes!' },
-            { id: 'rare_2', name: 'Emerald Forest Ranger Cloak', tier: 'Rare', reqLevel: 6, reqPoints: 780, primary: 0x2d6a4f, accent: 0x95d5b2, style: 'cape', desc: 'Elven woodland cloak clasped with a glowing emerald leaf brooch & quiver!' },
-            { id: 'rare_3', name: 'Sapphire Starlight Kimono', tier: 'Rare', reqLevel: 6, reqPoints: 850, primary: 0x1d4ed8, accent: 0xfbbf24, style: 'kimono', desc: 'Rich cobalt-blue silk kimono with a grand golden brocade Obi back bow!' },
-            { id: 'rare_4', name: 'Amethyst Witch Academy Robe', tier: 'Rare', reqLevel: 6, reqPoints: 920, primary: 0x5a189a, accent: 0x00f5d4, style: 'wizard', desc: 'Arcane purple spellcaster robes with 4 orbiting cyan magic crystal runes!' },
-            { id: 'rare_5', name: 'Golden Pharaoh Collar & Linen', tier: 'Rare', reqLevel: 6, reqPoints: 1000, primary: 0xf59e0b, accent: 0x0284c7, style: 'royal', desc: 'Ancient Egyptian broad gold & lapis lazuli collar with royal pleated tunic!' },
-            { id: 'rare_6', name: 'Arctic Fox Fur-Trimmed Parka', tier: 'Rare', reqLevel: 6, reqPoints: 1080, primary: 0x0ea5e9, accent: 0xffffff, style: 'royal', desc: 'Glacier-blue expedition coat with plush snow-white fur collar & crystalgems!' },
-            { id: 'rare_7', name: 'Steampunk Brass Gear Vest', tier: 'Rare', reqLevel: 6, reqPoints: 1160, primary: 0x78350f, accent: 0xfbbf24, style: 'armor', desc: 'Victorian mahogany tailored coat with spinning golden clockwork gears on the back!' },
-            { id: 'rare_8', name: 'Coral Mermaid Scale Gown', tier: 'Rare', reqLevel: 6, reqPoints: 1240, primary: 0xec4899, accent: 0x2dd4bf, style: 'kimono', desc: 'Shimmering pearl-pink & turquoise ruffled sea-princess gown with shell bow!' },
-            { id: 'rare_9', name: 'Jade Dragon Martial Tunic', tier: 'Rare', reqLevel: 6, reqPoints: 1320, primary: 0x059669, accent: 0xfacc15, style: 'armor', desc: 'Master emerald kung-fu tunic with golden dragon shoulder guards & sash!' },
-            { id: 'rare_10', name: 'Rose-Gold Ballerina Tutu', tier: 'Rare', reqLevel: 6, reqPoints: 1400, primary: 0xf43f5e, accent: 0xfde047, style: 'tutu', desc: 'Multi-layered sparkling rose-gold Swan Lake tutu skirt with crystal bodice!' },
-
-            // ---------------- 10 LEGENDARY OUTFITS (Level 10+ & Points: 2200 - 4000) ----------------
-            { id: 'leg_1', name: 'Celestial Valkyrie Golden Armor', tier: 'Legendary', reqLevel: 10, reqPoints: 2200, primary: 0xfbbf24, accent: 0xffffff, style: 'valkyrie', desc: 'Radiant golden battle cuirass with sweeping white feathered angel wings!' },
-            { id: 'leg_2', name: 'Cyber-Neko Neon Holo-Suit', tier: 'Legendary', reqLevel: 10, reqPoints: 2400, primary: 0x111827, accent: 0x00f5d4, style: 'cyber', desc: 'Futuristic neon-cyan mech armor with holographic visor & plasma thrusters!' },
-            { id: 'leg_3', name: 'Astral Nine-Tail Kitsune Regalia', tier: 'Legendary', reqLevel: 10, reqPoints: 2600, primary: 0xdc2626, accent: 0xfacc15, style: 'kitsune', desc: 'Sacred shrine deity vestments with 9 glowing golden spirit-fire tails!' },
-            { id: 'leg_4', name: 'Solar Phoenix Flame Mantle', tier: 'Legendary', reqLevel: 10, reqPoints: 2800, primary: 0xea580c, accent: 0xfef08a, style: 'valkyrie', desc: 'Blazing sunfire armor with radiant ember-orange & gold phoenix wings!' },
-            { id: 'leg_5', name: 'Lunar Eclipse Shadow Plate', tier: 'Legendary', reqLevel: 10, reqPoints: 3000, primary: 0x311042, accent: 0xc084fc, style: 'cyber', desc: 'Obsidian night-knight armor with crescent moon blades & violet nebula halo!' },
-            { id: 'leg_6', name: 'Crystal Paladin Winged Cuirass', tier: 'Legendary', reqLevel: 10, reqPoints: 3200, primary: 0x2563eb, accent: 0x67e8f9, style: 'valkyrie', desc: 'Diamond-forged paladin plate with shimmering ice-crystal wings!' },
-            { id: 'leg_7', name: 'Nebula Archmage Floating Runes', tier: 'Legendary', reqLevel: 10, reqPoints: 3400, primary: 0x4c1d95, accent: 0xf472b6, style: 'wizard', desc: 'Grand cosmic vestments surrounded by a ring of 6 levitating starlight crystals!' },
-            { id: 'leg_8', name: 'Void Walker Chrono Coat', tier: 'Legendary', reqLevel: 10, reqPoints: 3600, primary: 0x0f172a, accent: 0x38bdf8, style: 'cyber', desc: 'Time-traveler trench armor with floating golden clock-rings & warp thrusters!' },
-            { id: 'leg_9', name: 'Sakura Empress Imperial Robes', tier: 'Legendary', reqLevel: 10, reqPoints: 3800, primary: 0xdb2777, accent: 0xfde047, style: 'kitsune', desc: 'Layered imperial pink-and-gold silk robes with 9 blooming blossom tails!' },
-            { id: 'leg_10', name: 'Thunder Raijin Storm Drums', tier: 'Legendary', reqLevel: 10, reqPoints: 4000, primary: 0x4f46e5, accent: 0xfacc15, style: 'raijin', desc: 'Crackle with electric-indigo armor and a floating ring of golden thunder drums!' },
-
-            // ---------------- 10 ICONIC STORE OUTFITS (EACH HAS A UNIQUE 3D SILHOUETTE & ARCHITECTURE!) ----------------
-            { id: 'iconic_1',  name: '✨ Seraphim Six-Winged Empress', tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0xfbbf24, accent: 0xf43f5e, style: 'iconic_1',  desc: '6 sweeping multi-layered golden feathered seraph wings, levitating sacred sunburst halo & cathedral plates!' },
-            { id: 'iconic_2',  name: '🐉 Sakura Dragon Sovereign',     tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0xec4899, accent: 0xfde047, style: 'iconic_2',  desc: 'Coiling 3D Eastern Jade-and-Sakura Dragon wrapping your cat, glowing dragon horns & floating pearl orbs!' },
-            { id: 'iconic_3',  name: '🌌 Cosmic Supernova Monarch',    tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0x3b0764, accent: 0x00f5d4, style: 'iconic_3',  desc: 'Gyroscopic intersecting Saturn rings, black-hole chest core & orbiting miniature planets with moons!' },
-            { id: 'iconic_4',  name: '🔥 Solar Phoenix Immortal',      tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0xf97316, accent: 0xfef08a, style: 'iconic_4',  desc: 'Sweeping upward-curved blazing phoenix fire-plumes, 5 long peacock-flame tail feathers & solar crest!' },
-            { id: 'iconic_5',  name: '👑 Royal Maharaja Golden Howdah',tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0x991b1b, accent: 0xfbbf24, style: 'iconic_5',  desc: 'Opulent crimson & gold zardozi sherwani with a 3D royal silk canopy umbrella (Chhatri) & twin peacock fans!' },
-            { id: 'iconic_6',  name: '🤖 Neon Cyber-Shogun Mecha',     tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0x111827, accent: 0xff007f, style: 'iconic_6',  desc: 'Heavy twin shoulder plasma cannons, 4 floating V-fin drone funnels, twin laser katanas & holo-visor!' },
-            { id: 'iconic_7',  name: '❄️ Aurora Borealis Ice Palace',  tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0x06b6d4, accent: 0xa855f7, style: 'iconic_7',  desc: 'Towering levitating 3D ice-crystal cathedral spires, giant spinning snowflake mandala & aurora ribbons!' },
-            { id: 'iconic_8',  name: '☀️ Sun-God Ra Solar Barque',     tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0xd97706, accent: 0x0284c7, style: 'iconic_8',  desc: 'Levitating golden Egyptian pyramids, twin Uraeus cobras, hovering Ankh crosses & blazing Eye of Ra disk!' },
-            { id: 'iconic_9',  name: '🧜‍♀️ Abyssal Siren Kraken Throne', tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0x0284c7, accent: 0x5eead4, style: 'iconic_9',  desc: 'Giant open pearl clamshell throne behind your cat, golden Poseidon trident, coral antlers & sea fins!' },
-            { id: 'iconic_10', name: '🌈 Bifrost Prism Pegasus Valkyrie', tier: 'Iconic', priceINR: 100, priceUSD: 1.06, primary: 0xdb2777, accent: 0x38bdf8, style: 'iconic_10', desc: 'Overarching 7-color 3D Rainbow Bridge arch over your cat, fluffy cloud pillars & prism pegasus wings!' },
-
-            // ---------------- 1 MYSTERIOUS OUTFIT (₹200 INR / $2.12 USD - Double Iconic Cost) ----------------
-            {
-                id: 'mysterious_omniverse',
-                name: '✨ THE ETERNAL OMEGA CELESTIAL DEITY ✨',
-                tier: 'Mysterious',
-                priceINR: 200,
-                priceUSD: 2.12,
-                primary: 0xff007f,
-                accent: 0x00f5d4,
-                style: 'mysterious_god',
-                desc: 'THE ULTIMATE MYSTERIOUS MASTERPIECE! 8 animated radiant prismatic wings, rotating planetary astrolabe halo, floating cosmic guardian kittens orbiting you, trailing galaxy carpet & divine crown crest!'
-            }
+            {id:'none',name:'No artifact',tier:'Starter',primary:0xff4d79,accent:0xffd166,desc:'Keep your shoulders clear.'},
+            {id:'com_1',model:'leaf',name:'Willow Leaf',tier:'Common',reqLevel:1,reqPoints:100,primary:0x1d3557,accent:0xe63946,desc:'Floating shoulder charm'},
+            {id:'com_2',model:'seashell',name:'Pearl Coast Shell',tier:'Common',reqLevel:1,reqPoints:125,primary:0xff4d6d,accent:0xffe066,desc:'Floating shoulder charm'},
+            {id:'com_3',model:'spinning-coin',name:'Lucky Coin',tier:'Common',reqLevel:1,reqPoints:150,primary:0xffbe0b,accent:0x2b1d0e,desc:'Floating shoulder charm'},
+            {id:'com_4',model:'heart-pickup',name:'Heart of Eden',tier:'Common',reqLevel:1,reqPoints:175,primary:0x06d6a0,accent:0xffffff,desc:'Floating shoulder charm'},
+            {id:'com_5',model:'feather-collectible',name:'Wind Feather',tier:'Common',reqLevel:1,reqPoints:200,primary:0x9b5de5,accent:0xfee440,desc:'Floating shoulder charm'},
+            {id:'com_6',model:'key',name:'Attic Key',tier:'Common',reqLevel:1,reqPoints:225,primary:0x118ab2,accent:0xffd166,desc:'Floating shoulder charm'},
+            {id:'com_7',model:'scroll',name:'Captain’s Scroll',tier:'Common',reqLevel:1,reqPoints:250,primary:0xff758f,accent:0xffffff,desc:'Floating shoulder charm'},
+            {id:'com_8',model:'acorn',name:'Forest Acorn',tier:'Common',reqLevel:1,reqPoints:280,primary:0x00bbf9,accent:0xffbe0b,desc:'Floating shoulder charm'},
+            {id:'com_9',model:'lantern',name:'Trail Lantern',tier:'Common',reqLevel:1,reqPoints:310,primary:0xff85a1,accent:0x5c0029,desc:'Floating shoulder charm'},
+            {id:'com_10',model:'sheriff-badge',name:'Village Marshal',tier:'Common',reqLevel:1,reqPoints:350,primary:0xf15bb5,accent:0x00f5d4,desc:'Floating shoulder charm'},
+            {id:'rare_1',model:'potion-bottle',name:'Moonlight Elixir',tier:'Rare',reqLevel:6,reqPoints:700,primary:0xd90429,accent:0xffd166,desc:'Floating shoulder charm'},
+            {id:'rare_2',model:'ancient-coin',name:'Forgotten Doubloon',tier:'Rare',reqLevel:6,reqPoints:780,primary:0x2d6a4f,accent:0x95d5b2,desc:'Floating shoulder charm'},
+            {id:'rare_3',model:'pocket-watch',name:'Clockmaker’s Watch',tier:'Rare',reqLevel:6,reqPoints:850,primary:0x1d4ed8,accent:0xfbbf24,desc:'Floating shoulder charm'},
+            {id:'rare_4',model:'gem',name:'Cave Jewel',tier:'Rare',reqLevel:6,reqPoints:920,primary:0x5a189a,accent:0x00f5d4,desc:'Floating shoulder charm'},
+            {id:'rare_5',model:'medal-pickup',name:'Champion Medal',tier:'Rare',reqLevel:6,reqPoints:1000,primary:0xf59e0b,accent:0x0284c7,desc:'Floating shoulder charm'},
+            {id:'rare_6',model:'glow-jar-lantern',name:'Firefly Jar',tier:'Rare',reqLevel:6,reqPoints:1080,primary:0x0ea5e9,accent:0xffffff,desc:'Floating shoulder charm'},
+            {id:'rare_7',model:'crystal-ball',name:'Oracle’s Glass',tier:'Rare',reqLevel:6,reqPoints:1160,primary:0x78350f,accent:0xfbbf24,desc:'Floating shoulder charm'},
+            {id:'rare_8',model:'energy-crystal',name:'Storm Crystal',tier:'Rare',reqLevel:6,reqPoints:1240,primary:0xec4899,accent:0x2dd4bf,desc:'Floating shoulder charm'},
+            {id:'rare_9',model:'star-pickup',name:'Fallen Star',tier:'Rare',reqLevel:6,reqPoints:1320,primary:0x059669,accent:0xfacc15,desc:'Floating shoulder charm'},
+            {id:'rare_10',model:'spell-book',name:'Whispering Grimoire',tier:'Rare',reqLevel:6,reqPoints:1400,primary:0xf43f5e,accent:0xfde047,desc:'Floating shoulder charm'},
+            {id:'leg_1',model:'magic-orb',name:'Seventh Moon',tier:'Legendary',reqLevel:10,reqPoints:2200,primary:0xfbbf24,accent:0xffffff,desc:'Floating shoulder charm'},
+            {id:'leg_2',model:'fantasy-diamond',name:'Atlantis Diamond',tier:'Legendary',reqLevel:10,reqPoints:2400,primary:0x111827,accent:0x00f5d4,desc:'Floating shoulder charm'},
+            {id:'leg_3',model:'hourglass-magic',name:'Sands of Time',tier:'Legendary',reqLevel:10,reqPoints:2600,primary:0xdc2626,accent:0xfacc15,desc:'Floating shoulder charm'},
+            {id:'leg_4',model:'ringed-planet',name:'Saturn’s Promise',tier:'Legendary',reqLevel:10,reqPoints:2800,primary:0xea580c,accent:0xfef08a,desc:'Floating shoulder charm'},
+            {id:'leg_5',model:'fairy-lantern',name:'Fae Lantern',tier:'Legendary',reqLevel:10,reqPoints:3000,primary:0x311042,accent:0xc084fc,desc:'Floating shoulder charm'},
+            {id:'leg_6',model:'dragon-egg',name:'Sleeping Dragon',tier:'Legendary',reqLevel:10,reqPoints:3200,primary:0x2563eb,accent:0x67e8f9,desc:'Floating shoulder charm'},
+            {id:'leg_7',model:'magic-wand',name:'Wishing Wand',tier:'Legendary',reqLevel:10,reqPoints:3400,primary:0x4c1d95,accent:0xf472b6,desc:'Floating shoulder charm'},
+            {id:'leg_8',model:'golden-idol',name:'Sun Temple Idol',tier:'Legendary',reqLevel:10,reqPoints:3600,primary:0x0f172a,accent:0x38bdf8,desc:'Floating shoulder charm'},
+            {id:'leg_9',model:'crystal-cluster-magic',name:'Aurora Shards',tier:'Legendary',reqLevel:10,reqPoints:3800,primary:0xdb2777,accent:0xfde047,desc:'Floating shoulder charm'},
+            {id:'leg_10',model:'magic-chest-glowing',name:'Pirate King’s Cache',tier:'Legendary',reqLevel:10,reqPoints:4000,primary:0x4f46e5,accent:0xfacc15,desc:'Floating shoulder charm'},
         ];
-
-        // 12 CUTE DETAILED HEADWEAR ACCESSORIES (With Names)
-        const CAT_HATS = [
-            { id: 'none',      name: 'No Headwear',               icon: '🐾' },
-            { id: 'crown',     name: 'Royal Diamond Crown',       icon: '👑' },
-            { id: 'sakura',    name: 'Twin Sakura Blossoms',      icon: '🌸' },
-            { id: 'frog',      name: 'Kawaii Froggy Beret',       icon: '🐸' },
-            { id: 'halo',      name: 'Floating Star Halo',        icon: '😇' },
-            { id: 'sprout',    name: 'Twin Leaf Sprout',          icon: '🌱' },
-            { id: 'tiara',     name: 'Angel Feather Headband',    icon: '🪽' },
-            { id: 'beret',     name: 'Strawberry Cream Beret',    icon: '🍓' },
-            { id: 'nightcap',  name: 'Sleepy Moon Wizard Hat',    icon: '🌙' },
-            { id: 'kitsune',   name: 'Golden Kitsune Fox Mask',   icon: '🦊' },
-            { id: 'unicorn',   name: 'Crystal Unicorn Horn',      icon: '🦄' },
-            { id: 'chef',      name: 'Cozy Patissier Chef Toque', icon: '👩‍🍳' }
+        const CAT_HATS=[
+            {id:'none',name:'No Headwear',icon:'🐾'},
+            {id:'crown',model:'crown',name:'Royal Crown',icon:'👑',width:1.38},
+            {id:'sakura',model:'straw-hat',name:'Sunflower Straw Hat',icon:'🌻',width:2.26},
+            {id:'frog',model:'baseball-cap',name:'Ballpark Cap',icon:'🧢',width:1.83},
+            {id:'halo',model:'top-hat',name:'Midnight Top Hat',icon:'🎩',width:1.9},
+            {id:'sprout',model:'cowboy-hat',name:'Frontier Hat',icon:'🤠',width:2.25},
+            {id:'tiara',model:'pirate-hat',name:'Captain’s Tricorn',icon:'🏴‍☠️',width:2.32},
+            {id:'beret',model:'party-hat',name:'Party Cone',icon:'🎉',width:1.24},
+            {id:'nightcap',model:'wizard-hat',name:'Stargazer Hat',icon:'🌙',width:2.22},
+            {id:'kitsune',model:'witch-hat',name:'Hollow Witch Hat',icon:'🔮',width:2.3},
+            {id:'unicorn',model:'viking-helmet',name:'Viking Helmet',icon:'🛡️',width:2.28},
+            {id:'chef',model:'chef-hat',name:'Bakery Toque',icon:'🧑‍🍳',width:1.55},
         ];
 
         // 5 DISTINCT LEVEL BIOMES (Unique Layouts, Obstacles, Sky & Platform Colors)
@@ -2218,15 +2066,6 @@
             { id: 'sa',     name: 'South America (São Paulo)',       flag: '🌴', ping: '72ms', players: 51 }
         ];
 
-        const CURRENCY_RATES = {
-            INR: { symbol: '₹', iconic: '100 INR',  mystery: '200 INR' },
-            USD: { symbol: '$', iconic: '1.06 USD', mystery: '2.12 USD' },
-            EUR: { symbol: '€', iconic: '0.98 EUR', mystery: '1.96 EUR' },
-            GBP: { symbol: '£', iconic: '0.84 GBP', mystery: '1.68 GBP' },
-            JPY: { symbol: '¥', iconic: '160 JPY',  mystery: '320 JPY' },
-            AED: { symbol: 'AED ', iconic: '3.90',  mystery: '7.80' }
-        };
-
         // ============================================================================
         // 3. PERSISTENT SAVE SYSTEM & MID-GAME DISCONNECT / QUIT PENALTY
         // ============================================================================
@@ -2245,7 +2084,6 @@
         let spotlightPreviewActive = false;
         let spotlightPointerStart = null;
         let spotlightOpenedAt = 0;
-        let pendingCheckoutOutfit = null;
         let multiplayerBridge = null;
 
         function onSpotlightPointerDown(e) {
@@ -2431,7 +2269,7 @@
     activeMissions = [
         {
             id: 'yarn',
-            text: `Collect ${targetYarn} Golden Yarn`,
+            text: `Collect ${targetYarn} Yarn`,
             current: 0,
             target: targetYarn,
             done: false
@@ -2563,7 +2401,7 @@
         const scene = new THREE.Scene();
         scene.fog = new THREE.FogExp2(0xffdfeb, 0.0032);
 
-        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.5, 450);
+        const camera = new THREE.PerspectiveCamera(48, window.innerWidth / window.innerHeight, 0.12, 450);
         camera.position.set(0, 18, 30);
 
         const hemiLight = new THREE.HemisphereLight(0xfff5f8, 0xd8b4e2, 0.98);
@@ -2808,9 +2646,8 @@
         }
 
         // Rebuilds Level Biome Theme, Trees, Bounce Pads, Mines & Sweepers for the Current Level & Round!
-        const sightProps=[];
         function rebuildArenaObstacles() {
-            sightProps.length=0;
+            physical.invalidate();
             while (obstaclesGroup.children.length > 0) {
                 const obstacle = obstaclesGroup.children[0];
                 disposeCatVisualGroup(obstacle);
@@ -2823,6 +2660,8 @@
             const biome = {...getBiomeForLevel(arenaLevel())};
             const match=gameStarted&&!explore.active,id=match?venueIndex():0;
             const layout=arenaLayout(arenaLevel(), currentRound,id);
+            arenaSolids=layout.solids;
+            obstaclesGroup.userData.blocks=match?layout.beams.map(b=>({x:b.x,z:b.z,radius:1.84,height:2.23})):[];
             if(match){
                 stars.visible=id===1||id===4;
                 const [name,skyTop,fogColor,rimColor,sweeperColor]=venues[id];
@@ -2857,7 +2696,7 @@
             if(match)skyline(THREE,obstaclesGroup,id,low);
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 30; i++) {
-                if(match&&(id||i%3))continue;
+                if(match&&!layout.trunks.some(p=>p.i===i))continue;
                 const angle = (i / 30) * Math.PI * 2 + (arenaLevel() * 0.2);
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
@@ -2871,7 +2710,6 @@
                 prop.position.set(x,explore.active?elevation(x,z):0,z);
                 prop.rotation.y=i*2.39996;
                 prop.scale.y*=.86+.24*Math.sin(i*13.5+1);
-                sightProps.push({mesh:prop,r:3.85*prop.scale.x,h:9*prop.scale.y});
                 obstaclesGroup.add(prop);
             }
 
@@ -2885,7 +2723,6 @@
                     cap.scale.y=2.46/cap.userData.dim[1];
                 }
                 shroom.position.set(x, explore.active?elevation(x,z):0, z);
-                sightProps.push({mesh:shroom,r:2.6,h:2.5});
                 obstaclesGroup.add(shroom);
                 bouncyMushrooms.push({ mesh: shroom, x, z, radius: 2.5, bounceScale: 1.0 });
             }
@@ -3477,148 +3314,6 @@
         const viewMatrix = new THREE.Matrix4();
         const catBounds = new THREE.Sphere(new THREE.Vector3(),4);
 
-        // One small, seamless fabric swatch per design, shared by all breeds.
-        const fabricMaps = new Map();
-        function outfitFabric({id, style, primary, accent}) {
-            if (fabricMaps.has(id)) return fabricMaps.get(id);
-            const canvas = document.createElement('canvas');
-            canvas.width = 512;
-            canvas.height = 256;
-            const c = canvas.getContext('2d');
-            const trim = '#' + new THREE.Color(accent).getHexString();
-            const ivory = '#fff4dd';
-            c.fillStyle = '#' + new THREE.Color(primary).getHexString();
-            c.fillRect(0,0,512,256);
-            function band(y,h,color) {
-                c.fillStyle=color;
-                c.fillRect(0,y,512,h);
-            }
-            function oval(x,y,w,h,color,angle=0) {
-                c.fillStyle=color;
-                c.beginPath();
-                c.ellipse(x,y,w,h,angle,0,Math.PI*2);
-                c.fill();
-            }
-            function flower(x,y,petal,center,count) {
-                for (let i=0;i<count;i++) {
-                    const a=i*Math.PI*2/count;
-                    oval(x+6*Math.cos(a),y+6*Math.sin(a),5,3,petal,a);
-                }
-                oval(x,y,4,4,center);
-            }
-            function star(x,y) {
-                c.beginPath();
-                for (let i=0;i<10;i++) {
-                    const a=Math.PI*i/5-Math.PI/2, r=i%2?3:8;
-                    c.lineTo(x+r*Math.cos(a),y+r*Math.sin(a));
-                }
-                c.closePath();
-                c.fillStyle=trim;
-                c.fill();
-            }
-            if (style==='bee') {
-                for (let y=56;y<166;y+=38) band(y,16,trim);
-            } else if (id==='com_7' || id==='com_10') {
-                c.globalAlpha=.30;
-                for (let i=0;i<512;i+=32) {
-                    band(i,id==='com_7'?15:3,ivory);
-                    c.fillRect(i,0,id==='com_7'?15:3,256);
-                }
-            } else if (['sailor','cape','royal','tutu'].includes(style)) {
-                band(97,11,trim);
-                band(113,4,ivory);
-                if (style==='sailor') band(121,3,ivory);
-            } else {
-                for (let row=0;row<5;row++) for (let i=0;i<=12;i++) {
-                    const x=(i+.25+.5*(row%2))*512/12, y=33+row*29;
-                    if (id==='com_2') {
-                        oval(x,y,7,8,'#e64058');
-                        oval(x-3,y-7,5,2,'#639758',.52);
-                        oval(x+3,y-7,5,2,'#639758',-.52);
-                        oval(x-2,y-1,1,2,ivory);
-                        oval(x+2,y+3,1,2,ivory);
-                    } else if (id==='com_4') oval(x,y,5,5,ivory);
-                    else if (id==='com_6') flower(x,y,'#ffce35','#994624',8);
-                    else if (id==='com_9' || id==='leg_9') flower(x,y,ivory,trim,5);
-                    else if (id==='rare_8' || style==='armor') {
-                        c.strokeStyle=trim;
-                        c.lineWidth=2;
-                        c.beginPath();
-                        c.arc(x,y,21.5,0,Math.PI);
-                        c.stroke();
-                    } else if (style==='cyber') {
-                        c.fillStyle=trim;
-                        c.fillRect(x-16,y,30,3);
-                        c.fillRect(x+12,y-9,3,10);
-                    } else star(x,y);
-                }
-            }
-            c.globalAlpha=1;
-            if (style==='kimono') band(118,14,trim);
-            band(149,3,ivory);
-            band(155,10,trim);
-            c.strokeStyle=ivory;
-            c.setLineDash([5,4]);
-            c.lineWidth=1.4;
-            c.beginPath();
-            c.moveTo(0,159);
-            c.lineTo(512,159);
-            c.stroke();
-            const map = new THREE.CanvasTexture(canvas);
-            map.wrapS = THREE.RepeatWrapping;
-            fabricMaps.set(id,map);
-            return map;
-        }
-
-        // Follow the exact sculpted vertices, including the tucked belly and raised chest.
-        // Only the upper rows wear fabric. The belly, legs and tail retain their fur.
-        function dressTorso(body, design, group) {
-            if(design.id==='none')return;
-            const {widthSegments:cols,heightSegments:rows}=body.geometry.parameters;
-            const stride=cols+1;
-            const edge=Math.round(rows*.64);
-            const scale=body.scale.clone().multiplyScalar(1.045);
-            const surface=(col,row)=>new THREE.Vector3()
-                .fromBufferAttribute(body.geometry.attributes.position,row*stride+col)
-                .multiply(scale).add(body.position);
-            {
-                const cut=body.geometry.clone();
-                // The pole uses one triangle per segment. Interior rows use two.
-                cut.setDrawRange(0,cols*3*(2*edge-1));
-                const fabric=createPlushFurMaterial(design.primary,{surfaceMap:outfitFabric(design)});
-                const jacket=new THREE.Mesh(cut,fabric);
-                jacket.name='Fitted jacket';
-                jacket.scale.copy(scale);
-                jacket.position.copy(body.position);
-                jacket.castShadow=true;
-                group.add(jacket);
-            }
-            const edgePoints=Array.from({length:cols},(_,col)=>surface(col,edge));
-            const piping=new THREE.Mesh(new THREE.TubeGeometry(
-                new THREE.CatmullRomCurve3(edgePoints,true),cols*2,.025,7,true),
-                createPlushFurMaterial(design.accent));
-            group.add(piping);
-            const chest=surface(cols/4,edge-2);
-            const fastener=new THREE.Group();
-            fastener.position.copy(chest);
-            fastener.position.z+=.045;
-            group.add(fastener);
-            if (['sailor','apron','tutu','cape','kimono','sweater'].includes(design.style)) {
-                const ribbon=createPlushFurMaterial(design.accent);
-                for (const side of [-1,1]) {
-                    const loop=new THREE.Mesh(new THREE.SphereGeometry(1,14,10),ribbon);
-                    loop.scale.set(.155,.108,.084);
-                    loop.position.set(side*.14,.015,-.036);
-                    loop.rotation.z=side*.28;
-                    fastener.add(loop);
-                }
-            } else {
-                const bezel=new THREE.Mesh(new THREE.OctahedronGeometry(.162),createPlushFurMaterial(design.accent));
-                bezel.scale.z=.45;
-                fastener.add(bezel);
-            }
-        }
-
         class FluffyCatCharacter {
             constructor(id, name, breedKey = 'smokey', outfitKey = 'none', hatKey = 'crown', isLocal = false, isBot = false) {
                 this.id = id;
@@ -3736,21 +3431,21 @@
             buildUnconsciousStars() {
                 const grp = new THREE.Group();
                 grp.position.y = 2.75;
-                const starMat = new THREE.MeshBasicMaterial({ color: 0xffbe0b });
-                const roseMat = new THREE.MeshBasicMaterial({ color: 0xff2a6d });
-                for (let i = 0; i < 5; i++) {
-                    const a = (i / 5) * Math.PI * 2;
-                    const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.3, 0), i % 2 === 0 ? starMat : roseMat);
-                    star.position.set(Math.cos(a) * 1.2, 0, Math.sin(a) * 1.2);
-                    grp.add(star);
-                }
+                worldReady.then(()=>{
+                    for(let i=0;i<5;i++){
+                        const a=i*Math.PI*2/5,x=Math.cos(a)*1.2,z=Math.sin(a)*1.2;
+                        const tint=i%2?0xff2a6d:0xffbe0b;
+                        if(tokenModel(THREE,grp,'star-pickup',x,0,z,.66,tint))continue;
+                        const star=new THREE.Mesh(new THREE.OctahedronGeometry(.3),new THREE.MeshBasicMaterial({color:tint}));
+                        star.position.set(x,0,z);grp.add(star);
+                    }
+                });
                 return grp;
             }
 
             buildCatMesh() {
                 disposeCatVisualGroup(this.visualGroup);
                 this.visualGroup.clear();
-                this.mysteryDynamicGroup = null;
                 const breedKey = Object.hasOwn(CAT_BREEDS, this.breedKey) ? this.breedKey : 'smokey';
                 const cfg = CAT_BREEDS[breedKey];
                 const [bodyColor,bellyColor,patchColor1,patchColor2]=collection.find(i=>i.id===this.skin)?.colors ||
@@ -3765,53 +3460,17 @@
                 }
 
                 this.coatName=cfg.shortName;
-                const design=CAT_OUTFITS.find(o=>o.id===this.outfitKey)||CAT_OUTFITS[0];
-                this.maine=mountMaineCoon(THREE,this,cfg,[bodyColor,bellyColor,patchColor1,patchColor2],
-                    design.id==='none'?null:outfitFabric(design));
-                if(!this.maine){
-                    this.buildFallback(breedKey,cfg,bodyColor,bellyColor,patchColor1,patchColor2,sphere,add);
-                }
+                this.maine=mountMaineCoon(THREE,this,cfg,[bodyColor,bellyColor,patchColor1,patchColor2]);
+                if(!this.maine)this.buildFallback(breedKey,cfg,bodyColor,bellyColor,patchColor1,patchColor2,sphere,add);
                 const head=this.headGroup;
-                const offset=!this.maine&&cfg.shortLegs&&!cfg.sittingPose?-.14:0;
                 if(this.maine)head.scale.setScalar(.55);
-                this.outfitMesh = this.buildRichOutfitMesh(this.outfitKey, offset);
-                this.visualGroup.add(this.outfitMesh);
-                if(this.maine){
-                    this.outfitMesh.scale.set(.72,1,1.07);
-                    this.outfitMesh.position.set(0,.52,-.11);
-                }
-                this.hatMesh = this.buildHatAccessory(this.hatKey);
-                if (this.hatMesh) {
-                    this.hatMesh.position.set(0, this.maine?.60:.744, .035);
-                    head.add(this.hatMesh);
-                }
-                if (this.accessory==='bow') {
-                    const velvet=new THREE.MeshStandardMaterial({color:0xe72c68});
-                    const bow=new THREE.Group();
-                    bow.position.set(.68,.55,.53);
-                    bow.rotation.z=-.35;
-                    head.add(bow);
-                    for (const side of [-1,1]) {
-                        const loop=add(bow,sphere,velvet,side*.22,0,0);
-                        loop.scale.set(.23,.17,.11);
-                        loop.rotation.z=side*.25;
-                    }
-                    add(bow,sphere,new THREE.MeshStandardMaterial({color:0xffcb60}),0,0,.09).scale.setScalar(.116);
-                } else if (this.accessory==='wings') {
-                    const plume=new THREE.MeshStandardMaterial({color:0xc8efff,emissive:0x142444});
-                    for (const side of [-1,1]) for (let i=0;i<3;i++) {
-                        const wing=add(this.visualGroup,sphere,plume,side*((this.maine?.65:1.02)-.05*i),(this.maine?1.94:1.67)-i*.22,-.34);
-                        wing.scale.set(.18,.65-i*.08,.12);
-                        wing.rotation.z=-side*(.96+i*.24);
-                    }
-                } else if (this.accessory==='orbit') {
-                    const gold=new THREE.MeshStandardMaterial({color:0xffd342,emissive:0x783b0c});
-                    const ring=add(head,new THREE.TorusGeometry(1.32,.035,8,48),gold,0,.69,0);
-                    ring.rotation.set(Math.PI/2, .17, 0);
-                    for (const a of [.12,2.7,4.4]) {
-                        add(ring,new THREE.OctahedronGeometry(.135),gold,1.32*Math.cos(a),1.32*Math.sin(a),0);
-                    }
-                }
+                const hat=CAT_HATS.find(o=>o.id===this.hatKey);
+                this.hatMesh=hat?.model?place(head,hat.model,0,this.maine?.73:.74,-.11,[hat.width,1.9,hat.width]):null;
+                const relic=CAT_OUTFITS.find(o=>o.id===this.outfitKey);
+                this.relic=relic?.model?place(this.visualGroup,relic.model,1.08,1.96,-.4,[.69,.81,.69]):null;
+                if(this.accessory==='bow')place(head,'heart-pickup',-.65,.22,.5,[.62,.62,.4]);
+                if(this.accessory==='wings')place(this.visualGroup,'costume-wings',0,1.45,-.32,[3.24,1.54,.97]);
+                if(this.accessory==='orbit')place(this.visualGroup,'ringed-planet',-1.16,2.22,.04,[.86,.67,.7]);
                 this.breedScale = cfg.visualScale ?? 1;
                 this.visualGroup.scale.setScalar(this.breedScale);
             }
@@ -3937,18 +3596,10 @@
                         const hip = new THREE.Group();
                         hip.position.set(side * (front ? .323 : .417) * width, .83 + offset,
                             front ? (sitting ? .592 : .524) : sitting ? -.22 : -.588);
-                        // Tuck the upper limbs inside the fitted jacket.
-                        // The wrist stays over its paw throughout the stride.
-                        const inset = front && this.outfitKey !== 'none' ? (sitting ? .17 : .082) : 0;
+                        const inset=0;
                         const limb = add(hip, sphere, fur, 0, -.241 - .5 * offset, -.016-inset);
                         limb.scale.set(front ? .213 : .276, .47 + .5 * offset, front ? .23 : .342);
                         limb.rotation.x = front ? -.09-inset*1.9 : .14;
-                        if (!front && !sitting && this.outfitKey !== 'none') {
-                            limb.position.x = -side*.089;
-                            limb.position.z += .126;
-                            limb.rotation.z = side*.22;
-                            limb.rotation.x = .38;
-                        }
                         const foot = add(hip, pawGeo, pawMat, 0, .16 - hip.position.y, front ? .089 : .049);
                         foot.scale.set(.222 * pawSize, .178, .278 * pawSize);
                         foot.castShadow = limb.castShadow = true;
@@ -3967,507 +3618,6 @@
                 this.tailMesh.castShadow=true;
                 this.visualGroup.add(this.tailGroup);
 
-            }
-
-            buildRichOutfitMesh(outfitKey, legOffsetY = 0) {
-                const outfitCfg = CAT_OUTFITS.find(o => o.id === outfitKey) || CAT_OUTFITS[0];
-                const garment=new THREE.Group();
-                if(!this.maine)dressTorso(this.bodyMesh,outfitCfg,garment);
-                const st=outfitCfg.style;
-                if (['none','sailor','apron','sweater','kimono','cape','armor'].includes(st)) return garment;
-
-                // Keep decorative silhouettes independent of the fitted cloth.
-                const grp=new THREE.Group();
-                const seated=!this.maine&&!!CAT_BREEDS[this.breedKey].sittingPose;
-                const width=this.maine?1:this.bodyMesh.scale.x/.86;
-                grp.scale.set(.81*width,.83,seated ? .68 : .81);
-                grp.position.set(0,.22+legOffsetY,seated ? .02 : -.08);
-                garment.add(grp);
-                const priMat = new THREE.MeshStandardMaterial({
-                    color: outfitCfg.primary,
-                    roughness: 0.26,
-                    metalness: outfitCfg.tier === 'Legendary' || outfitCfg.tier === 'Iconic' || outfitCfg.tier === 'Mysterious' ? 0.48 : 0.15,
-                    emissive: outfitCfg.primary,
-                    emissiveIntensity: outfitCfg.tier === 'Iconic' || outfitCfg.tier === 'Mysterious' ? 0.26 : 0.08
-                });
-                const accMat = new THREE.MeshStandardMaterial({
-                    color: outfitCfg.accent,
-                    roughness: 0.2,
-                    metalness: 0.55,
-                    emissive: outfitCfg.accent,
-                    emissiveIntensity: 0.24
-                });
-                const whiteMat = new THREE.MeshLambertMaterial({ color: 0xffffff });
-
-                if (st==='bee') {
-                    const silk=new THREE.MeshStandardMaterial({color:0xc8f1ff,transparent:true,opacity:.82});
-                    for (const side of [-1,1]) {
-                        const wing=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),silk);
-                        wing.position.set(side*.83,1.45,-.42);
-                        wing.scale.set(.53,.09,.32);
-                        wing.rotation.z=side*.57;
-                        grp.add(wing);
-                    }
-                } else if (st==='tutu') {
-                    const frill=new THREE.TorusGeometry(.865,.105,10,96);
-                    const p=frill.attributes.position;
-                    for (let i=0;i<p.count;i++) {
-                        const a=Math.atan2(p.getY(i),p.getX(i));
-                        p.setZ(i,p.getZ(i)+.046*Math.cos(18*a));
-                    }
-                    frill.computeVertexNormals();
-                    const skirt=new THREE.Mesh(frill,createPlushFurMaterial(outfitCfg.accent));
-                    skirt.rotation.x=Math.PI/2;
-                    skirt.scale.set(width,seated ? .94 : 1.22,.73);
-                    skirt.position.set(0,this.maine?.84:this.bodyMesh.position.y-.085,this.maine?0:this.bodyMesh.position.z);
-                    garment.add(skirt);
-                } else if (st==='royal') {
-                    for (const side of [-1,1]) {
-                        const epaulet=new THREE.Mesh(new THREE.SphereGeometry(1,16,10),accMat);
-                        epaulet.position.set(side*.78,1.14,.08);
-                        epaulet.scale.set(.21,.115,.28);
-                        grp.add(epaulet);
-                    }
-                } else if (st === 'wizard' || st === 'raijin') {
-                    for (let i = 0; i < 6; i++) {
-                        const a = (i / 6) * Math.PI * 2;
-                        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.17, 0), accMat);
-                        orb.position.set(Math.cos(a) * 1.52, .87 + Math.sin(a * 2) * .16, Math.sin(a) * 1.32);
-                        grp.add(orb);
-                    }
-                } else if (st === 'valkyrie' || st === 'cyber' || st === 'kitsune') {
-                    [-1, 1].forEach(side => {
-                        for (let f = 0; f < 3; f++) {
-                            const feather = new THREE.Mesh(new THREE.SphereGeometry(1,12,10),f===1 ? priMat : accMat);
-                            feather.scale.set(.185,.83-f*.09,.12);
-                            feather.rotation.z = -side * (0.58 + f * 0.26);
-                            feather.position.set(side * (1.04 + f * 0.09), 1.48 - f * 0.16, -0.32);
-                            grp.add(feather);
-                        }
-                    });
-                    if (st === 'kitsune') {
-                        for (let t = -4; t <= 4; t++) {
-                            const kt = new THREE.Mesh(new THREE.SphereGeometry(1,12,10), t%2 ? accMat : priMat);
-                            kt.scale.set(.17,.82,.16);
-                            kt.rotation.z = -t * 0.26;
-                            kt.rotation.x = -0.45;
-                            kt.position.set(t * 0.16, 1.18, -1.06);
-                            grp.add(kt);
-                        }
-                    }
-
-                // =========================================================================
-                // 10 COMPLETELY DISTINCT 3D ICONIC OUTFITS (UNIQUE GEOMETRY FOR EVERY ONE!)
-                // =========================================================================
-                } else if (st === 'iconic_1') {
-                    // 1. SERAPHIM SIX-WINGED EMPRESS: 6 Sweeping Feathered Angel Wings + Sunburst Cathedral Halo + Floating Holy Chalice Orbs
-                    [-1, 1].forEach(side => {
-                        for (let w = 0; w < 3; w++) {
-                            const wing = new THREE.Mesh(new THREE.SphereGeometry(1,14,10), w % 2 === 0 ? accMat : priMat);
-                            wing.scale.set(.23,1.1-w*.1,.14);
-                            wing.rotation.z = -side * (0.38 + w * 0.34);
-                            wing.position.set(side * (1.06 + w * 0.12), 1.85 - w * 0.28, -0.45);
-                            grp.add(wing);
-                        }
-                    });
-                    const sunHalo = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.12, 14, 48), priMat);
-                    sunHalo.position.set(0, 2.24, -0.65);
-                    grp.add(sunHalo);
-                    for (let r = 0; r < 8; r++) {
-                        const a = (r / 8) * Math.PI * 2;
-                        const ray = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.55, 6), accMat);
-                        ray.position.set(Math.cos(a) * 2.05, 2.24 + Math.sin(a) * 2.05, -0.65);
-                        ray.rotation.z = a - Math.PI / 2;
-                        grp.add(ray);
-                    }
-
-                } else if (st === 'iconic_2') {
-                    // 2. SAKURA DRAGON SOVEREIGN: Coiling 3D Jade & Blossom Dragon wrapping around the cat + Dragon Head on Shoulder + Floating Dragon Pearls!
-                    const jadeMat = new THREE.MeshStandardMaterial({ color: 0x10b981, emissive: 0x059669, emissiveIntensity: 0.28, roughness: 0.2 });
-                    for (let seg = 0; seg < 18; seg++) {
-                        const t = seg / 17;
-                        const angle = (t-1) * Math.PI * 1.18;
-                        const radius = 1.54 - .44*Math.sin(t*Math.PI);
-                        const dSphere = new THREE.Mesh(new THREE.SphereGeometry(0.28 - t * 0.08, 12, 12), seg % 2 === 0 ? jadeMat : priMat);
-                        dSphere.position.set(Math.cos(angle) * radius, 0.52 + t * 1.72, Math.sin(angle) * radius);
-                        grp.add(dSphere);
-                        // Dorsal gold spine fin
-                        const spine = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.32, 6), accMat);
-                        spine.position.set(Math.cos(angle) * (radius + 0.18), 0.69 + t * 1.72, Math.sin(angle) * (radius + 0.18));
-                        grp.add(spine);
-                    }
-                    // Dragon Head & Golden Horns perched over right shoulder
-                    const dHead = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.45, 0.75), jadeMat);
-                    dHead.position.set(1.52, 2.25, .18);
-                    const horn1 = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.48, 8), accMat);
-                    horn1.position.set(1.39, 2.6, 0.2);
-                    const horn2 = horn1.clone(); horn2.position.x = 1.65;
-                    grp.add(dHead, horn1, horn2);
-
-                } else if (st === 'iconic_3') {
-                    // 3. COSMIC SUPERNOVA MONARCH: 3 Intersecting Gyroscopic Astrolabe Rings + Orbiting Ringed Saturn Planets!
-                    this.mysteryDynamicGroup = new THREE.Group();
-                    const ring1 = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.07, 12, 48), accMat);
-                    ring1.rotation.x = 1.41;
-                    const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.07, 12, 48), priMat);
-                    ring2.rotation.set(Math.PI / 2,0,.32);
-                    const ring3 = new THREE.Mesh(new THREE.TorusGeometry(2.25, 0.05, 12, 48), whiteMat);
-                    ring3.rotation.x = -1.42;
-                    ring1.position.y = ring2.position.y = ring3.position.y = .72;
-                    this.mysteryDynamicGroup.add(ring1, ring2, ring3);
-
-                    for (let p = 0; p < 4; p++) {
-                        const a = (p / 4) * Math.PI * 2;
-                        const planetGrp = new THREE.Group();
-                        const pl = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), p % 2 === 0 ? accMat : priMat);
-                        const satRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.52, 20), new THREE.MeshBasicMaterial({ color: 0xfde047, side: THREE.DoubleSide }));
-                        satRing.rotation.x = 1.1;
-                        planetGrp.add(pl, satRing);
-                        planetGrp.position.set(Math.cos(a) * 2.1, .66 + (p % 2) * .14, Math.sin(a) * 2.1);
-                        planetGrp.scale.setScalar(.69);
-                        this.mysteryDynamicGroup.add(planetGrp);
-                    }
-                    grp.add(this.mysteryDynamicGroup);
-
-                } else if (st === 'iconic_4') {
-                    // 4. SOLAR PHOENIX IMMORTAL: Upward-Sweeping Flame Plume Wings + 5 Giant Fan-Shaped Peacock Fire Tail Feathers!
-                    const redFireMat = new THREE.MeshBasicMaterial({ color: 0xdc2626 });
-                    // 5 Tall Peacock-Fan Fire Tail Plumes behind cat
-                    for (let t = -2; t <= 2; t++) {
-                        const plume = new THREE.Mesh(new THREE.ConeGeometry(0.28, 2.45, 10), t % 2 === 0 ? priMat : accMat);
-                        plume.position.set(t * 0.55, 1.85 - Math.abs(t) * 0.18, -1.25);
-                        plume.rotation.z = -t * 0.25;
-                        plume.rotation.x = -0.28;
-                        const eyeGem = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 10), redFireMat);
-                        eyeGem.position.set(t * 0.68, 2.55 - Math.abs(t) * 0.2, -1.42);
-                        grp.add(plume, eyeGem);
-                    }
-                    // Upward-Curling Flame Blades on Shoulders
-                    [-1, 1].forEach(side => {
-                        for (let b = 0; b < 4; b++) {
-                            const flame = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.5 - b * 0.15, 8), b % 2 === 0 ? accMat : redFireMat);
-                            flame.position.set(side * (1.2 + b * 0.22), 1.3 + b * 0.28, -0.2);
-                            flame.rotation.z = side * -0.35;
-                            grp.add(flame);
-                        }
-                    });
-
-                } else if (st === 'iconic_5') {
-                    // 5. ROYAL MAHARAJA GOLDEN HOWDAH: 3D Overhead Royal Silk Umbrella (Chhatri) + Gold Pillar + Twin Peacock Feather Fans!
-                    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 2.85, 10), accMat);
-                    pole.position.set(0, 2.1, -0.92);
-                    const canopy = new THREE.Mesh(new THREE.ConeGeometry(1.85, 0.72, 24), priMat);
-                    canopy.position.set(0, 3.45, -0.92);
-                    const canopyRim = new THREE.Mesh(new THREE.TorusGeometry(1.82, 0.09, 10, 32), accMat);
-                    canopyRim.rotation.x = Math.PI / 2;
-                    canopyRim.position.set(0, 3.12, -0.92);
-                    const spire = new THREE.Mesh(new THREE.OctahedronGeometry(0.25, 0), accMat);
-                    spire.position.set(0, 3.92, -0.92);
-                    grp.add(pole, canopy, canopyRim, spire);
-
-                    // Twin Royal Chauri Fans on sides
-                    [-1, 1].forEach(side => {
-                        const fan = new THREE.Mesh(new THREE.SphereGeometry(0.48, 14, 12), accMat);
-                        fan.scale.set(0.3, 1.4, 0.9);
-                        fan.position.set(side * 1.48, 1.85, -0.55);
-                        fan.rotation.z = -side * 0.45;
-                        grp.add(fan);
-                    });
-
-                } else if (st === 'iconic_6') {
-                    // 6. NEON CYBER-SHOGUN MECHA: Twin Over-Shoulder Plasma Cannons, 4 Floating Gundam V-Fins & Crossed Laser Katanas!
-                    const cyanNeon = new THREE.MeshBasicMaterial({ color: 0x00f5d4 });
-                    [-1, 1].forEach(side => {
-                        // Shoulder Mech Pod + Plasma Cannon Barrel
-                        const pod = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.55, 0.95), priMat);
-                        pod.position.set(side * 1.18, 1.58, -0.2);
-                        const barrel = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.18, 1.35, 12), accMat);
-                        barrel.rotation.x = Math.PI / 2 - 0.35;
-                        barrel.position.set(side * 1.18, 1.85, 0.35);
-                        // Crossed Laser Katana behind back
-                        const katana = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 2.7, 8), cyanNeon);
-                        katana.position.set(0, 1.65, -1.15);
-                        katana.rotation.z = side * 0.65;
-                        // Floating Wing Funnel Drones
-                        const funnel = new THREE.Mesh(new THREE.BoxGeometry(0.24, 1.65, 0.45), accMat);
-                        funnel.position.set(side * 1.85, 1.95, -0.65);
-                        funnel.rotation.z = -side * 0.42;
-                        grp.add(pod, barrel, katana, funnel);
-                    });
-
-                } else if (st === 'iconic_7') {
-                    // 7. AURORA BOREALIS ICE PALACE: 6 Levitating Ice-Crystal Spires + Giant 6-Pointed Snowflake Mandala Back Crest!
-                    const iceMat = new THREE.MeshStandardMaterial({ color: 0xa5f3fc, emissive: 0x06b6d4, emissiveIntensity: 0.35, transparent: true, opacity: 0.88, roughness: 0.1 });
-                    // Giant 6-Pointed Snowflake Mandala behind cat
-                    for (let b = 0; b < 3; b++) {
-                        const bar = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 3.6, 8), iceMat);
-                        bar.position.set(0, 1.85, -0.95);
-                        bar.rotation.z = (b / 3) * Math.PI;
-                        grp.add(bar);
-                    }
-                    // 6 Floating Crystal Obelisk Spires around cat
-                    for (let s = 0; s < 6; s++) {
-                        const a = (s-2.5)*.43;
-                        const spire = new THREE.Mesh(new THREE.ConeGeometry(0.24, 1.45, 5), s % 2 === 0 ? iceMat : accMat);
-                        spire.rotation.z=-a;
-                        spire.position.set(Math.sin(a)*1.63, 1.13+Math.cos(a)*1.4, -.91);
-                        grp.add(spire);
-                    }
-
-                } else if (st === 'iconic_8') {
-                    // 8. SUN-GOD RA SOLAR BARQUE: Blazing Golden Sun Disk Overhead + Levitating Gold Pyramids + Hovering Ankh Crosses!
-                    const sunDisk = new THREE.Mesh(new THREE.SphereGeometry(0.65, 20, 20), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-                    sunDisk.scale.set(1, 1, 0.35);
-                    sunDisk.position.set(0, 2.75, -0.75);
-                    const sunRing = new THREE.Mesh(new THREE.TorusGeometry(0.88, 0.1, 12, 32), priMat);
-                    sunRing.position.set(0, 2.75, -0.75);
-                    grp.add(sunDisk, sunRing);
-
-                    [-1, 1].forEach(side => {
-                        // Levitating Golden Pyramid
-                        const pyr = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.85, 4), priMat);
-                        pyr.position.set(side * 1.75, 1.65, 0.2);
-                        // Hovering Ankh Symbol
-                        const ankhLoop = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.06, 8, 16), accMat);
-                        ankhLoop.position.set(side * 1.45, 2.45, -0.4);
-                        const ankhStem = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.5, 0.1), accMat);
-                        ankhStem.position.set(side * 1.45, 2.05, -0.4);
-                        const ankhBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.1, 0.1), accMat);
-                        ankhBar.position.set(side * 1.45, 2.18, -0.4);
-                        grp.add(pyr, ankhLoop, ankhStem, ankhBar);
-                    });
-
-                } else if (st === 'iconic_9') {
-                    // 9. ABYSSAL SIREN KRAKEN THRONE: Giant Open Pearl Clamshell Backrest + Glowing Pearl + Golden Poseidon Trident!
-                    const shellMat = new THREE.MeshStandardMaterial({ color: 0xfbcfe8, emissive: 0xf472b6, emissiveIntensity: 0.2, roughness: 0.25 });
-                    for (let r = -3; r <= 3; r++) {
-                        const rib = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.08, 2.1, 10), shellMat);
-                        rib.position.set(r * 0.26, 1.65, -1.18);
-                        rib.rotation.z = -r * 0.18;
-                        rib.rotation.x = -0.25;
-                        grp.add(rib);
-                    }
-                    const giantPearl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 16), whiteMat);
-                    giantPearl.position.set(0, 1.35, -0.95);
-                    grp.add(giantPearl);
-
-                    // Golden Poseidon Trident on right side
-                    const goldTridentMat = new THREE.MeshStandardMaterial({ color: 0xfbbf24, metalness: 0.7, roughness: 0.2 });
-                    const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.6, 10), goldTridentMat);
-                    shaft.position.set(1.48, 1.55, 0.25);
-                    const prongC = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.55, 8), goldTridentMat);
-                    prongC.position.set(1.48, 2.95, 0.25);
-                    const prongL = prongC.clone(); prongL.position.x = 1.28;
-                    const prongR = prongC.clone(); prongR.position.x = 1.68;
-                    grp.add(shaft, prongC, prongL, prongR);
-
-                } else if (st === 'iconic_10') {
-                    // 10. BIFROST PRISM PEGASUS VALKYRIE: Overarching 3D Multi-Band Rainbow Bridge Arch + Fluffy Cloud Bases + Pegasus Wings!
-                    const rainbowHex = [0xff0055, 0xff9900, 0xffee00, 0x00e676, 0x00b0ff, 0x7c4dff];
-                    rainbowHex.forEach((col, idx) => {
-                        const arch = new THREE.Mesh(
-                            new THREE.TorusGeometry(1.65 + idx * 0.11, 0.055, 10, 40, Math.PI),
-                            new THREE.MeshBasicMaterial({ color: col })
-                        );
-                        arch.position.set(0, 1.15, -0.65);
-                        grp.add(arch);
-                    });
-                    // Fluffy Cloud Pillars at each end of the Rainbow Bridge
-                    [-1.85, 1.85].forEach(cx => {
-                        const cloudPuff = new THREE.Mesh(new THREE.SphereGeometry(0.52, 12, 12), whiteMat);
-                        cloudPuff.scale.set(1.3, 0.8, 1.1);
-                        cloudPuff.position.set(cx, 1.05, -0.65);
-                        grp.add(cloudPuff);
-                    });
-
-                } else if (st === 'mysterious_god') {
-                    // THE ETERNAL OMEGA CELESTIAL DEITY: 8 Radiant Prismatic Wings + Planetary Astrolabe Halo + Orbiting Cosmic Guardian Kittens + Galaxy Carpet!
-                    this.mysteryDynamicGroup = new THREE.Group();
-                    const rainbowColors = [0xff007f, 0xffbe0b, 0x00f5d4, 0x7209b7];
-                    [-1, 1].forEach(side => {
-                        for (let w = 0; w < 4; w++) {
-                            const wMat = new THREE.MeshBasicMaterial({ color: rainbowColors[w % rainbowColors.length] });
-                            const wing = new THREE.Mesh(new THREE.SphereGeometry(1,14,10), wMat);
-                            wing.scale.set(.23,1.1-w*.1,.14);
-                            wing.rotation.z = -side * (0.35 + w * 0.32);
-                            wing.position.set(side * (1.06 + w * 0.12), 1.9 - w * 0.24, -0.5);
-                            grp.add(wing);
-                        }
-                    });
-
-                    // Trailing Galaxy Carpet beneath paws
-                    const carpet = new THREE.Mesh(
-                        new THREE.CylinderGeometry(1.95, 2.15, 0.08, 32),
-                        new THREE.MeshBasicMaterial({ color: 0x3b0764, transparent: true, opacity: 0.75 })
-                    );
-                    carpet.position.set(0, 0.06, 0);
-                    garment.add(carpet);
-                    carpet.scale.setScalar(.72);
-
-                    // Twin Sacred Astrolabe Halos
-                    const halo1 = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.12, 14, 48), new THREE.MeshBasicMaterial({ color: 0xffbe0b }));
-                    halo1.position.set(0, 2.22, -0.7);
-                    const halo2 = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.1, 14, 48), new THREE.MeshBasicMaterial({ color: 0x00f5d4 }));
-                    halo2.position.set(0, 2.22, -0.7);
-                    grp.add(halo1, halo2);
-
-                    // Orbiting Cosmic Guardian Kittens & Planets around the Player!
-                    for (let p = 0; p < 6; p++) {
-                        const a = (p / 6) * Math.PI * 2;
-                        const guardian = new THREE.Group();
-                        const head = new THREE.Mesh(
-                            new THREE.SphereGeometry(0.28, 14, 14),
-                            new THREE.MeshBasicMaterial({ color: rainbowColors[p % rainbowColors.length] })
-                        );
-                        guardian.add(head);
-
-                        // Mini Kitten Ears on alternating orbiters
-                        if (p % 2 === 0) {
-                            const earGeo = new THREE.ConeGeometry(0.11, 0.22, 8);
-                            const earMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
-                            const eL = new THREE.Mesh(earGeo, earMat);
-                            eL.position.set(-0.14, 0.26, 0);
-                            const eR = eL.clone();
-                            eR.position.x = 0.14;
-                            guardian.add(eL, eR);
-                        } else {
-                            const satRing = new THREE.Mesh(new THREE.RingGeometry(0.36, 0.5, 16), new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.DoubleSide }));
-                            satRing.rotation.x = Math.PI / 2;
-                            guardian.add(satRing);
-                        }
-                        guardian.position.set(Math.cos(a) * 2.3, .64 + (p % 2) * .14, Math.sin(a) * 2.3);
-                        guardian.scale.setScalar(.68);
-                        this.mysteryDynamicGroup.add(guardian);
-                    }
-                    grp.add(this.mysteryDynamicGroup);
-                }
-
-                return garment;
-            }
-
-            buildHatAccessory(hatKey) {
-                if (!hatKey || hatKey === 'none') return null;
-                const group = new THREE.Group();
-                if (hatKey === 'crown') {
-                    // A scalloped gold band with six points and a faceted jewel.
-                    const gold = new THREE.MeshStandardMaterial({
-                        color: 0xffb323, metalness: .3, roughness: .32,
-                        emissive: 0xfa8c12, emissiveIntensity: .22, side: THREE.DoubleSide
-                    });
-                    const band = new THREE.CylinderGeometry(.325, .265, .257, 48, 1, true);
-                    const p = band.attributes.position;
-                    for (let i = 0; i < p.count; i++) {
-                        if (p.getY(i) < 0) continue;
-                        const angle = Math.atan2(p.getX(i), p.getZ(i));
-                        const peak = Math.pow(1 - Math.abs(Math.sin(3 * angle)), 1.24);
-                        p.setY(i, .066 + .173 * peak);
-                    }
-                    band.computeVertexNormals();
-                    const base = new THREE.Mesh(band, gold);
-                    base.position.y = .1285;
-                    const rim = new THREE.Mesh(new THREE.TorusGeometry(.268, .033, 10, 32), gold);
-                    rim.rotation.x = Math.PI / 2;
-                    rim.position.y = .018;
-                    const gem = new THREE.Mesh(
-                        new THREE.OctahedronGeometry(.096),
-                        new THREE.MeshStandardMaterial({color: 0xff2361, emissive: 0x801335, roughness: .22})
-                    );
-                    gem.scale.set(.83, 1, .56);
-                    gem.position.set(0, .153, .303);
-                    group.add(base, rim, gem);
-                } else if (hatKey === 'sakura') {
-                    const center = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffd166 }));
-                    center.position.y = 0.06;
-                    const petalMat = new THREE.MeshLambertMaterial({ color: 0xff8fab });
-                    for (let i = 0; i < 5; i++) {
-                        const a = (i / 5) * Math.PI * 2;
-                        const petal = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 10), petalMat);
-                        petal.scale.set(1, 0.38, 1);
-                        petal.position.set(Math.cos(a) * 0.21, 0.05, Math.sin(a) * 0.21);
-                        group.add(petal);
-                    }
-                    group.add(center);
-                } else if (hatKey === 'frog') {
-                    const dome = new THREE.Mesh(new THREE.SphereGeometry(0.36, 16, 12), new THREE.MeshLambertMaterial({ color: 0x80ed99 }));
-                    dome.scale.set(1.12, 0.62, 1.08);
-                    dome.position.y = 0.14;
-                    const eyeL = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-                    eyeL.position.set(-0.18, 0.34, 0.14);
-                    const pupilL = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 8), new THREE.MeshBasicMaterial({ color: 0x111111 }));
-                    pupilL.position.set(-0.18, 0.35, 0.24);
-                    const eyeR = eyeL.clone(); eyeR.position.x = 0.18;
-                    const pupilR = pupilL.clone(); pupilR.position.x = 0.18;
-                    group.add(dome, eyeL, eyeR, pupilL, pupilR);
-                } else if (hatKey === 'halo') {
-                    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.065, 12, 28), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
-                    ring.rotation.x = Math.PI / 2;
-                    ring.position.y = 0.34;
-                    group.add(ring);
-                } else if (hatKey === 'sprout') {
-                    const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.04, 0.34, 8), new THREE.MeshLambertMaterial({ color: 0x52b788 }));
-                    stem.position.y = 0.17;
-                    const leafL = new THREE.Mesh(new THREE.SphereGeometry(0.15, 10, 10), new THREE.MeshLambertMaterial({ color: 0x74c69d }));
-                    leafL.scale.set(1.45, 0.32, 0.78);
-                    leafL.position.set(0.14, 0.34, 0);
-                    leafL.rotation.z = -0.25;
-                    const leafR = leafL.clone();
-                    leafR.position.x = -0.14;
-                    leafR.rotation.z = 0.25;
-                    group.add(stem, leafL, leafR);
-                } else if (hatKey === 'tiara') {
-                    const band = new THREE.Mesh(new THREE.TorusGeometry(0.31, 0.05, 8, 24), new THREE.MeshBasicMaterial({ color: 0x90e0ef }));
-                    band.rotation.x = Math.PI / 2;
-                    band.position.y = 0.05;
-                    const wL = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.46, 8), new THREE.MeshBasicMaterial({ color: 0xffffff }));
-                    wL.rotation.z = 0.55; wL.position.set(-0.34, 0.22, 0);
-                    const wR = wL.clone(); wR.rotation.z = -0.55; wR.position.x = 0.34;
-                    group.add(band, wL, wR);
-                } else if (hatKey === 'beret') {
-                    const beret = new THREE.Mesh(new THREE.SphereGeometry(0.38, 16, 12), new THREE.MeshLambertMaterial({ color: 0xff4d6d }));
-                    beret.scale.set(1.16, 0.45, 1.16);
-                    beret.position.y = 0.12;
-                    const cream = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), new THREE.MeshBasicMaterial({ color: 0xfffdf9 }));
-                    cream.position.y = 0.29;
-                    group.add(beret, cream);
-                } else if (hatKey === 'nightcap') {
-                    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.35, 0.76, 14), new THREE.MeshLambertMaterial({ color: 0x7209b7 }));
-                    cone.rotation.z = 0.32;
-                    cone.position.y = 0.34;
-                    const pom = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), new THREE.MeshBasicMaterial({ color: 0xffe066 }));
-                    pom.position.set(-0.24, 0.68, 0);
-                    group.add(cone, pom);
-                } else if (hatKey === 'kitsune') {
-                    // Tilted festive Kitsune mask perched cleanly on the upper-right brow above the eye and in front of the ear
-                    const maskGrp = new THREE.Group();
-                    maskGrp.position.set(0.28, 0.08, 0.32);
-                    maskGrp.rotation.set(-0.35, 0.42, -0.22);
-                    const mask = new THREE.Mesh(new THREE.SphereGeometry(0.26, 14, 12), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-                    mask.scale.set(1, 1.05, 0.42);
-                    const ear1 = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.24, 8), new THREE.MeshBasicMaterial({ color: 0xff2a6d }));
-                    ear1.position.set(-0.11, 0.24, 0.02);
-                    const ear2 = ear1.clone(); ear2.position.x = 0.11;
-                    maskGrp.add(mask, ear1, ear2);
-                    group.add(maskGrp);
-                } else if (hatKey === 'unicorn') {
-                    const base = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.04, 8, 16), new THREE.MeshBasicMaterial({ color: 0xffccd5 }));
-                    base.rotation.x = Math.PI / 2;
-                    base.position.set(0, 0.02, 0.18);
-                    const horn = new THREE.Mesh(
-                        new THREE.ConeGeometry(0.12, 0.68, 12),
-                        new THREE.MeshStandardMaterial({ color: 0xffbe0b, emissive: 0xff758f, emissiveIntensity: 0.35 })
-                    );
-                    horn.position.set(0, 0.34, 0.24);
-                    horn.rotation.x = 0.28;
-                    group.add(base, horn);
-                } else if (hatKey === 'chef') {
-                    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.28, 0.20, 16), new THREE.MeshLambertMaterial({ color: 0xffffff }));
-                    band.position.y = 0.10;
-                    const puff = new THREE.Mesh(new THREE.SphereGeometry(0.38, 14, 12), new THREE.MeshLambertMaterial({ color: 0xfffdf9 }));
-                    puff.scale.set(1.08, 0.85, 1.08);
-                    puff.position.y = 0.34;
-                    group.add(band, puff);
-                }
-                return group;
             }
 
             setFullAppearance(breedKey, outfitKey, hatKey, customCfg = null) {
@@ -4607,10 +3757,10 @@
                 this.pounceCooldown = (this.isLocal && superpowerActiveTimer > 0) ? 0.45 : 1.15;
 
                 this.dashCooldown = this.pounceCooldown;
-                this.rotationY = this.targetRotationY;
+                const aimYaw = this.targetRotationY;
                 const dashSpeed = (this.isLocal && superpowerActiveTimer > 0) ? 42 : this.isLocal&&explore.active&&journey?.skills.enabled(0)?33.75:27;
-                this.velocity.x = Math.sin(this.rotationY) * dashSpeed;
-                this.velocity.z = Math.cos(this.rotationY) * dashSpeed;
+                this.velocity.x = Math.sin(aimYaw) * dashSpeed;
+                this.velocity.z = Math.cos(aimYaw) * dashSpeed;
                 this.velocity.y = 6.8;
 
                 spawnBurstParticles(this.position, 0xff8fab, 12);
@@ -4623,6 +3773,10 @@
 
             update(dt) {
                 this.animTime += dt * 8;
+                if(this.relic&&!lowMotion.matches){
+                    this.relic.position.y=1.96+.085*Math.sin(this.animTime*.34);
+                    this.relic.rotation.y=.5*Math.sin(this.animTime*.19);
+                }
                 if (this.pounceCooldown > 0) this.pounceCooldown = Math.max(0, this.pounceCooldown - dt);
                 if (this.pounceTimer > 0) {
                     this.pounceTimer -= dt;
@@ -4645,11 +3799,6 @@
                     const flick = meowing ? Math.sin(this.animTime * 4) * .17 : 0;
                     ear.rotation.z = ear.userData.restZ + (i ? -flick : flick);
                 });
-
-                // Rotate Mysterious Outfit's Orbiting Solar System!
-                if (this.mysteryDynamicGroup) {
-                    this.mysteryDynamicGroup.rotation.y += dt * 2.4;
-                }
 
                 // Update 10-Second Idle Freeze Timer
                 if (this.freezeTimer > 0) {
@@ -4738,14 +3887,14 @@
                     this.velocity.set(0,0,0);
                 } else if (this.isBot) {
                     if (this.botPosition) this.position.lerp(this.botPosition, 1 - Math.exp(-21 * dt));
-                    const delta = this.targetRotationY - this.rotationY;
-                    this.rotationY += Math.atan2(Math.sin(delta),Math.cos(delta)) * Math.min(1, dt * 14);
+                    this.rotationY=turn(this.rotationY,this.targetRotationY,14,dt);
                 } else if (!gameStarted && this.isLocal) {
                     // Pose Local Cat on Center Pedestal during Main Menu & Spotlight Preview!
                     this.position.set(0, 0.82, 0);
                     this.rotationY += dt * (spotlightPreviewActive ? 0.65 : 0.85);
                     this.targetRotationY = this.rotationY;
                 } else {
+                    const lastX=this.position.x,lastZ=this.position.z;
                     this.position.x += this.velocity.x * dt;
                     this.position.z += this.velocity.z * dt;
                     this.position.y += this.velocity.y * dt;
@@ -4771,6 +3920,9 @@
                         this.velocity.z = -Math.sin(angle) * 12;
                     }
 
+                    if(explore.active){
+                        if(!journey?.resting)physical.move(journey?.stage||scene,this.position,lastX,lastZ,this.velocity,.84);
+                    }else sweep(this.position,lastX,lastZ,this.velocity,arenaSolids);
                     if(!journey?.stage)bouncyMushrooms.forEach(shroom => {
                         const d = Math.hypot(this.position.x - shroom.x, this.position.z - shroom.z);
                         if (d < shroom.radius && this.position.y < shroom.mesh.position.y+2.2 && this.unconsciousTimer <= 0 && this.napTimer <= 0 && this.freezeTimer <= 0) {
@@ -4781,10 +3933,7 @@
                         }
                     });
 
-                    let diff = this.targetRotationY - this.rotationY;
-                    while (diff < -Math.PI) diff += Math.PI * 2;
-                    while (diff > Math.PI) diff -= Math.PI * 2;
-                    this.rotationY += diff * Math.min(1, dt * 12);
+                    this.rotationY=turn(this.rotationY,this.targetRotationY,this.isPouncing?28:17,dt);
                 }
 
                 this.root.position.copy(this.position);
@@ -4905,73 +4054,45 @@
         const collectibleGroup = new THREE.Group();
         scene.add(collectibleGroup);
 
-        const pickupSphere=new THREE.SphereGeometry(.57,18,14);
-        function yarnMap() {
-            const canvas=document.createElement('canvas');
-            canvas.width=256;canvas.height=128;
-            const ctx=canvas.getContext('2d');
-            ctx.fillStyle='#dc671e';ctx.fillRect(0,0,256,128);
-            ctx.lineWidth=4;
-            for(let row=-6;row<30;row++) {
-                ctx.beginPath();
-                for(let x=0;x<=256;x+=2) ctx.lineTo(x,row*6+19*Math.sin(x*Math.PI/64));
-                ctx.strokeStyle=row%3?'#ffb342':'#ffdc78';
-                ctx.stroke();
-            }
-            const map=new THREE.CanvasTexture(canvas);
-            map.wrapS=THREE.RepeatWrapping;
-            return map;
+        // A batch per material preserves every textured submesh, including the
+        // winding and the orb's inner core. Positions are shared with the server.
+        const batches={};
+        function pickupBatch(type,id,color){
+            const model=place(new THREE.Group(),id,0,0,0,[1.48,1.42,1.48]);
+            const parts=model?.children||[new THREE.Mesh(new THREE.SphereGeometry(.56),new THREE.MeshStandardMaterial({color}))];
+            const scale=model?.scale.x||1,height=model?model.userData.dim[1]*scale:0;
+            batches[type]=parts.map(part=>{
+                const geo=part.geometry.clone().scale(scale,scale,scale).translate(0,-height*.5,0);
+                const mat=part.material.clone();
+                mat.emissive.setHex(color);mat.emissiveIntensity=type==='star'?.2:.12;
+                const batch=new THREE.InstancedMesh(geo,mat,PICKUP_COUNT);
+                batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+                batch.frustumCulled=false;batch.count=0;
+                collectibleGroup.add(batch);
+                return batch;
+            });
         }
-        const yarnMaterial=new THREE.MeshStandardMaterial({map:yarnMap(),roughness:.88});
-        const orbMaterial=new THREE.MeshPhongMaterial({color:0xe92972,emissive:0x67113d,shininess:48});
-        const orbitGeo=new THREE.TorusGeometry(.72,.046,6,24);
-        const orbitMat=new THREE.MeshBasicMaterial({color:0xffdf81});
-        // Keep simulation positions independent of the three GPU batches.
-        function pickupBatch(geometry,material) {
-            const batch=new THREE.InstancedMesh(geometry,material,PICKUP_COUNT);
-            batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-            batch.frustumCulled=false;
-            batch.count=0;
-            collectibleGroup.add(batch);
-            return batch;
-        }
-        const yarns=pickupBatch(pickupSphere,yarnMaterial),orbs=pickupBatch(pickupSphere,orbMaterial);
-        // Keep the original golden yarn colour and pickup radius. Centre the imported
-        // winding on the simulation point, including drops already in flight.
         worldReady.then(()=>{
-            const model=place(new THREE.Group(),'yarn-ball',0,0,0,1);
-            if(!model)return;
-            const yarn=model.children[0].geometry.clone();
-            yarn.center();yarn.computeBoundingSphere();
-            const s=.65/yarn.boundingSphere.radius;
-            yarn.scale(s,s,s);yarns.geometry=yarn;
-            yarnMaterial.color.setHex(0xffce63);
-            yarnMaterial.map.dispose();
-            yarnMaterial.map=null;
-            yarnMaterial.needsUpdate=true;
+            pickupBatch('yarn','yarn-ball',0xffb935);
+            pickupBatch('star','power-up-orb',0x36caff);
         });
-        const bands=pickupBatch(orbitGeo,orbitMat);
-        const bandTilt=new THREE.Matrix4().makeRotationX(1.17);
-        const bandPose=new THREE.Matrix4();
         const pickupBounds=new THREE.Sphere(new THREE.Vector3(),1);
         function drawPickups(){
-            if(!collectibleGroup.visible)return;
-            yarns.count=orbs.count=bands.count=0;
-            if(gameStarted && !explore.building)for(const {mesh,type,pendingRespawn} of collectibles){
+            if(!collectibleGroup.visible||!batches.star)return;
+            for(const batch of collectibleGroup.children)batch.count=0;
+            if(gameStarted&&!explore.building)for(const {mesh,type,pendingRespawn} of collectibles){
                 if(pendingRespawn)continue;
                 pickupBounds.center.copy(mesh.position);
                 if(!viewFrustum.intersectsSphere(pickupBounds))continue;
                 mesh.updateMatrix();
-                const target=type==='star'?orbs:yarns;
-                target.setMatrixAt(target.count++,mesh.matrix);
-                if(target===orbs) bands.setMatrixAt(bands.count++,bandPose.multiplyMatrices(mesh.matrix,bandTilt));
+                for(const batch of batches[type])batch.setMatrixAt(batch.count++,mesh.matrix);
             }
-            yarns.instanceMatrix.needsUpdate=orbs.instanceMatrix.needsUpdate=bands.instanceMatrix.needsUpdate=true;
+            for(const batch of collectibleGroup.children)batch.instanceMatrix.needsUpdate=true;
         }
         function spawnCollectible(type = 'yarn') {
             const mesh=new THREE.Object3D();
             const value=type==='yarn'?20:35;
-            if(type==='yarn')mesh.rotation.z=.52;
+
             const angle = Math.random() * Math.PI * 2;
             const r = 10 + Math.random() * (ISLAND_RADIUS - 16);
             mesh.position.set(Math.cos(angle) * r, 0.8, Math.sin(angle) * r);
@@ -5274,6 +4395,7 @@
         const neighborModels=new Map();
         const houseBounds=new THREE.Sphere(new THREE.Vector3(),17);
         function renderNeighborhood(houses) {
+            physical.invalidate();
             const keep=new Set();
             for(const {plot,items,name,slot,layout,display} of houses) {
                 keep.add(plot);
@@ -5357,6 +4479,7 @@
             }
         }
         function refreshHome(state) {
+            physical.invalidate();
             if(homeModel) {
                 scene.remove(homeModel);
                 disposeCatVisualGroup(homeModel);
@@ -5372,6 +4495,7 @@
             localPlayer.position.set(x,localPlayer.surface,z);
             localPlayer.rotationY=localPlayer.targetRotationY=heading;
             localPlayer.velocity.set(0,0,0);
+            snapView=true;
             camYaw=yaw;
             camPitch=pitch;
         }
@@ -5472,11 +4596,11 @@
 
         function updateExplorer(dt) {
             if(explore.building || explore.browsing || journey?.lens.active) return;
-            if(eyes)camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
+            camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
             if(input.amount && !localPlayer.isPouncing) {
-                localPlayer.velocity.x+=input.x*input.amount*13.5*dt*6*journey.speed;
-                localPlayer.velocity.z+=input.z*input.amount*13.5*dt*6*journey.speed;
+                localPlayer.velocity.x+=input.x*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
+                localPlayer.velocity.z+=input.z*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
                 localPlayer.targetRotationY=Math.atan2(input.x,input.z);
             }
             useMoves(dt,true);
@@ -5485,6 +4609,7 @@
             localPlayer.update(dt);
             journey.tick(dt,input.amount>.01||localPlayer.isPouncing);
             if(!journey.stage)explore.tick(dt,localPlayer.position);
+            localPlayer.root.position.copy(localPlayer.position);
             audio.ambience(dt,stars.visible);
         }
 
@@ -5704,7 +4829,7 @@
         }
 
         // ============================================================================
-        // 8. MAIN MENU UI: CUSTOMIZE (30 OUTFITS, 12 HATS, AUDIO/VIBE) & STORE (10 ICONIC + 1 MYSTERIOUS)
+        // 8. MAIN MENU UI: CUSTOMIZE (30 ARTIFACTS, HEADWEAR, AUDIO/VIBE)
         // ============================================================================
         window.switchHubTab = (tabId) => {
             document.querySelectorAll('.hub-tab-pane').forEach(el => el.classList.add('hidden'));
@@ -5712,15 +4837,9 @@
 
             document.querySelectorAll('.hub-tab-btn').forEach(btn => {
                 const isMatch = btn.id === `btn-${tabId}`;
-                if (btn.id === 'btn-tab-store') {
-                    btn.className = isMatch
-                        ? 'hub-tab-btn pill-btn px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-purple-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 ring-2 ring-pink-400'
-                        : 'hub-tab-btn pill-btn px-3.5 py-2 rounded-2xl bg-gradient-to-r from-amber-400 via-rose-500 to-purple-600 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5 opacity-85';
-                } else {
                     btn.className = isMatch
                         ? 'hub-tab-btn pill-btn px-3.5 py-2 rounded-2xl bg-pink-500 text-white font-extrabold text-xs sm:text-sm flex items-center gap-1.5'
                         : 'hub-tab-btn pill-btn px-3.5 py-2 rounded-2xl bg-white text-[#5c4338] font-extrabold text-xs sm:text-sm flex items-center gap-1.5';
-                }
             });
             renderFriendsLobbyList();
             renderBiomeRoadmap();
@@ -5782,7 +4901,7 @@
                 const isPreviewing = previewOutfitId === outfit.id;
                 const meetsLevel = playerProfile.level >= (outfit.reqLevel || 1);
                 const meetsPoints = playerProfile.walletPoints >= (outfit.reqPoints || 0);
-                const canUnlock = !isUnlocked && meetsLevel && meetsPoints && outfit.tier !== 'Iconic' && outfit.tier !== 'Mysterious';
+                const canUnlock = !isUnlocked && meetsLevel && meetsPoints;
 
                 const colorSwatch = `#${outfit.primary.toString(16).padStart(6, '0')}`;
                 const accentSwatch = `#${outfit.accent.toString(16).padStart(6, '0')}`;
@@ -5836,7 +4955,6 @@
             );
             updatePreviewStageLabels(outfitId);
             renderOutfitsGrid();
-            renderStoreTab();
         };
 
         window.openSpotlightPreview = (outfitId = previewOutfitId) => {
@@ -5873,15 +4991,11 @@
             const actContainer = document.getElementById('spotlight-action-container');
             const isUnlocked = playerProfile.unlockedOutfits.includes(outfit.id);
             const isEquipped = playerProfile.selectedOutfit === outfit.id;
-            const curr = CURRENCY_RATES[playerProfile.currency] || CURRENCY_RATES.INR;
 
             if (isEquipped) {
                 actContainer.innerHTML = `<span class="px-4 py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs">✓ Equipped</span>`;
             } else if (isUnlocked) {
                 actContainer.innerHTML = `<button onclick="window.equipOrBuyOutfit('${outfit.id}'); window.openSpotlightPreview('${outfit.id}')" class="pill-btn px-4 py-2.5 rounded-2xl bg-pink-500 text-white font-extrabold text-xs">Equip Now</button>`;
-            } else if (outfit.tier === 'Iconic' || outfit.tier === 'Mysterious') {
-                const pStr = outfit.tier === 'Mysterious' ? `${curr.symbol}${curr.mystery}` : `${curr.symbol}${curr.iconic}`;
-                actContainer.innerHTML = `<button onclick="window.closeSpotlightPreview(); window.openPaymentGateway('${outfit.id}')" class="pill-btn px-4 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-amber-500 text-white font-extrabold text-xs">💳 Unlock (${pStr})</button>`;
             } else if (playerProfile.level >= (outfit.reqLevel || 1) && playerProfile.walletPoints >= (outfit.reqPoints || 0)) {
                 actContainer.innerHTML = `<button onclick="window.equipOrBuyOutfit('${outfit.id}'); window.openSpotlightPreview('${outfit.id}')" class="pill-btn px-4 py-2.5 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs">🔓 Buy (${outfit.reqPoints} pts)</button>`;
             } else {
@@ -5915,11 +5029,6 @@
             const outfit = CAT_OUTFITS.find(o => o.id === outfitId);
             if (!outfit) return;
 
-            if ((outfit.tier === 'Iconic' || outfit.tier === 'Mysterious') && !playerProfile.unlockedOutfits.includes(outfitId)) {
-                window.openPaymentGateway(outfitId);
-                return;
-            }
-
             if (!playerProfile.unlockedOutfits.includes(outfitId)) {
                 if (playerProfile.level < (outfit.reqLevel || 1) || playerProfile.walletPoints < (outfit.reqPoints || 0)) {
                     return;
@@ -5943,177 +5052,9 @@
             audio.playCollect(5);
             updateHubStatsUI();
             renderOutfitsGrid();
-            renderStoreTab();
             applyAppearanceToLocalCat();
             saveLocalProfile();
         };
-
-        // Render Store Tab (10 Iconic Outfits + 1 Mysterious Outfit with Live 3D Preview & Currency Selector)
-        function renderStoreTab() {
-            const curr = CURRENCY_RATES[playerProfile.currency] || CURRENCY_RATES.INR;
-            const mysteryEl = document.getElementById('mystery-outfit-showcase');
-            const iconicGrid = document.getElementById('iconic-store-grid');
-            if (!mysteryEl || !iconicGrid) return;
-
-            const mysteryOutfit = CAT_OUTFITS.find(o => o.id === 'mysterious_omniverse');
-            const isMysteryUnlocked = playerProfile.unlockedOutfits.includes(mysteryOutfit.id);
-            const isMysteryEquipped = playerProfile.selectedOutfit === mysteryOutfit.id;
-
-            mysteryEl.innerHTML = `
-                <div onclick="window.openSpotlightPreview('${mysteryOutfit.id}')" class="mystery-card cursor-pointer rounded-3xl p-4 bg-gradient-to-r from-[#1a0033] via-[#3b0764] to-[#240046] text-white border-4 flex flex-col md:flex-row items-center justify-between gap-4">
-                    <div class="space-y-1">
-                        <div class="flex items-center gap-2">
-                            <span class="px-3 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-pink-500 text-black font-extrabold text-[11px]">✦ MYSTERIOUS OUTFIT (2X ICONIC) ✦</span>
-                            <span class="text-xs font-extrabold text-cyan-300">🔦 Click for Center-Stage 3D Spotlight!</span>
-                        </div>
-                        <h4 class="text-lg sm:text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-amber-300 via-pink-300 to-cyan-300">
-                            ${mysteryOutfit.name}
-                        </h4>
-                        <p class="text-xs text-pink-100 max-w-xl leading-relaxed">${mysteryOutfit.desc}</p>
-                    </div>
-                    <div class="flex flex-col items-end gap-2 min-w-[185px]">
-                        <div class="text-right">
-                            <div class="text-[10px] uppercase font-bold text-amber-300">Mysterious Store Price</div>
-                            <div class="text-xl font-extrabold text-white">${curr.symbol}${curr.mystery}</div>
-                            <div class="text-[10px] text-pink-200">(₹200 INR / $2.12 USD)</div>
-                        </div>
-                        <div class="flex gap-1.5 w-full">
-                            <button onclick="event.stopPropagation(); window.openSpotlightPreview('${mysteryOutfit.id}')" class="px-3 py-2.5 rounded-2xl bg-white/15 hover:bg-white/25 text-amber-300 font-extrabold text-xs border border-amber-300/50">
-                                🔦 3D Spotlight
-                            </button>
-                            ${isMysteryEquipped
-                                ? `<button class="flex-1 py-2.5 px-3 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs">✓ Equipped</button>`
-                                : isMysteryUnlocked
-                                    ? `<button onclick="event.stopPropagation(); window.equipOrBuyOutfit('${mysteryOutfit.id}')" class="flex-1 pill-btn py-2.5 px-3 rounded-2xl bg-amber-400 text-black font-extrabold text-xs">Equip</button>`
-                                    : `<button onclick="event.stopPropagation(); window.openPaymentGateway('${mysteryOutfit.id}')" class="flex-1 pill-btn py-2.5 px-3 rounded-2xl bg-gradient-to-r from-amber-400 via-pink-500 to-cyan-400 text-black font-extrabold text-xs shadow-xl">💳 Unlock</button>`
-                            }
-                        </div>
-                    </div>
-                </div>
-            `;
-
-            const iconicList = CAT_OUTFITS.filter(o => o.tier === 'Iconic');
-            iconicGrid.innerHTML = iconicList.map(outfit => {
-                const isUnlocked = playerProfile.unlockedOutfits.includes(outfit.id);
-                const isEquipped = playerProfile.selectedOutfit === outfit.id;
-                const isPreviewing = previewOutfitId === outfit.id;
-                const colorSwatch = `#${outfit.primary.toString(16).padStart(6, '0')}`;
-                const accentSwatch = `#${outfit.accent.toString(16).padStart(6, '0')}`;
-
-                return `
-                    <div onclick="window.openSpotlightPreview('${outfit.id}')" class="cat-card ${isEquipped || isPreviewing ? 'selected' : ''} cursor-pointer rounded-2xl p-3.5 bg-white/95 border-2 border-pink-200 flex flex-col justify-between shadow-sm">
-                        <div>
-                            <div class="flex items-center justify-between gap-1 mb-1.5">
-                                <span class="text-[10px] font-extrabold px-2.5 py-0.5 rounded-full bg-gradient-to-r from-rose-500 to-amber-500 text-white">ICONIC</span>
-                                <span class="font-extrabold text-xs text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">${curr.symbol}${curr.iconic}</span>
-                            </div>
-                            <div class="flex items-center gap-1.5">
-                                <span class="w-3.5 h-3.5 rounded-full inline-block border border-black/20" style="background: linear-gradient(135deg, ${colorSwatch} 50%, ${accentSwatch} 50%)"></span>
-                                <div class="font-extrabold text-xs sm:text-sm text-[#5c4338]">${outfit.name}</div>
-                            </div>
-                            <div class="text-[11px] text-[#7a5c4f] mt-1 leading-snug">${outfit.desc}</div>
-                        </div>
-                        <div class="mt-3 flex gap-1.5">
-                            <button onclick="event.stopPropagation(); window.openSpotlightPreview('${outfit.id}')" class="px-2.5 py-1.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-extrabold text-[11px] border border-amber-300">
-                                🔦 3D Spotlight
-                            </button>
-                            ${isEquipped
-                                ? `<button class="flex-1 py-1.5 rounded-xl bg-pink-500 text-white font-extrabold text-xs">✓ Equipped</button>`
-                                : isUnlocked
-                                    ? `<button onclick="event.stopPropagation(); window.equipOrBuyOutfit('${outfit.id}')" class="flex-1 pill-btn py-1.5 rounded-xl bg-emerald-500 text-white font-extrabold text-xs">Equip</button>`
-                                    : `<button onclick="event.stopPropagation(); window.openPaymentGateway('${outfit.id}')" class="flex-1 pill-btn py-1.5 rounded-xl bg-gradient-to-r from-pink-500 to-amber-500 text-white font-extrabold text-xs">💳 Unlock (${curr.symbol}${curr.iconic})</button>`
-                            }
-                        </div>
-                    </div>
-                `;
-            }).join('');
-        }
-
-        document.getElementById('store-currency-select')?.addEventListener('change', (e) => {
-            playerProfile.currency = e.target.value;
-            renderStoreTab();
-            saveLocalProfile();
-        });
-
-        // Payment Gateway Modal (UPI / Cards / Streamlabs Integration)
-        window.openPaymentGateway = (outfitId) => {
-            audio.init();
-            const outfit = CAT_OUTFITS.find(o => o.id === outfitId);
-            if (!outfit) return;
-            pendingCheckoutOutfit = outfit;
-
-            // Preview the outfit on the 3D cat immediately
-            window.previewOutfitOnCat(outfitId);
-
-            const curr = CURRENCY_RATES[playerProfile.currency] || CURRENCY_RATES.INR;
-            const isMystery = outfit.tier === 'Mysterious';
-            const priceStr = isMystery ? `${curr.symbol}${curr.mystery}` : `${curr.symbol}${curr.iconic}`;
-            const equivStr = isMystery ? '(₹200 INR / $2.12 USD / €1.96 EUR)' : '(₹100 INR / $1.06 USD / €0.98 EUR)';
-
-            document.getElementById('pay-modal-tier-badge').textContent = isMystery ? '✦ MYSTERIOUS OUTFIT (2X ICONIC) ✦' : '🌟 ICONIC OUTFIT';
-            document.getElementById('pay-modal-outfit-name').textContent = outfit.name;
-            document.getElementById('pay-modal-outfit-desc').textContent = outfit.desc;
-            document.getElementById('pay-modal-price-display').textContent = priceStr;
-            document.getElementById('pay-modal-equiv-display').textContent = equivStr;
-
-            const modal = document.getElementById('payment-gateway-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        };
-
-        window.selectPayMethod = (method) => {
-            const upiPane = document.getElementById('pay-pane-upi');
-            const cardPane = document.getElementById('pay-pane-card');
-            const upiBtn = document.getElementById('btn-pay-method-upi');
-            const cardBtn = document.getElementById('btn-pay-method-card');
-            if (method === 'upi') {
-                upiPane.classList.remove('hidden');
-                cardPane.classList.add('hidden');
-                upiBtn.className = 'flex-1 py-2 rounded-xl bg-emerald-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5';
-                cardBtn.className = 'flex-1 py-2 rounded-xl bg-white text-[#5c4338] border border-pink-200 font-extrabold text-xs flex items-center justify-center gap-1.5';
-            } else {
-                upiPane.classList.add('hidden');
-                cardPane.classList.remove('hidden');
-                cardBtn.className = 'flex-1 py-2 rounded-xl bg-pink-500 text-white font-extrabold text-xs flex items-center justify-center gap-1.5';
-                upiBtn.className = 'flex-1 py-2 rounded-xl bg-white text-[#5c4338] border border-pink-200 font-extrabold text-xs flex items-center justify-center gap-1.5';
-            }
-        };
-
-        document.getElementById('btn-close-payment')?.addEventListener('click', () => {
-            const modal = document.getElementById('payment-gateway-modal');
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        });
-
-        document.getElementById('btn-confirm-payment-unlock')?.addEventListener('click', async () => {
-            if (!pendingCheckoutOutfit) return;
-            audio.init();
-            const statusBox = document.getElementById('payment-security-status-box');
-            try {
-                const res = multiplayerBridge
-                    ? await multiplayerBridge.verifyPremiumPaymentOnServer(pendingCheckoutOutfit.id)
-                    : { ok: false, verified: false, message: 'Server payment verification required. Unverified client unlocks are disabled.' };
-
-                if (res && res.verified === true) {
-                    audio.playVictoryFanfare();
-                    await multiplayerBridge.syncSessionFromServer();
-                    const modal = document.getElementById('payment-gateway-modal');
-                    modal.classList.add('hidden');
-                    modal.classList.remove('flex');
-                } else {
-                    audio.playBoop();
-                    if (statusBox) {
-                        statusBox.textContent = '🔒 ' + (res.message || 'Unverified unlock blocked: Paid outfits require verified server-side payment confirmation.');
-                        statusBox.classList.remove('hidden');
-                    }
-                }
-            } catch (err) {
-                if (statusBox) {
-                    statusBox.textContent = '🔒 Unable to verify payment with server. Paid outfit remains locked.';
-                    statusBox.classList.remove('hidden');
-                }
-            }
-        });
 
         function renderBreedGrid() {
             const grid = document.getElementById('breed-selector-grid');
@@ -6397,7 +5338,7 @@
             setTxt('hub-stat-level', playerProfile.level);
             setTxt('hub-stat-biome', biome.name);
             setTxt('hub-stat-points', playerProfile.walletPoints);
-            setTxt('hub-stat-outfits-count', playerProfile.unlockedOutfits.length);
+            setTxt('hub-stat-outfits-count',CAT_OUTFITS.filter(item=>item.model&&playerProfile.unlockedOutfits.includes(item.id)).length);
             setTxt('my-friend-code', playerProfile.friendCode);
 
             setTxt('hud-level-badge', `Lv.${arenaLevel()}`);
@@ -6493,6 +5434,7 @@
             clearControls();
             scorePanel.classList.remove('expanded');
             scoreToggle.setAttribute('aria-expanded','false');
+            snapView=true;
             camYaw = 0;
             camPitch = .48;
             gameStarted = true;
@@ -6587,7 +5529,6 @@
                     if (srvProfile.pendingDisconnectPenalty) showQuitPenalty();
                     cacheProfile();
                     document.getElementById('input-player-name').value = playerProfile.name;
-                    document.getElementById('store-currency-select').value = playerProfile.currency;
                     document.getElementById('chk-custom-colors').checked = playerProfile.useCustomColors;
                     document.getElementById('color-eye-left').value = playerProfile.customEyeLeft;
                     document.getElementById('color-eye-right').value = playerProfile.customEyeRight;
@@ -6608,7 +5549,6 @@
                     );
                     updateHubStatsUI();
                     renderOutfitsGrid();
-                    renderStoreTab();
                     renderBreedGrid();
                     renderHatsGrid();
                     renderServersList();
@@ -7039,7 +5979,6 @@
 
             updateHubStatsUI();
             renderOutfitsGrid();
-            renderStoreTab();
             renderBiomeRoadmap();
             rebuildArenaObstacles();
 
@@ -7263,7 +6202,7 @@
         let eyes=false,eyePitch=.07,resultTimer,snapView=false;
         function lens(){
             camera.fov=eyes?72:48;
-            camera.near=eyes?.12:.5;
+            camera.near=.12;
             camera.updateProjectionMatrix();
             snapView=true;
         }
@@ -7303,19 +6242,20 @@
             joyVector = {x:0, y:0};
             knob.style.transform = '';
         });
-        const stopCamera = trackDrag(canvas, () => playable() || spotlightPreviewActive, (e,first) => {
-            if (!first) {
-                if(eyes){
-                    camYaw+=(e.clientX-previousX)*.005;
-                    eyePitch=Math.max(-.9,Math.min(1.2,eyePitch+(e.clientY-previousY)*.004));
-                    previousX=e.clientX;previousY=e.clientY;return;
-                }
-                camYaw -= (e.clientX - previousX)*.006;
-                camPitch = Math.max(.18,Math.min(1.15,camPitch+(e.clientY-previousY)*.005));
-            }
-            previousX = e.clientX;
-            previousY = e.clientY;
-        }, () => {});
+        const controls=cameraSettings(canvas,playable,()=>eyes,rotateView);
+        function rotateView(dx,dy){
+            const k=controls.sensitivity;
+            camYaw+=dx*k*(spotlightPreviewActive?-.006:.0043);
+            if(eyes)eyePitch=Math.max(-.9,Math.min(1.2,eyePitch+dy*k*.004));
+            else camPitch=Math.max(.045,Math.min(1.15,camPitch+dy*k*.0037));
+        }
+        const stopCamera=trackDrag(canvas,()=>!document.pointerLockElement&&(playable()||spotlightPreviewActive),(e,first)=>{
+            if(!first)rotateView(e.clientX-previousX,e.clientY-previousY);
+            previousX=e.clientX;previousY=e.clientY;
+        },()=>{});
+        function sprinting(){
+            return !!(keys.ShiftLeft||keys.ShiftRight||Math.hypot(joyVector.x,joyVector.y)>.97);
+        }
 
         let bufferedHop = 0, bufferedBoop = 0;
         function clearControls() {
@@ -7323,6 +6263,7 @@
             bufferedHop = bufferedBoop = 0;
             stopStick();
             stopCamera();
+            controls.release();
         }
         window.addEventListener('blur', clearControls);
         document.addEventListener('visibilitychange', () => { if (document.hidden) clearControls(); });
@@ -7351,7 +6292,8 @@
         }
         const actions = {
             Space: () => queueMove('boop'), KeyE: () => queueMove('hop'),
-            ShiftLeft: () => queueMove('hop'), ShiftRight: () => queueMove('hop'),
+            ShiftLeft:()=>{},ShiftRight:()=>{},
+            Minus:()=>controls.zoom(8),Equal:()=>controls.zoom(-8),
             KeyP: triggerDedicatedPurr, Digit1: triggerDedicatedPurr,
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
             Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
@@ -7365,7 +6307,7 @@
             KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
             KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
             KeyQ: activateTopScorerSuperpower,
-            KeyR: () => { camYaw=0;camPitch=.48; }
+            KeyR: () => { camYaw=Math.PI-localPlayer.targetRotationY;camPitch=.38;eyePitch=.07; }
         };
         window.addEventListener('keydown', e => {
             if (!playable() || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea,select')) return;
@@ -7475,7 +6417,7 @@
             tCtx.fillStyle = '#5c4338';
             tCtx.font = 'bold 16px Quicksand, sans-serif';
             const outName = CAT_OUTFITS.find(o => o.id === localPlayer.outfitKey)?.name || 'Natural Coat';
-            tCtx.fillText(`Outfit: ${outName} • Score: ${localPlayer.score}`, 40, tempCanvas.height - 30);
+            tCtx.fillText(`Artifact: ${outName} • Score: ${localPlayer.score}`, 40, tempCanvas.height - 30);
 
             const dataUrl = tempCanvas.toDataURL('image/png');
             document.getElementById('postcard-img').src = dataUrl;
@@ -7634,7 +6576,7 @@
                 const moveLen = input.amount;
                 const canControl = !localPlayer.unconsciousTimer && !localPlayer.napTimer && !localPlayer.freezeTimer;
                 if (canControl && moveLen) {
-                    const speed = superpowerActiveTimer > 0 ? 19.5 : 13.5;
+                    const speed = superpowerActiveTimer > 0 ? 19.5 : sprinting()?17.6:13.5;
                     const impulse = speed*moveLen*dt*6;
                     localPlayer.velocity.x += input.x*impulse;
                     localPlayer.velocity.z += input.z*impulse;
@@ -7724,12 +6666,23 @@
         }
 
         const followTarget=new THREE.Vector3();
+        function clearance(a,b){
+            let limit=physical.limit(journey?.stage||scene,a,b);
+            if(!explore.active||journey?.stage)return limit;
+            const n=Math.ceil(Math.hypot(b.x-a.x,b.z-a.z)*1.5);
+            for(let i=1;i<=n*limit;i++){
+                const t=i/n;
+                if(a.y+t*(b.y-a.y)<.38+elevation(a.x+t*(b.x-a.x),a.z+t*(b.z-a.z)))return (i-1)/n;
+            }
+            return limit;
+        }
         function renderGame(dt) {
             if(!meter.hidden) {
                 const remaining=chainUntil-performance.now();
                 if(remaining<=0 || !gameStarted || spectating || explore.active || winnerCutsceneActive) meter.hidden=true;
                 else meter.lastElementChild.style.transform='scaleX('+(remaining/4000)+')';
             }
+            if(!playable())controls.release();
             if (podium) return podium.render(renderer,lowMotion.matches ? 0 : dt,camera.aspect);
             if(explore.building&&homeModel){
                 builderView.render(renderer,homeModel,explore,performance.now()/1000);
@@ -7776,29 +6729,25 @@
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65*HOME_SCALE&&Math.abs(p.z-model.position.z)<4*HOME_SCALE;
                 const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
                 const passage=journey?.passage;
-                const camDist=passage?4.7:journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(13.4,7.7/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
-                const horizDist=room?camDist:camDist*Math.cos(camPitch);
-                const floor=room===homeModel&&journey?.upper?5:0;
-                const desiredCamPos=followTarget.set(
-                    p.x-Math.sin(camYaw)*horizDist,
-                    passage?3.55:room?floor+3.22+Math.sin(camPitch):p.y+11.5*Math.sin(camPitch)+3.5+(journey?.perched?localPlayer.visualGroup.position.y:0),
-                    p.z+Math.cos(camYaw)*horizDist
-                );
-                if(snapView||camera.position.distanceToSquared(desiredCamPos)<.000001){camera.position.copy(desiredCamPos);snapView=false;}
-                else camera.position.lerp(desiredCamPos, 1-Math.exp(-8*dt));
-                camera.lookAt(p.x,passage?2.04:room?floor+2.55:p.y+(explore.active?3.18:1.5)+(journey?.perched?localPlayer.visualGroup.position.y:0),p.z);
+                const cat=localPlayer, speed=Math.hypot(cat.velocity.x,cat.velocity.z);
+                const state=chase(dt,p,{
+                    heading:camYaw,tilt:camPitch,zoom:controls.distance,reset:snapView,
+                    room,passage,deep:journey?.deep,reduced:lowMotion.matches,aspect:camera.aspect,
+                    speed,sprint:speed>6&&(sprinting()||cat.isPouncing||superpowerActiveTimer>0),
+                    grounded:p.y<=(cat.surface||0)+.1,offset:journey?.perched?cat.visualGroup.position.y:(journey?.rideHeight||0)
+                },clearance);
+                snapView=false;
+                camera.position.copy(state.end);
+                camera.lookAt(followTarget.set(state.end.x+state.dx,state.end.y+state.dy,state.end.z+state.dz));
+                cat.root.visible=!state.close;
             }
-
-            const followed=spectating?focusCat().position:localPlayer.position;
-            for(const {mesh,r,h} of sightProps){
-                mesh.visible=!gameStarted||!blocksView(followed,camera.position,mesh.position,r,h);
-            }
+            if(!gameStarted)localPlayer.root.visible=true;
             if (homeModel) {
-                localPlayer.root.visible=!explore.building&&!eyes;
+                if(explore.building||eyes)localPlayer.root.visible=false;
                 showCottage(homeModel);
                 homeModel.userData.live?.(arenaTime);
                 journey?.cutAway(camera.position);
-                for(const gate of landmarks.children)gate.visible=!blocksView(followed,camera.position,gate.position,5,9);
+
                 if(trailModel){
                     trailModel.visible=!explore.building;
                     trailModel.userData.animate(lowMotion.matches?0:arenaTime,camYaw);
@@ -7820,7 +6769,7 @@
             renderer.render(journey?.stage||scene, camera);
         }
 
-        window.bootStep(5,"Cats and outfits");
+        window.bootStep(5,"Cats and artifacts");
         const simulateFrame = fixedClock();
         function animateLoop(now) {
             requestAnimationFrame(animateLoop);
@@ -7860,14 +6809,13 @@
         };
         async function startGameMenu(){
             // Never leave the splash waiting for an unavailable file.
-            const ready=modelReady.then(loaded=>{
+            const ready=Promise.all([modelReady,worldReady]).then(([loaded])=>{
                 if(loaded)for(const actor of [localPlayer,...botPlayers,...remotePlayers.values()]){
-                    if(!actor.maine)actor.buildCatMesh();
+                    actor.buildCatMesh();
                 }
             });
             await Promise.race([Promise.all([ready,worldReady]),new Promise(resolve=>setTimeout(resolve,10000))]);
             document.getElementById('input-player-name').value = playerProfile.name;
-            document.getElementById('store-currency-select').value = playerProfile.currency || 'INR';
             const chkEye = document.getElementById('chk-custom-colors');
             const leftEyeInp = document.getElementById('color-eye-left');
             const rightEyeInp = document.getElementById('color-eye-right');
@@ -7879,7 +6827,6 @@
             renderOutfitsGrid();
             renderHatsGrid();
             renderBreedGrid();
-            renderStoreTab();
             renderServersList();
             renderFriendsLobbyList();
             renderBiomeRoadmap();

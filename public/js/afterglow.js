@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {guideWalk} from './friendship.js';
 import {HOME_SCALE} from './explore.js';
@@ -10,12 +11,12 @@ import {photos} from './studio.js';
 const el=id=>document.getElementById(id);
 const gold=0xffbf39,mint=0x5af9cc,blue=0x4acfff,cream=0xffefe5;
 export const calendar=[
-  ['New Year fireworks','star','Star crown',0xffcc54,0x252550],
-  ['Cherry Blossom Festival','blossom','Sakura ears',0xfc8fae,0xffcdf2],
-  ['Summer beach party','shell','Sun visor',0x37c5c7,0x84dffa],
-  ['Halloween carnival','pumpkin','Pumpkin cap',0xff7823,0x41325a],
-  ['Diwali festival of lights','lamp','Marigold wreath',0xffb728,0x472361],
-  ['Christmas village','present','Holly bonnet',0xe93c57,0xa3cbe6]
+  ['New Year fireworks','star','Star charm',0xffcc54,0x252550],
+  ['Cherry Blossom Festival','blossom','Blossom charm',0xfc8fae,0xffcdf2],
+  ['Summer beach party','shell','Shell charm',0x37c5c7,0x84dffa],
+  ['Halloween carnival','pumpkin','Pumpkin charm',0xff7823,0x41325a],
+  ['Diwali festival of lights','lamp','Lantern charm',0xffb728,0x472361],
+  ['Christmas village','present','Candy charm',0xe93c57,0xa3cbe6]
 ];
 export const seasonAt=ms=>[0,0,1,1,1,2,2,2,3,3,4,5][new Date(ms).getUTCMonth()];
 export const trail=[[-19,10],[-23,39],[-16,69],[-47,84],[-60,49],[-73,12]].map(([x,z])=>({x,z}));
@@ -54,7 +55,7 @@ export function afterglow(ctx){
     if(s.step===0)add('Look at night during the first two minutes of each ten-minute cycle. Dusk works too.');
     else add(s.step===5?'Visit the last arch':'Follow the trail',()=>go(trail[s.step]));
     if(s.legend)add('Midnight guards the last arch. Visit to sail to Starfall.');
-    add('Island calendar · The featured festival awards its outfit and garden ornament. Practise any other celebration year-round.');
+    add('Island calendar · The featured festival awards its charm and garden ornament. Practise any other celebration year-round.');
     for(let j=0;j<6;j++){
       const i=(date+j)%6;
       add((j===0?'★ Featured · ':'')+calendar[i][0],()=>{menu.close();festival(i,date===i);});
@@ -71,6 +72,7 @@ export function afterglow(ctx){
     for(let j=0;j<12;j++){
       const t=j*Math.PI/6,x=Math.sin(t)*21,z=Math.cos(t)*21;
       const prop=place(floor,['ferris-wheel','sakura-tree-large','palm-tree','pumpkin-lantern','lantern-post','snowy-cabin'][i],x,.08,z,[9.5,9,8],t+Math.PI);
+      if(i===5)place(floor,j%2?'santa-hat':'jingle-bells',x*.81,.07,z*.81,1.58);
       if(!prop){
       if(i===1||i===2){
         a.disc(0x83452a,x,2.7,z,.46,5.4,.46);
@@ -90,10 +92,12 @@ export function afterglow(ctx){
       }
       if(j%2)continue;
       const token=new T.Group(),b=studio(T,token);floor.add(token);token.position.set(x*.59,1.5,z*.59);
+      if(!tokenModel(T,token,festivalArt[i],0,0,0,2.35,c)){
       b.ball(c,0,0,0,1,.94,.92);
       if(i===5)b.box(cream,0,0,0,.32,2,2);
       if(i===4||i===3)b.ball(i===4?gold:mint,0,1,0,.3,.54,.3);
       if(i===1||i===2)for(let k=0;k<6;k++)b.ball(cream,Math.sin(k*1.047),Math.cos(k*1.047),0,.56,.56,.3);
+      }
       b.ring(gold,0,0,0,1.75,1.75,1.75);b.finish();token.userData.origin=token.position.clone();tokens.push(token);
     }
     a.finish();
@@ -150,7 +154,7 @@ export function afterglow(ctx){
     label(T,pet,'Midnight',4).position.y=3;
     const stars=[[-13,7],[13,7],[0,-17]].map(([x,z])=>{
       const star=new T.Group(),b=studio(T,star);floor.add(star);
-      star.position.set(x,2,z);b.box(gold,0,0,0,1.65,1.65,1.65,.785);b.ring(blue,0,0,0,2,2,1);b.finish();return star;
+      star.position.set(x,2,z);if(!tokenModel(T,star,'star-pickup',0,0,0,2.6,gold))b.box(gold,0,0,0,1.65,1.65,1.65,.785);b.ring(blue,0,0,0,2,2,1);b.finish();return star;
     });
     a.finish();
     room.move=t=>stars.forEach((g,i)=>{g.rotation.y=t;g.position.y=2+.43*Math.sin(t+i);});
@@ -175,17 +179,10 @@ export function afterglow(ctx){
     });
     return true;
   }
-  const hats=calendar.map(([, ,name,color],i)=>{
-    const g=new T.Group(),a=studio(T,g);world.add(g);
-    a.ring(color,0,0,0,.91,.91,.91);
-    for(let j=0;j<6;j++)a.ball(j%2?color:cream,.88*Math.cos(j*1.047),.88*Math.sin(j*1.047),0,.16+i*.027,.2,.15);
-    if(i===2)a.ball(color,0,1,0,.96,.47,.15);
-    if(i===3||i===5)a.ball(color,0,0,-.3,.97,.93,.46);
-    a.finish();g.rotation.x=Math.PI/2;return g;
-  });
-  const halo=new T.Group(),h=studio(T,halo);world.add(halo);
-  for(const x of [-1,1])h.box(gold,x,0,0,.4,.4,.4,.78);
-  h.finish();
+  const festivalArt=['star-pickup','daisy-patch','seashell','pumpkin-lantern','fairy-lantern','gift-box'];
+  const hats=calendar.map(([, ,name,color],i)=>tokenModel(T,world,festivalArt[i],0,0,0,.81,color)||new T.Group());
+  const halo=new T.Group();world.add(halo);
+  for(const x of [-1,1])tokenModel(T,halo,'star-pickup',x,0,0,.52,gold);
   const effects=environment(ctx);
   function tick(t,dt,moving,sky,area){
     social.tick();if(current())return;
@@ -200,7 +197,7 @@ export function afterglow(ctx){
       guide.position.z+=1.1*Math.cos(t*.45);
       guide.rotation.y=dist(pos,guide.position)<5?Math.atan2(pos.x-guide.position.x,pos.z-guide.position.z):Math.atan2(2*Math.cos(t*.45),-1.1*Math.sin(t*.45));
     }
-    hats.forEach((g,i)=>{g.visible=s.hat===i;if(g.visible)g.position.set(pos.x,pos.y+3.65,pos.z);});
+    hats.forEach((g,i)=>{g.visible=s.hat===i;if(g.visible){g.position.set(pos.x-1.1*Math.cos(cat.rotationY),pos.y+2.99+.08*Math.sin(t*2),pos.z+1.1*Math.sin(cat.rotationY));g.rotation.y=t;}});
     halo.visible=s.halo;halo.position.set(pos.x,pos.y+4.6,pos.z);halo.rotation.y=t;
     effects(t,dt,sky,area,moving);
   }

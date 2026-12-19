@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {guideWalk} from './friendship.js';
 import {names} from './tunnel-world.js';
@@ -68,7 +69,7 @@ export function discoveries({T,world,actions,explore,pos,show,enter,clear,kitten
   const clues=['Green eyes','A streak of gold','Roots and stone','Blue lanterns','The striped canopy','A little heartbeat','Under the leaves','Three colours','A distant chime'];
   const journal=el('journal'),shop=el('caravan'),button=el('journal-open');
   const shells=eggs.map(e=>{
-    const shell=prop(T,world,({ball,disc})=>{
+    const shell=tokenModel(T,world,'easter-egg',0,0,0,1.81,e.color)||prop(T,world,({ball,disc})=>{
       ball(e.color,0,0,0,.62,.86,.62);
       disc(gold,0,-.17,0,.63,.13,.63);
       for(let i=0;i<6;i++)ball(ivory,.5*Math.sin(i*1.047),.35,.5*Math.cos(i*1.047),.105,.12,.105);
@@ -81,14 +82,14 @@ export function discoveries({T,world,actions,explore,pos,show,enter,clear,kitten
   world.add(midnight);midnight.scale.setScalar(1.24);
   const walk=guideWalk({T,world,pos,show,actions,audio,guide:midnight,path:trail,
     tint:0x99f462,finish:i=>claim('errand',i)});
-  const star=prop(T,world,({ball})=>{
+  const star=tokenModel(T,world,'star-pickup',0,0,0,2.17,0xffb82a)||prop(T,world,({ball})=>{
     ball(ivory,0,0,0,.5,.5,.5);
     for(let i=0;i<5;i++){
       const a=i*Math.PI*.4;
       ball(gold,-.47*Math.sin(a),.47*Math.cos(a),0,.25,.61,.24,a);
     }
   });
-  for(const m of star.children){m.material.emissive.setHex(0xffb82a);m.material.emissiveIntensity=.85;}
+  for(const m of star.children)if(m.material){m.material.emissive.setHex(0xffb82a);m.material.emissiveIntensity=.85;}
   const tail=prop(T,world,({ball})=>{
     for(let i=1;i<=14;i++)ball(ivory,i*.85,i*.52,0,.48-i*.026,.4-i*.025,.4-i*.025);
   });

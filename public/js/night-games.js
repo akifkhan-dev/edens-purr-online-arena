@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {label} from './willow-art.js';
 import {dist} from './island-rules.js';
@@ -9,7 +10,7 @@ export const bends=[0,-5,5,0,5,-5,0,5,-5,0];
 export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,announce}){
   const {floor,art:{box,ball,disc,ring}}=room,pos=cat.position;
   const text=(name,x,z,y=4)=>label(T,floor,name,5).position.set(x,y,z);
-  const crystal=(p,color)=>part(p.x,1.5,p.z,k=>{
+  const crystal=(p,color)=>tokenModel(T,floor,'power-up-orb',p.x,1.5,p.z,2.15,color)||part(p.x,1.5,p.z,k=>{
     k.box(color,0,0,0,1.12,1.12,1.12,.785);
     k.ring(cream,0,0,0,1.05,1.05,1.05);
   });
@@ -78,12 +79,18 @@ export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,an
   }
   if([12,15,16].includes(i)){
     const kitchen=i===12,detective=i===15;
-    const names=kitchen?['Flour','Milk','Berry','Oven']:detective?['Library','Window','Desk','Rug']:['Moon','Leaf','Sun','Star'];
+    const names=kitchen?['Bread','Milk','Berry','Oven']:detective?['Library','Window','Desk','Rug']:['Moon','Leaf','Sun','Star'];
+    (floor.userData.barriers??=[]).push([0,-18,45,1,0,8]);
     const sites=[[-11,0],[-6,-12],[6,-12],[11,0]].map(([x,z],j)=>{
       const c=[0x956adb,mint,gold,rose][j];
+      floor.userData.barriers.push([x,z,5.3,3.2,0,2.18]);
       box(kitchen?cream:0x754c51,x,1,z,5,2,3);
       box(c,x,2,z,5.3,.25,3.2);
-      if(kitchen){
+      const model=(kitchen?['bread-loaf-basket','milk-bottle','strawberry','oven']:detective?
+        ['book-stack','window','scroll','rug']:['ringed-planet','leaf','star-lantern','star-pickup'])[j];
+      const display=place(floor,model,x,2.13,z,[2.66,1.97,2.34]);
+      if(display)display.userData.passable=true;
+      else if(kitchen){
         if(j===3){box(ink,x,1,z+1.51,3,1.65,.1);box(gold,x,1,z+1.6,2,1,.1);}
         else{disc(j===2?rose:cream,x,2.9,z,1,1.55,1);disc(c,x,3.7,z,1.1,.22,1.1);}
       }else if(detective){
@@ -133,7 +140,7 @@ export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,an
       for(let n=-2;n<=2;n++)ball(j%2?0xf07391:mint,p.x+n*.45,1.4,p.z,.35,1.6+.7*Math.sin(j+n),.45,n*.25);
       if(j%4===0)pearls.push(crystal(polar(j*Math.PI/12,14),cream));
     }
-    const fish=Array.from({length:9},(_,j)=>part(0,0,0,k=>{
+    const fish=Array.from({length:9},(_,j)=>tokenModel(T,floor,'low-poly-clownfish',0,0,0,2.35,j%2?gold:0x41becd)||part(0,0,0,k=>{
       k.ball(j%2?gold:0x41becd,0,0,0,1,.54,.43);k.box(rose,-1,0,0,.6,.64,.13,.785);
       k.ball(ink,.48,.11,.4,.11,.11,.1);
     }));
@@ -192,7 +199,7 @@ export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,an
     for(let j=0;j<5;j++){
       const z=12-j*6;
       box(0x412f61,0,.13,z,21,.15,5.7);
-      for(const x of [-11,11]){box(0x6b466c,x,2,z,1,4,6);ball(gold,x,4,z,.55,.55,.55);}
+      for(const x of [-11,11]){(floor.userData.barriers??=[]).push([x,z,1,6,0,4]);box(0x6b466c,x,2,z,1,4,6);ball(gold,x,4,z,.55,.55,.55);}
       const npc=kitten(T,0xf4c584);floor.add(npc);npc.scale.set(1.6,.83,1.6);npc.position.set(0,.19,z);
       snoozers.push(npc);
     }

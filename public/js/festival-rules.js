@@ -40,7 +40,7 @@ export const exhibits=shelves.flatMap(([group,n,hint,types],category)=>{
     let name=tones[Math.floor(i/kinds.length)]+' '+kinds[i%kinds.length];
     if(category===0&&i<3)name=legacy[i];
     if(category===1&&i<5)name=legacy[3+i];
-    if(category===6)name=['Golden comet','Prism crown','Crimson eye','Whale charm','Gilded ticket','Crystal skate','Orbit disc','Sakura comb'][i];
+    if(category===6)name=['Golden comet','Prism crown','Crimson orb','Whale shell','Gilded tokens','Frost crystal','Ringed planet','Sakura feather'][i];
     return {name,group,category,hint:category===6?themes[i][0]:hint};
   });
 }).map((e,id)=>({...e,id}));

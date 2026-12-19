@@ -177,7 +177,7 @@ function frontier(T,room,sea,low){
        glow(T,floor,x+1.36*s,2.72,z+2.2,0xffdb78);
      }
      for(const y of [.48,4.54])box(0xb198cd,x,y,z,4.2,.24,4.31);
-     floor.userData.blocks.push({x,z,radius:2.7});
+     (floor.userData.barriers??=[]).push([x,z,3.8,4,0,5]);
    }
  }
  const count=low?70:240,geo=new T.BufferGeometry(),points=new T.BufferAttribute(new Float32Array(count*3),3);

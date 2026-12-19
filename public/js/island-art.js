@@ -56,6 +56,7 @@ const cream=0xffdea6, oak=0x874433, rose=0xb82950, mint=0x187969, gold=0xffab35;
 // A brass bell with a flared lip and two cat ears, shared by the trail and reward.
 function chime(T,color) {
   const bell=new T.Group();
+  if(place(bell,'bell',0,-.94,0,[2,2.48,2]))return bell;
   const outline=[[.07,1.3],[.39,1.2],[.62,.96],[.68,.24],[.83,-.23],[1,-.43],[1,-.52],[.83,-.52],[.59,-.11],[.49,.7],[.06,1.08]];
   const brass=new T.MeshStandardMaterial({color:0xf89d29,roughness:.38,metalness:.22,side:T.DoubleSide});
   const shell=new T.Mesh(new T.LatheGeometry(outline.map(([x,y])=>new T.Vector2(x,y)),32),brass);
@@ -123,6 +124,23 @@ export function cottage(T,state) {
   const has=id=>state.owned.includes(id)&&!state.hidden.includes(id);
   const upper=root.userData.upper=new T.Group();
   root.add(upper);
+  // Cottage-local dimensions. Furniture groups carry their own rotation and storey.
+  const walls=root.userData.barriers=[];
+  const height=has('loft')?10:5;
+  if(has('walls')){
+    walls.push([0,-3.15,10.4,.37,0,height]);
+    for(const side of [-1,1])walls.push([side*5,0,.37,6.5,0,height]);
+  }
+  if(has('loft'))walls.push([0,0,10.4,6.45,4.78,.22]);
+  if(has('roof'))walls.push([0,0,11,7,height-.1,.5]);
+  if(has('wing'))walls.push([9,-3,6.2,.22,0,4.5],[9,0,6.7,6.8,4.43,.34]);
+  if(has('pool'))walls.push([-10,-3,6.5,.22,0,4.86],[-10,0,7,7,4.85,.26]);
+  for(const s of [-1,1]){
+    if(has('lodge'))walls.push([s*4.65,4,.48,.5,0,5]);
+    if(has('wing'))walls.push([9+s*2.9,2.9,.28,.28,0,4.7]);
+    if(has('pool'))for(const z of [-3,3])walls.push([-10+s*3,z,.36,.36,0,4.8]);
+    if(has('fence')&&!hasModel('picket-fence'))walls.push([s*fenceLine(has,s),0,.32,12,0,1.82]);
+  }
   root.userData.enclosed=has('walls')||has('deck');
   const high=has('loft');
   function furnish(id,cx,cz){
@@ -135,13 +153,17 @@ export function cottage(T,state) {
     // Match the saved footprint and the selected floor, so previews, neighbours
     // and the owner's house all place each prop using the same coordinate frame.
     const asset={
-      sofa:['sofa',[3.7,2.25,1.76]],pole:['scratching-post',[2.2,3.75,2.32]],
+      bed:['cat-bed',[3.42,1.46,3.06]],kitchen:['oven',[2.56,2.04,1.45]],sofa:['sofa',[3.7,2.25,1.76]],pole:['scratching-post',[2.2,3.75,2.32]],
       bowls:['dog-bowl',[2.68,.89,1.28]],mat:['rug',[3.7,.15,3.68]]
     }[id];
     if(asset&&place(group,asset[0],0,.155,0,asset[1])){
       const skip=()=>{};
+      if(id==='kitchen')group.userData.barriers=[[0,0,2.5,1.45,0,2]];
+      if(id==='bed')group.userData.barriers=[[0,0,3.18,2.7,0,.86]];
       return {box:skip,disc:skip,ball:skip,finish:skip};
     }
+    const footprint={pole:[1.16,1.16,3.75],sofa:[3.4,1.76,2.16],hearth:[2.75,1.15,2.5],tank:[2.67,1.17,2.4],kitchen:[2.5,1.45,2],bed:[2.8,1.9,.82]}[id];
+    if(footprint)group.userData.barriers=[[0,0,footprint[0],footprint[1],0,footprint[2]]];
     const kit=studio(T,group);
     for(const shape of ['box','disc','ball']){
       const add=kit[shape];
@@ -226,6 +248,7 @@ export function cottage(T,state) {
         const front=annex?3.26:2.56,height=annex?4.32:3.35;
         const glass=new T.Mesh(new T.BoxGeometry(width,height,.075),
           new T.MeshStandardMaterial({color:0x7defef,roughness:.18,transparent:true,opacity:.38,depthWrite:false}));
+        walls.push([side*center,front,width,.09,0,height]);
         glass.position.set(side*center,height/2,front);shell.add(glass);
         for(let i=0;i<=4;i++)box(mint,side*(center-width/2+i*width/4),height/2,front+.06,.095,height,.16);
         for(const y of [.22,height*.68,height])box(cream,side*center,y,front+.06,width,.11,.15);
@@ -314,6 +337,7 @@ export function cottage(T,state) {
     box(oak,0,3.24,-2.68,5.9,.18,.75);
     for(let j=0;j<n;j++){
       const x=j*1.07-2.14;
+      if(place(shelf,'trophy',x,3.33,-2.68,[.93,1.28,.67]))continue;
       disc(oak,x,3.47,-2.68,.36,.27,.29);disc(gold,x,3.74,-2.68,.1,.38,.1);
       ball(gold,x,4,-2.68,.36,.33,.29);
       for(const s of [-1,1])ring(gold,x+s*.32,4,-2.68,.15,.18,.14);
@@ -323,7 +347,7 @@ export function cottage(T,state) {
   if(state.haven||state.display){
     const h=state.haven||{relics:state.display[3],beds:[]};
     if(h.relics&2){disc(oak,-3,.6,4.45,.33,1.2,.33);ball(rose,-3,1.17,4.45,.82,.35,.72);}
-    if(h.relics&4){disc(oak,3,1,4.45,.12,2,.12);ball(gold,3,2.1,4.45,.57,.62,.57);}
+    if(h.relics&4&&!place(root,'star-lantern',3,.12,4.45,2.65)){disc(oak,3,1,4.45,.12,2,.12);ball(gold,3,2.1,4.45,.57,.62,.57);}
     if(h.relics&8){box(0x675785,-4,.46,4.6,1,.9,.9);ring(cream,-4,1.45,4.6,.62,.62,.6);}
     h.beds.forEach((b,i)=>{
       const x=5.75+(i%2)*2.05,z=-7.1+Math.floor(i/2)*2;
@@ -342,6 +366,7 @@ export function cottage(T,state) {
     });
   }
   if(has('glass')){
+    walls.push([6.75,-6.13,4.46,4.37,.08,3.76]);
     for(const x of [4.5,9])for(const z of [-8.3,-3.95])box(mint,x,1.93,z,.17,3.86,.17);
     for(const s of [-1,1])box(mint,6.75+s*1.13,4.35,-6.14,2.66,.16,4.65,-s*.44);
     const panel=new T.Mesh(new T.BoxGeometry(4.46,3.76,4.37),new T.MeshStandardMaterial({color:0x7be9ee,transparent:true,opacity:.19,depthWrite:false}));
@@ -578,7 +603,7 @@ export function cottage(T,state) {
     for(let n=0;n<6;n++)ball(0x6655cd,x+.27*Math.sin(n*1.047),1.1,z+.27*Math.cos(n*1.047),.16,.3,.17);
     ball(gold,x,1.36,z,.15,.18,.15);
   }
-  if(has('nest')){
+  if(has('nest')&&!place(root,'cute-duck',3.7,.1,6.3,1.76)){
     disc(0xc57d42,3.7,.24,6.3,1.23,.38,1.23);
     for(let i=0;i<12;i++)ball(0xfdd494,3.7+Math.cos(i*.524),.51,6.3+Math.sin(i*.524),.29,.19,.29);
     ball(gold,3.7,.88,6.3,.73,.74,.7);
@@ -591,6 +616,7 @@ export function cottage(T,state) {
   if(has('moonarch')){
     const arch=root.userData.arch=new T.Group();
     root.add(arch);
+    for(const s of [-1,1])walls.push([s*3,10.6,.65,.65,0,5.4]);
     const {box,disc,finish}=studio(T,arch);
     for(const side of [-1,1]){
       disc(mint,side*3,2.72,10.6,.29,5.42,.29);
@@ -611,8 +637,10 @@ export function gates(T) {
     const gate=new T.Group();
     root.add(gate);
     gate.position.set(x,0,z);
+    if(place(gate,'village-gate',0,0,0,[11,8.6,5],x?Math.PI/2:0))continue;
     const {box,ball,disc,finish}=studio(T,gate);
     const axis=x?0:1;
+    gate.userData.barriers=[-1,1].map(s=>[axis*s*3.9,(1-axis)*s*3.9,.98,.98,0,8]);
     disc(color,x,.035,z,6,.08,6);
     disc(cream,x,.08,z,5.54,.045,5.54);
     for (const side of [-1,1]) {

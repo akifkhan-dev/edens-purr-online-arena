@@ -23,16 +23,20 @@ The [Grab3D Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/) is a 
 
 ## World models
 
-The menu, Arena, Explore and tunnel worlds use 164 unrigged assets from Grab3D. The three local GLB files total about 10 MiB. See [the inventory](public/models/sources.json) and [license](public/models/LICENSE.txt). No requests to Grab3D are needed when playing. The game uses Three.js r128 and a local [meshoptimizer decoder](public/vendor/meshopt-LICENSE.md).
+The menu, Arena, Explore and tunnel worlds use 237 unrigged assets from Grab3D. The four local GLB packs total just under 12 MiB. See [the inventory](public/models/sources.json) and [license](public/models/LICENSE.txt). No requests to Grab3D are needed when playing. The game uses Three.js r128 and a local [meshoptimizer decoder](public/vendor/meshopt-LICENSE.md).
 
 The cats in the village, kitten families, story encounters and mini-games share the player's Maine Coon geometry. Coat, eye colour, size and motion are separate per character. The six companion slots retain their original names, gifts and unlock progress. Pip is a rabbit, Ember a dragon, Sol a fox, Lumi a bee, Pebble a penguin and Wisp a butterfly.
 
 Model dimensions are measured after loading. Static copies share geometry and materials. Dense plantings use instancing. Editable houses, course collision surfaces, moving mechanisms and special effects still use custom geometry alongside the imported pieces. The original art also supplies fallbacks if a pack fails to load.
 
+Solid props use oriented boxes or cylinders. The cat can slide along walls, pass through open gates, hop low barriers and move through grass. The camera also checks overhead cover. Sprint and movement sway respect reduced motion.
+
 ## Player menu
 
+- **Artifacts** replace outfits. Existing unlock IDs carry over to the 30 floating collectibles. Choose None to clear the slot. Hats are separate.
+
 - **Daily** lets you claim a login bonus of 50 points. Consecutive claims add 10 per day up to 110. Each day brings orb and boop targets and a three-round finish goal. Claim completed rewards before midnight UTC.
-- **Coats & extras** offers three coats and three accessories for earned wallet points. Buying equips the item. You can remove and re-equip owned items for free. Use the spotlight to see the combination with your breed, hat and outfit.
+- **Coats & extras** offers three coats and three accessories for earned wallet points. Buying equips the item. You can remove and re-equip owned items for free. Use the spotlight to see the combination with your coat, hat and artifact.
 - **History** shows your last 20 match results, including eliminations. **Global ranks** shows the best positive score from a completed public match for each guest profile across regions. Tied scores share a rank. The board includes the top 50 profiles and your own qualifying result.
 - **Private room** lets you create a six-character code or enter a friend's code. Each friend needs a separate browser profile or device connected to the same server. At least two players must join. Mark yourself ready and the game starts when everyone is ready. The lowest personal level sets the arena. Private matches count for daily goals and regular points. Levels and global rankings stay unchanged, and the level clear bonus is disabled. Choose Leave room to return to public matchmaking.
 - After elimination, choose **Spectate** to follow a remaining cat. Switch with the on-screen arrows or left and right keys. Exit or press Escape to leave. Spectators cannot score. At the end of round three, the podium shows the three highest scoring finalists and stays up until you select **Back to lobby**.
@@ -42,7 +46,7 @@ Model dimensions are measured after loading. Static copies share geometry and ma
 
 Choose **Explore & build** in the lobby and name a new world or load one of three slots. Leave a private room before exploring. Explore with your equipped cat, no overall countdown, damaging obstacles or idle penalties. Use the normal movement controls, hop on mushrooms or press Space to dash.
 
-- Approach a pickup and tap **Collect** or press **F** within 1.8 metres. Walking past does not spend it. Pink orbs grant 35 house points and take 50 seconds to return. Yarn grants 20 and takes 35 seconds. Watch the timer for the next return. Pickups move to new spots away from cottages.
+- Approach a pickup and tap **Collect** or press **F** within 1.8 metres. Walking past does not spend it. Magic orbs grant 35 house points and take 50 seconds to return. Yarn grants 20 and takes 35 seconds. Watch the timer for the next return. Pickups move to new spots away from cottages.
 - Online Explore shares 40 pickups per region on one running server. The first successful claim removes the item for everyone. A lost connection pauses collection until the field syncs again. A server restart creates a fresh field. Offline practice keeps a separate field and saves timers per world.
 - Tap the direction indicator to cycle through the nearest pickup and four discovery gates. Each gate grants 100 points on the first visit in a world.
 - Tap **Moonbell** or press T to follow the compass. Walk into the first circle, hop in the second and purr in the third. Earn 250 house points in total and a Moonbell garden arch once per slot. Your place on the trail and your sky preference are saved.
@@ -68,7 +72,7 @@ The top bar shows the current region, weather and level. The location opens the 
 In Explore, choose **Town & family → Visit Bellflower Square**. You can also travel from Willow Village. Approach the counter and press **Visit**. Use **Town → Town directory** to mark a shop with a gold ring.
 
 - **Little Paws** lets you name up to four kittens per save. The guardian passes on colours and markings. Each kitten grows up in 48 real hours, faster with care. Brush or feed once a minute, or share snacks from the market and café. Bond levels 1, 3 and 5 unlock leap, twirl and bow. Open **Explore → Home & friends → My kittens** for all four live countdowns and family portraits. Kittens walk side by side behind you. When grown, each says goodbye in open Explore, runs into the wild and frees a spot. If you were away, you see the farewell on your return. The four most recent grown cats can be guardians.
-- **Orchard Market** sells apples and **Buttercup Café** sells buns. **Velvet Boutique** and **Oak & Linen** rotate one cape and one garden chaise every Monday at midnight UTC. Equip, store or resell items under Inventory. **Starlit Cinema** shows two short illustrated stories.
+- **Orchard Market** sells apples and **Buttercup Café** sells buns. **Velvet Boutique** and **Oak & Linen** rotate one lantern and one garden chaise every Monday at midnight UTC. Equip, store or resell items under Inventory. **Starlit Cinema** shows two short illustrated stories.
 - **Shifts & careers** offers deliveries, cooking, farming, photography, fishing and treasure hunting. Follow the gold ring, then use Travel for the next district. Save or download your photographs. Reel in during the bite and read temple carvings backwards. Each completed shift pays 30–40 coins. Every third shift adds a moon crystal. Only one shift can be active per wallet.
 - **Inventory & player shops** lets you sell trade crates directly or list up to four for 1–99 coins each. Listed crates are reserved. Buyers and sellers use the existing regional exchange. Each account starts with 30 coins per region, shared across slots. Offline practice uses a separate wallet in each save. Offline progress never merges into the network economy. Family history, care and photos are local. Purchased cosmetics are rendered locally.
 - **Drowned Quarter** links to Whisker Atlantis. Hop inside an air bubble to glide, greet dolphins and turtles, and explore the coral arch and shipwreck cabin. **Amethyst City** links to the underground railway. Follow either mine tunnel toward the crystal avenue and temple. Both districts are also accessible from the town menu.
@@ -183,8 +187,8 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 ## Playing
 
 - Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
-- Use WASD, the arrow keys or the joystick to move. Drag to orbit the cat. Direction changes and obstacles leave the camera angle and distance alone. Press R to reset it. The joystick works while another finger controls the camera, hops or boops.
-- Press Space to boop in the direction of the pink arrow. Press E or Shift to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
+- Use WASD, the arrow keys or the joystick to move. Drag to orbit the cat or right-click for continuous mouse look. Escape releases the pointer. Use the mouse wheel or +/− for distance. Adjust distance and sensitivity in Settings. R recentres the view behind the cat. The camera pulls in near walls, then eases back out. Hold Shift or push the joystick to its edge to sprint. The joystick works while another finger controls the camera, hops or boops.
+- Press Space to boop in the direction of the pink arrow. Press E to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
 - P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
 - A warning means a bot has committed to a pounce. Move sideways or hop clear. A successful boop earns 35 points. A friendly high-paw gives each cat 15 points.
 - The spawn area and bounce pads are clear of mines and sweepers. Later rounds have at most 24 mines and four sweepers. After a hazard hit, players and bots have 0.95 seconds to recover before another hazard can hit them.
@@ -197,7 +201,7 @@ Three boops in one round eliminate a player. Ten seconds idle triggers a ten-sec
 
 ## Saves and deployment
 
-- Guest profiles follow the browser’s session cookie. Reconnect within 15 seconds by default to resume an active online match. A room only exists while its server process is running. Saved levels, wallet balances, knockouts, outfits and settings persist across restarts. A server restart ends the live match without a quit penalty.
+- Guest profiles follow the browser’s session cookie. Reconnect within 15 seconds by default to resume an active online match. A room only exists while its server process is running. Saved levels, wallet balances, knockouts, artifact unlocks and settings persist across restarts. A server restart ends the live match without a quit penalty.
 - Local development without a database stores profiles in `.data/arena.json`. Keep this folder private and use one server process. Automated tests use isolated data. Static practice uses separate browser storage.
 - Deploy the root as one Node web service with `npm ci` and `npm start`. Set `NODE_ENV=production`, a stable random `SESSION_SECRET`, `DATABASE_URL` for PostgreSQL, and `PUBLIC_ORIGIN` to the HTTPS origin. The included Render configuration uses `/api/health`. The schema initializes at startup. Keep the secret stable so guest sessions remain valid. Keep real credentials out of Git.
 - Publish the frontend and server together. Premium payments remain disabled until verified payment processing is configured.

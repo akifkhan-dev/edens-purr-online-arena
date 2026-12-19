@@ -1,3 +1,4 @@
+import {circle,sweep} from './solids.js';
 export const ISLAND_RADIUS=128;
 export const PICKUP_COUNT=40;
 
@@ -64,7 +65,17 @@ export function arenaLayout(level, round,theme=0) {
     const p = place(patrolRadius+1.85);
     if (p) mines.push({baseX:p.x, baseZ:p.z, phase:random()*2*Math.PI+theme*1.2566370614, patrolRadius});
   }
-  return {mines, beams, pads};
+  // Shared with the renderer, room movement and offline bot simulation.
+  const trunks=[];
+  if(!theme)for(let i=0;i<30;i+=3){
+    const angle=i*Math.PI/15+level*.2,x=42*Math.cos(angle),z=42*Math.sin(angle);
+    const near=(u,v,r)=>Math.hypot(x-u,z-v)<r;
+    if(pads.some(p=>near(p.x,p.z,6))||beams.some(p=>near(p.x,p.z,p.length+4))||
+       mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4)))continue;
+    trunks.push({x,z,i});
+  }
+  const solids=[...trunks.map(p=>circle(p.x,p.z,.65,0,9)),...beams.map(p=>circle(p.x,p.z,1,0,2.23))];
+  return {mines, beams, pads,trunks,solids};
 }
 
 // Reuse the same collision objects on every tick. A beam is one continuous
@@ -326,10 +337,14 @@ export class BotArena {
     } else {
       this.steer(b,cats,orbs,dt);
     }
+    const x=b.x,z=b.z;
     b.x += b.vx * dt;
     b.z += b.vz * dt;
     b.y = Math.max(0, b.y + b.vy * dt);
     b.vy = b.y > 0 ? b.vy - 25 * dt : 0;
+    const velocity={x:b.vx,z:b.vz};
+    if(this.layout.solids) sweep(b,x,z,velocity,this.layout.solids);
+    b.vx=velocity.x;b.vz=velocity.z;
     const radius = Math.hypot(b.x,b.z);
     if (radius > LIMIT) {
       b.x *= LIMIT / radius;

@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {kitten} from './creatures.js';
 import {farShore} from './highlands.js';
@@ -92,6 +93,8 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
     disc(0x28c7cd,0,-.5,0,69,.45,69);
     for(let i=0;i<3;i++)disc([0x9bece2,cream,0xf4cb75][i],0,-.19+i*.08,0,33-i*2,.14,33-i*2);
     place(floor,'cute-parrot',-8,0,-7,3.46,.4);
+    place(floor,'ships-bell',-6,.1,-6,2.86);
+    place(floor,'treasure-pile',12,.06,5.5,1.12);
     place(floor,'ship-anchor',13,0,-12,2.8);
     place(floor,'pirate-sloop',-28,-1,-24,18,1);
     for(let i=1;i<9;i++){
@@ -140,7 +143,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       disc(0x9682c2,x,-2,z,8,3.7,8);disc(0x83daab,x,-.07,z,8.3,.18,8.3);
       for(let j=0;j<12;j++)ball(cream,x+7.5*Math.sin(j*.524),-1.35,z+7.5*Math.cos(j*.524),2,1.65,2);
       for(let j=-2;j<=2;j++)ball(0xf19acc,x+j*1.4,.35,z-6,.96,.84,.98);
-      return item(x,2,z-3,({box})=>{
+      return tokenModel(T,floor,'star-pickup',x,2,z-3,2.66,0xffba35)||item(x,2,z-3,({box})=>{
         for(let n=0;n<3;n++)box(gold,0,0,0,2.3,2.3,.5,n*Math.PI/3);
       });
     });
@@ -180,6 +183,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       for(const y of [.42,8])box(cream,x*.76,y,z*.76,2.4,.76,2.4);
     }
     const fish=Array.from({length:11},(_,i)=>item(0,0,0,({ball,box},body)=>{
+      if(tokenModel(T,body,'low-poly-clownfish',0,0,0,2.66,i%2?gold:pink))return;
       ball(i%2?gold:pink,0,0,0,1.23,.75,.48);const tail=body.userData.fin=new T.Group(),f=studio(T,tail);
       body.add(tail);tail.position.x=-.91;
       for(const s of [-1,1]){
@@ -208,14 +212,14 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       ball(0xeeffff,-1.94,1.05,1.52,.14,.14,.12);
     });
     const pearls=[[0,8],[-11,-3],[9,-11]].map(([x,z])=>{
-      item(x,0,z,shell);
-      return item(x,2,z,({ball})=>ball(gold,0,0,0,.83,.83,.83));
+      place(floor,'seashell',x,0,z,[3,1.9,3])||item(x,0,z,shell);
+      return tokenModel(T,floor,'power-up-orb',x,2,z,1.6,0xffecad)||item(x,2,z,({ball})=>ball(gold,0,0,0,.83,.83,.83));
     });
     move=t=>{
       bubble.position.copy(pos);bubble.position.y+=1.75;glint.position.copy(bubble.position);
       fish.forEach((f,i)=>{
         const a=i*2.4+t*.27;
-        f.position.set(Math.sin(a)*(9+i),5+i%6+Math.cos(3*a),Math.cos(a)*(9+i));f.rotation.y=a;f.userData.fin.rotation.y=.7*Math.sin(t*8+i);
+        f.position.set(Math.sin(a)*(9+i),5+i%6+Math.cos(3*a),Math.cos(a)*(9+i));f.rotation.y=a;if(f.userData.fin)f.userData.fin.rotation.y=.7*Math.sin(t*8+i);else f.rotation.y+=.16*Math.sin(t*8+i);
       });
       pearls.forEach((p,i)=>{p.visible=i>=step();p.position.y=2.5+.29*Math.sin(t*2+i);});
     };
@@ -256,6 +260,10 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       box(0xbf477e,0,1,0,3,.62,2.5);box(0xbf477e,0,2,-1,3,3,.6);
       for(const x of [-1,1])for(const z of [-1,1])box(oak,x,.53,z,.31,1,.31);
     }));
+    shelf.userData.mobile=true;
+    for(const chair of chairs)chair.userData.mobile=true;
+    floor.userData.barriers=[[0,-26,43,.7,0,12]];
+    for(const s of [-1,1])floor.userData.barriers.push([s*21,0,.7,52,0,12],[s*12,-6,17,1,0,8]);
     const spirits=[[0,10],[-13,0],[0,-18]].map(([x,z],i)=>{
       const pet=kitten(T,[0x95daff,0xcab4ff,0xb6fee9][i],{eye:0x6efbe6});
       pet.position.set(x,1.2,z);floor.add(pet);

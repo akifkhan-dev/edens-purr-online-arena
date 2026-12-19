@@ -7,7 +7,7 @@ import {arcades,validArcade} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
-import {HOME_SCALE,pose,pack,unpack,furniture,placeOK,freeSpot} from './island-rules.js';
+import {regions,HOME_SCALE,pose,pack,unpack,furniture,placeOK,freeSpot} from './island-rules.js';
 import {spacedDrop, PICKUP_COUNT} from './bot-arena.js';
 
 export const EXPLORE_RADIUS=144;
@@ -118,7 +118,7 @@ export function previewLayout(w,id) {
 function exclusions(player) {
   return [...plots.map(p=>({...p,clearance:22})),{x:0,z:-7,clearance:32},player,
     ...sites,...trail,...arenaTrees,...[...doors,...arcades].map(d=>({...d,clearance:6})),
-    {x:83,z:45,clearance:23},{x:-83,z:49,clearance:12},{x:0,z:94,clearance:30},{x:0,z:-94,clearance:27}];
+    ...regions.map(({x,z})=>({x,z,clearance:30})),{x:75,z:24,clearance:15}];
 }
 const arenaTrees=Array.from({length:30},(_,i)=>{
   const a=i*Math.PI/15+.2,r=[42,76,112][i%3];

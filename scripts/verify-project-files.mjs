@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/js/solids.js',
+  'public/js/scenery-physics.js',
+  'public/js/chase-camera.js',
+  'public/models/treasures.glb',
   'package.json',
   'package-lock.json',
   '.env.example',

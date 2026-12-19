@@ -13,7 +13,7 @@ export async function loadMaineCoon(T){
 }
 
 const scale=4.65, center=.105;
-export function mountMaineCoon(T,cat,cfg,colors,fabric){
+export function mountMaineCoon(T,cat,cfg,colors){
   if(!template)return false;
   const group=cat.visualGroup;
   const anchor=(x=0,y=0,z=0)=>{
@@ -40,7 +40,7 @@ export function mountMaineCoon(T,cat,cfg,colors,fabric){
   cat.bodyMesh=mesh;
   const palette=[colors[0],colors[1],colors[2]??colors[0],colors[3]??colors[2]??colors[0],
     cat.useCustomColors?cat.customEyeLeft:cfg.eyeLeft,cat.useCustomColors?cat.customEyeRight:cfg.eyeRight];
-  const uniforms=coatShader(T,mesh.material,coatKeys.indexOf(cat.breedKey)+1||1,palette,fabric);
+  const uniforms=coatShader(T,mesh.material,coatKeys.indexOf(cat.breedKey)+1||1,palette);
   // Read the gameplay pose after walking, fishing, home and photo overrides.
   mesh.onBeforeRender=()=>{
     const {paws,eyeGroup,tailGroup,tailMesh}=cat;
@@ -87,8 +87,8 @@ vec3 poseCat(vec3 p) {
   return p;
 }`;
 
-function coatShader(T,material,breed,palette,fabric){
- const u={breed:{value:breed},coatCloth:{value:fabric},dressed:{value:!!fabric}};
+function coatShader(T,material,breed,palette){
+ const u={breed:{value:breed}};
  for(const id of ['strideAngle','lift','look','flick'])u[id]={value:new T.Vector4()};
  ['coat','bib','furPatch','accent','iris','otherIris'].forEach((k,i)=>u[k]={value:new T.Color(palette[i])});
  material.customProgramCacheKey=()=>'maine-coon-v1';
@@ -98,9 +98,7 @@ function coatShader(T,material,breed,palette,fabric){
    s.fragmentShader=`
  varying vec3 furPos;
  uniform int breed;
- uniform bool dressed;
  uniform vec4 flick;
- uniform sampler2D coatCloth;
  uniform vec3 coat,bib,furPatch,accent,iris,otherIris;
  float hairSpot(vec3 p,vec3 o,vec3 r,float n){
    return 1.-smoothstep(.80,1.04,length((p-o)/r)+n);
@@ -183,13 +181,6 @@ function coatShader(T,material,breed,palette,fabric){
  f=mix(f,eyeColor,eyeArea);
  float lid=abs(y-.537);
  f=mix(f,mix(coat*.8,vec3(.052),1.-smoothstep(.0007,.0026,lid)),eyeArea*smoothstep(.08,.48,flick.z+lid*12.));
- if(dressed){
-    float lower=.226+.016*cos(z*16.);
-    float hem=min(min(.267-z,z+.114),y-lower);
-    vec2 clothUV=vec2((z+.114)*2.58,.364+clamp((y-lower)*2.46,0.,.63));
-    vec3 cloth=texture2D(coatCloth,clothUV).rgb;
-    f=mix(f,cloth*(.88+.17*l),smoothstep(-.003,.003,hem));
- }
  // The arena renderer uses linear output, unlike the sRGB model viewer.
  diffuseColor*=vec4(pow(clamp(f,0.,1.),vec3(1.14))*.61,furRaw.a);
  }`);

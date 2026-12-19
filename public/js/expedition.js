@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place,landmarks} from './world-models.js';
 import {terrainStep,fitPaws} from './relief.js';
 import {detailing,highlands} from './highlands.js';
@@ -11,7 +12,7 @@ import {arches,playroom} from './arcade.js';
 import {festival} from './festival.js';
 import {willow} from './willow.js';
 import {voyages,buildVoyage,buildMarkers} from './voyages.js';
-import {blocksView} from './arena-input.js';
+
 import {doors} from './discovery-rules.js';
 import {names,makeCourse,approach,startPoint} from './tunnel-world.js';
 import {catActions,poseController,species} from './cat-actions.js';
@@ -43,12 +44,13 @@ function land(T,r,course=false){
     for(let i=0;i<38;i++){
       const [x,z]=circle(i*2.398,6.283,10+i*17%19);
       if(Math.abs(x)<6||x>0&&Math.abs(z+8)<4)continue;
-      solid(x,z,1.37);
+
       const h=5+i%5;
       if(place(root,['oak-tree','birch-tree','willow-tree','apple-tree','pine-tree'][i%5],x,0,z,h+3,i*1.4)){
         place(root,['toadstool-cluster','fern','tree-stump','giant-fern-cluster'][i%4],x+1,.12,z+1,1+i%3*.32,i);
         continue;
       }
+      solid(x,z,1.57);
       disc(0x553c35,x,h/2,z,.73,h,.73);
       for(let j=0;j<5;j++){
         const a=i+j*1.257;
@@ -64,6 +66,7 @@ function land(T,r,course=false){
       ball(gold,x+1,1,z,.18,.18,.18);
     }
   }else if(r.id===1){
+    place(root,'hard-hat',-13.5,.09,7,1.26);
     for(let i=0;i<27;i++){
       const [x,z]=circle(i,27,23);
       if(z<5)solid(x,z,4.8);
@@ -95,11 +98,15 @@ function land(T,r,course=false){
     }
     for(let j=0;j<3;j++){
       const x=17+j*1.87;
+      blocks.push({...at(r,x,-14),radius:1.84,height:2.26});
       disc(0xd99131,x,1.13,-14,1,2.26,1);
       for(const y of [.4,1.74])disc(cream,x,y,-14,1.02,.12,1.02);
     }
   }else if(r.id===3){
     for(let i=0;i<4;i++)disc([0x9adcd5,0x48bdc4,0x327dae,0x365689][i],0,.047+i*.009,-4,23-i*2,.018,21-i*2);
+    place(root,'fish-crate-catch',-3.5,.13,9,1.2);
+    place(root,'fishing-rod',-3.4,1.29,9,[1.6,4,1.6]);
+    for(const x of [-2,2])(root.userData.barriers??=[]).push([x,15,.36,16,.15,1.06]);
     for(let j=0;j<18;j++){
       box(j%2?oak:0xb77248,0,.129,23-j,4,.19,.96);
       if(j%4===0)for(const side of [-2,2])disc(oak,side,.55,23-j,.22,1.1,.22);
@@ -127,9 +134,10 @@ function land(T,r,course=false){
     for(let i=0;i<16;i++){
       const [x,z]=circle(i,16,24);
       if(Math.abs(x)<6)continue;
-      solid(x,z,1.7);
+
       const h=4+(i%3)*2;
       if(place(root,'broken-column-stump',x,.06,z,[6,h,4],i))continue;
+      solid(x,z,1.84);
       disc(0xca9a65,x,h/2,z,1,h,1);
       for(const y of [.36,h])box(cream,x,y,z,2.7,.69,2.7);
       if(i%3===0)box(0x779855,x,h+.38,z,2.8,.23,2.8);
@@ -166,32 +174,6 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
-  // Cut a sight line through tall foreground scenery as the camera turns.
-  const focus=new T.Vector3();
-  function sightLine(group){
-    group.traverse(mesh=>{
-      if(!mesh.isInstancedMesh&&!mesh.material?.userData?.worldShared)return;
-      if(mesh.material.userData.worldShared){
-        mesh.material=mesh.material.clone();mesh.material.userData.worldShared=false;
-      }
-      mesh.material.onBeforeCompile=shader=>{
-        shader.uniforms.focus={value:focus};
-        shader.vertexShader='varying vec3 scenery;\n'+shader.vertexShader.replace('#include <project_vertex>',
-          `#include <project_vertex>
-           vec4 localVertex=vec4(transformed,1.);
-           #ifdef USE_INSTANCING
-             localVertex=instanceMatrix*localVertex;
-           #endif
-           scenery=(modelMatrix*localVertex).xyz;`);
-        shader.fragmentShader='varying vec3 scenery; uniform vec3 focus;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
-          `#include <clipping_planes_fragment>
-          vec3 ray=focus-cameraPosition;
-          float along=dot(scenery-cameraPosition,ray)/max(0.01,dot(ray,ray));
-          if(along>0. && along<.88 && scenery.y>.55 && distance(scenery,cameraPosition+along*ray)<mix(4.4,2.7,smoothstep(.0,.54,along)))discard;`);
-      };
-    });
-  }
-  props.forEach(sightLine);
   const actors=new T.Group();
   world.add(actors);
   let course=null;
@@ -206,13 +188,13 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   for(const x of [-.89,.89])kit.box(gold,x,.75,0,.19,1.43,1.53);
   kit.box(cream,0,.96,.83,.44,.59,.14);kit.finish();
   }
-  const truffle=mesh(new T.DodecahedronGeometry(.68),0xffb151);
+  const truffle=tokenModel(T,world,'forest-mushroom',0,0,0,1.55,0xffad28)||mesh(new T.DodecahedronGeometry(.68),0xffb151);
   truffle.position.set(-63,1.15,-55);
   world.add(truffle);
 
   let seal=0,grown=false;
-  const prize=mesh(new T.OctahedronGeometry(.8),0xfb8cf7);
-  const bug=butterfly(T),float=mesh(new T.SphereGeometry(.47,12,9),0xff5260);
+  const prize=tokenModel(T,world,'energy-crystal',0,0,0,2.12,0xfb8cf7)||mesh(new T.OctahedronGeometry(.8),0xfb8cf7);
+  const bug=tokenModel(T,world,'cute-butterfly',0,0,0,2.38)||butterfly(T),float=mesh(new T.SphereGeometry(.47,12,9),0xff5260);
   const kittens=[0xff9547,0xfad4a1,0xb79cdb].map(c=>kitten(T,c));
 
   const drops=new Float32Array((low?125:380)*3);
@@ -249,7 +231,6 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     },
     travel:r=>jump(approach(doors.find(d=>d.region===r.id)))});
   const markers=buildMarkers(T,world);
-  markers.forEach(sightLine);
   const arcadeGates=arches(T,world);
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
@@ -263,10 +244,10 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     if(i===0){
       k.disc(oak,-7,2,-3,.12,4,.12);k.box(0x3d9e94,-6,3.35,-3,2,.99,.14);k.ball(gold,-7,4,-3,.26,.26,.26);
     }else if(i===1){
-      for(let n=-5;n<=5;n++)k.ball(n%2?gold:0x54c8b0,n,4.33+.014*n*n,-3.46,.25,.24,.25);
+      if(!place(g,'hanging-lantern-cluster',0,3.5,-3.46,[4.2,1.67,1.7]))for(let n=-5;n<=5;n++)k.ball(n%2?gold:0x54c8b0,n,4.33+.014*n*n,-3.46,.25,.24,.25);
     }else if(i===2){
       for(let n=0;n<=16;n++)k.box(n%2?gold:0x6556c2,4*Math.cos(n*Math.PI/16),5*Math.sin(n*Math.PI/16),3,1.11,1.05,.64,n*Math.PI/16);
-    }else for(let n=0;n<7;n++)k.box(gold,2.4*Math.cos(n*.898),3.7+.5*Math.sin(n*2),2.4*Math.sin(n*.898),.27,.27,.27,.785);
+    }else for(let n=0;n<7;n++)tokenModel(T,g,'star-pickup',2.4*Math.cos(n*.898),3.7+.5*Math.sin(n*2),2.4*Math.sin(n*.898),.52,gold);
     k.finish();(i===3?actors:world).add(g);return {g,level};
   });
   function arcadeEntry(){
@@ -301,7 +282,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     reset();clear();up=false;floor=cat.surface=0;
     course=trip||makeCourse(T,door,land);
     if(course.r.id===16)course.music=nav.club.music;
-    sightLine(course.floor);
+
     course.scene.add(cat.root,actors);
     for(const p of peers.values())p.model.visible=false;
     const r=course.r;
@@ -571,7 +552,9 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     }
     prize.visible=w().weatherClaim!==keyId&&(kind!=='Clear'||sun.night);
     prize.position.set(bonus.x,2+.45*Math.sin(t*2),bonus.z);prize.rotation.y=t;
-    prize.material.color.setHex(rain?0x3cbcff:snow?0xb8faff:0xffba53);
+    const tint=rain?0x3cbcff:snow?0xb8faff:0xffba53;
+    if(prize.material)prize.material.color.setHex(tint);
+    else for(const part of prize.children[0].children)part.material.emissive.setHex(tint);
   }
   function has(id){return w().owned.includes(id)&&!w().hidden.includes(id);}
   const guide=el('region-list');
@@ -615,10 +598,10 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const crystalName=()=>({Rain:'Raindrop sapphire',Mist:'Mist pearl',Snow:'Frost shard',Breeze:'Leaf amber',Rainbow:'Prism stone',Clear:'Firefly opal'})[sun.weather];
   function interact(){
     if(truffle.visible&&dist(pos,truffle.position)<2.6){
-      show('Golden truffle','Gather',()=>{
+      show('Golden mushroom','Gather',()=>{
         if(w().truffle)return;
         w().truffle=true;
-        if(explore.commit(95))announce('Golden truffle · +95 house pts');
+        if(explore.commit(95))announce('Golden mushroom · +95 house pts');
       });return true;
     }
     if(area?.id===5&&!w().ruinsSolved){
@@ -770,20 +753,11 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     course?.move?.(t,dt);
     for(const {g,level} of rewards)g.visible=rank.level>=level;
     if(rank.level>=100){rewards[3].g.position.copy(pos);rewards[3].g.rotation.y=t;}
-    focus.copy(pos);focus.y+=1.8;
+
     truffle.visible=!w().truffle;truffle.rotation.y=t;
     const ripe=!!w().garden&&w().garden.ready<=now();
     if(ripe&&!grown)explore.commit(0,true);
     grown=ripe;
-    if(area)for(const b of (course?.floor||props[area.id]).userData.blocks){
-      const d=dist(pos,b);
-      if(d<b.radius){
-        const a=Math.atan2(pos.z-b.z,pos.x-b.x);
-        const nx=Math.cos(a),nz=Math.sin(a),inward=cat.velocity.x*nx+cat.velocity.z*nz;
-        pos.x=b.x+b.radius*nx;pos.z=b.z+b.radius*nz;
-        if(inward<0){cat.velocity.x-=inward*nx;cat.velocity.z-=inward*nz;}
-      }
-    }
     if(up&&(Math.abs(pos.x)>5.32*HOME_SCALE||pos.z< -7-3.35*HOME_SCALE||pos.z> -7+(has('balcony')?6.23:3.35)*HOME_SCALE))up=false;
     floor=up?5:course?0:terrainStep(cat);
     if(area?.id===5){
@@ -854,12 +828,12 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
+  return {tick,get resting(){return !!rest;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
         if(markers.includes(g)||arcadeGates.includes(g))g.visible=dist(pos,g.position)<55;
-        if(g.visible&&blocksView(pos,lens,g.position,3.6,7))g.visible=false;
+
       }
     },
     get upper(){return up;},get active(){return play;},

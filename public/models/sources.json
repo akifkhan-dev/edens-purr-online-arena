@@ -1155,6 +1155,519 @@
         "origin": "procedural",
         "sha256": "95117f64a35be9be7d3c96573345860291b753ce692028ffb47e0e29b560ce30"
       }
+    ],
+    "treasures": [
+      {
+        "id": "power-up-orb",
+        "page": "https://grab3d.com/models/props/power-up-orb/",
+        "source": "https://grab3d.com/dl/power-up-orb/power-up-orb.glb",
+        "origin": "procedural",
+        "sha256": "de4e62f2b6b2d59be6f9095ce0670ae2cee88981bc6b315df33ec50ba28a59b9"
+      },
+      {
+        "id": "magic-orb",
+        "page": "https://grab3d.com/models/props/magic-orb/",
+        "source": "https://grab3d.com/dl/magic-orb/magic-orb.glb",
+        "origin": "procedural",
+        "sha256": "86d2c3fbf43e28e96c826bf5e7f0c74a171617b3d3ddd76e99ea1501edeed3f6"
+      },
+      {
+        "id": "star-pickup",
+        "page": "https://grab3d.com/models/props/star-pickup/",
+        "source": "https://grab3d.com/dl/star-pickup/star-pickup.glb",
+        "origin": "procedural",
+        "sha256": "3815b7f862835ba60556d9cd70f8700fa69a0188b2dbcb88355fdeac0f9d3b1e"
+      },
+      {
+        "id": "easter-egg",
+        "page": "https://grab3d.com/models/props/easter-egg/",
+        "source": "https://grab3d.com/dl/easter-egg/easter-egg.glb",
+        "origin": "procedural",
+        "sha256": "57bd6e4d1296d96a33ab729b88db8037bb94bcf77bb78a9a2754411b850fc3d8"
+      },
+      {
+        "id": "fantasy-diamond",
+        "page": "https://grab3d.com/models/props/fantasy-diamond/",
+        "source": "https://grab3d.com/dl/fantasy-diamond/fantasy-diamond.glb",
+        "origin": "procedural",
+        "sha256": "eaae6d18c8e974c32b647299e4e12142d656832728e22d9d71defd01f32fd0cc"
+      },
+      {
+        "id": "feather-collectible",
+        "page": "https://grab3d.com/models/props/feather-collectible/",
+        "source": "https://grab3d.com/dl/feather-collectible/feather-collectible.glb",
+        "origin": "procedural",
+        "sha256": "de198166055365568fccf4b7d024eabb5ea6bbcd8ca54edaa3c68e855a82e760"
+      },
+      {
+        "id": "heart-pickup",
+        "page": "https://grab3d.com/models/props/heart-pickup/",
+        "source": "https://grab3d.com/dl/heart-pickup/heart-pickup.glb",
+        "origin": "procedural",
+        "sha256": "555755d01a1ae95bfaf92ad334eb41e91eee5ed7fa59a7fbb1d67cb8144f3845"
+      },
+      {
+        "id": "spinning-coin",
+        "page": "https://grab3d.com/models/props/spinning-coin/",
+        "source": "https://grab3d.com/dl/spinning-coin/spinning-coin.glb",
+        "origin": "procedural",
+        "sha256": "2b829f8c17447ae513af64c52c11ab7e23134ef01aabe5152da60ceee2247f30"
+      },
+      {
+        "id": "ancient-coin",
+        "page": "https://grab3d.com/models/props/ancient-coin/",
+        "source": "https://grab3d.com/dl/ancient-coin/ancient-coin.glb",
+        "origin": "procedural",
+        "sha256": "eb9f33784619df84ab54f80f282ae5b9d172995efbf95bee2e4324c0c99dbbd9"
+      },
+      {
+        "id": "gem",
+        "page": "https://grab3d.com/models/props/gem/",
+        "source": "https://grab3d.com/dl/gem/gem.glb",
+        "origin": "procedural",
+        "sha256": "7d49d966c71a7e6a3974f9867039c1f2140ad5051513e5fc7968138af1e7dd6f"
+      },
+      {
+        "id": "medal-pickup",
+        "page": "https://grab3d.com/models/props/medal-pickup/",
+        "source": "https://grab3d.com/dl/medal-pickup/medal-pickup.glb",
+        "origin": "procedural",
+        "sha256": "de1907c8a6e02b4a91d909e1514a64eadc9792c7e3d781ec18484e9f9700f7f3"
+      },
+      {
+        "id": "energy-crystal",
+        "page": "https://grab3d.com/models/sci-fi/energy-crystal/",
+        "source": "https://grab3d.com/dl/energy-crystal/energy-crystal.glb",
+        "origin": "procedural",
+        "sha256": "74e9b4051432500cbe4c2c26ab55a784e53723af0fc7d84f4f1aec88fda473c3"
+      },
+      {
+        "id": "magic-chest-glowing",
+        "page": "https://grab3d.com/models/props/magic-chest-glowing/",
+        "source": "https://grab3d.com/dl/magic-chest-glowing/magic-chest-glowing.glb",
+        "origin": "procedural",
+        "sha256": "203779cf3a69d38d08b4e00d5f724c5484c8d9c76c7b90a45ebca59929d29ade"
+      },
+      {
+        "id": "key",
+        "page": "https://grab3d.com/models/props/key/",
+        "source": "https://grab3d.com/dl/key/key.glb",
+        "origin": "procedural",
+        "sha256": "bcd2bc3249b783ebb6133f3cec18b2fd66547c02445c8053bd27534514869d3d"
+      },
+      {
+        "id": "potion-bottle",
+        "page": "https://grab3d.com/models/props/potion-bottle/",
+        "source": "https://grab3d.com/dl/potion-bottle/potion-bottle.glb",
+        "origin": "procedural",
+        "sha256": "73abeb7c87e563c5921fcccbb45fb594ae034e360def416cf6b14c242048cae6"
+      },
+      {
+        "id": "seashell",
+        "page": "https://grab3d.com/models/nature/seashell/",
+        "source": "https://grab3d.com/dl/seashell/seashell.glb",
+        "origin": "procedural",
+        "sha256": "1b479890e5f0646103c437353674efcafb7eadbbdef881aee82f550aa268fb76"
+      },
+      {
+        "id": "scroll",
+        "page": "https://grab3d.com/models/props/scroll/",
+        "source": "https://grab3d.com/dl/scroll/scroll.glb",
+        "origin": "procedural",
+        "sha256": "27e7a9303208f852b24f6c5f46ca63c89112e48e56d79e30565fdad6e18db4a0"
+      },
+      {
+        "id": "crown",
+        "page": "https://grab3d.com/models/props/crown/",
+        "source": "https://grab3d.com/dl/crown/crown.glb",
+        "origin": "procedural",
+        "sha256": "9fe12988cee6d2e1c0ae4a4f73489f7b4363fcf7161d1d563310cf5ff853a35b"
+      },
+      {
+        "id": "wizard-hat",
+        "page": "https://grab3d.com/models/props/wizard-hat/",
+        "source": "https://grab3d.com/dl/wizard-hat/wizard-hat.glb",
+        "origin": "procedural",
+        "sha256": "b75fd7e964ea879bcbf89df0f48b0778ad92e2eb8d2fd14fc7d2c2687fd690d5"
+      },
+      {
+        "id": "pirate-hat",
+        "page": "https://grab3d.com/models/props/pirate-hat/",
+        "source": "https://grab3d.com/dl/pirate-hat/pirate-hat.glb",
+        "origin": "procedural",
+        "sha256": "486043529421a8ef89dfb66d86cd8e9a846defbd3d39d2a9ce69cff43100770f"
+      },
+      {
+        "id": "top-hat",
+        "page": "https://grab3d.com/models/props/top-hat/",
+        "source": "https://grab3d.com/dl/top-hat/top-hat.glb",
+        "origin": "procedural",
+        "sha256": "cc90a081e68c65aefd05c99da4562c0366c9976f55a71b5d25778927ad06d55c"
+      },
+      {
+        "id": "cowboy-hat",
+        "page": "https://grab3d.com/models/props/cowboy-hat/",
+        "source": "https://grab3d.com/dl/cowboy-hat/cowboy-hat.glb",
+        "origin": "procedural",
+        "sha256": "77db0243e2a27e47d0e98c5ee80d931cfd5845838101e83c0ada057f718d6d61"
+      },
+      {
+        "id": "straw-hat",
+        "page": "https://grab3d.com/models/props/straw-hat/",
+        "source": "https://grab3d.com/dl/straw-hat/straw-hat.glb",
+        "origin": "procedural",
+        "sha256": "83f78f505c346227d690f4a287ba849223f26bf659e94245d4823caa764d289d"
+      },
+      {
+        "id": "santa-hat",
+        "page": "https://grab3d.com/models/props/santa-hat/",
+        "source": "https://grab3d.com/dl/santa-hat/santa-hat.glb",
+        "origin": "procedural",
+        "sha256": "9af195ed9b898256abc836ce0ac4b206d9192d86edc04acdc44df42f19d1c5fb"
+      },
+      {
+        "id": "baseball-cap",
+        "page": "https://grab3d.com/models/props/baseball-cap/",
+        "source": "https://grab3d.com/dl/baseball-cap/baseball-cap.glb",
+        "origin": "procedural",
+        "sha256": "949a3a8d68225dc5eb1767714761981e87f32908b9da47066a650ca778c82e82"
+      },
+      {
+        "id": "party-hat",
+        "page": "https://grab3d.com/models/props/party-hat/",
+        "source": "https://grab3d.com/dl/party-hat/party-hat.glb",
+        "origin": "procedural",
+        "sha256": "0489544475a63b1d8d0555a8cf109b17634a241f64fa628e1508ad85f46657e1"
+      },
+      {
+        "id": "witch-hat",
+        "page": "https://grab3d.com/models/props/witch-hat/",
+        "source": "https://grab3d.com/dl/witch-hat/witch-hat.glb",
+        "origin": "procedural",
+        "sha256": "8552249e0ebc9787a9025967a79e3999adf81b032634a2f62e978a00eda8667e"
+      },
+      {
+        "id": "hard-hat",
+        "page": "https://grab3d.com/models/tools/hard-hat/",
+        "source": "https://grab3d.com/dl/hard-hat/hard-hat.glb",
+        "origin": "procedural",
+        "sha256": "93688f7d51f71af5410abbbb60f475c148700d3504daf1d5339466cf5d27cdc0"
+      },
+      {
+        "id": "viking-helmet",
+        "page": "https://grab3d.com/models/weapons/viking-helmet/",
+        "source": "https://grab3d.com/dl/viking-helmet/viking-helmet.glb",
+        "origin": "procedural",
+        "sha256": "b13992efe06b982299282b321e76e7f49523ce11af4e73ebc62c319781c32d5d"
+      },
+      {
+        "id": "fairy-lantern",
+        "page": "https://grab3d.com/models/props/fairy-lantern/",
+        "source": "https://grab3d.com/dl/fairy-lantern/fairy-lantern.glb",
+        "origin": "procedural",
+        "sha256": "a9877dc2381c1a16dfe2a6a845bc9c1f7db4ed85afcf0db812bc9ab5bebf2e09"
+      },
+      {
+        "id": "pocket-watch",
+        "page": "https://grab3d.com/models/props/pocket-watch/",
+        "source": "https://grab3d.com/dl/pocket-watch/pocket-watch.glb",
+        "origin": "procedural",
+        "sha256": "596121f102831151588ebe17f06892a64360e38665a07819807e904fdb292757"
+      },
+      {
+        "id": "hourglass-magic",
+        "page": "https://grab3d.com/models/props/hourglass-magic/",
+        "source": "https://grab3d.com/dl/hourglass-magic/hourglass-magic.glb",
+        "origin": "procedural",
+        "sha256": "4fa52556809cd6566641b7987c8b1631f8bb934a56f26227ea0dab0b4588da62"
+      },
+      {
+        "id": "ringed-planet",
+        "page": "https://grab3d.com/models/sci-fi/ringed-planet/",
+        "source": "https://grab3d.com/dl/ringed-planet/ringed-planet.glb",
+        "origin": "procedural",
+        "sha256": "14d0aea53e5120736362211def9c57dc038122af17ab1277989501dd76ebfb95"
+      },
+      {
+        "id": "spell-book",
+        "page": "https://grab3d.com/models/props/spell-book/",
+        "source": "https://grab3d.com/dl/spell-book/spell-book.glb",
+        "origin": "procedural",
+        "sha256": "e43efa89e2f834cca5c60784b5c621b3369699f66f862e7b786f50752bcb8962"
+      },
+      {
+        "id": "dragon-egg",
+        "page": "https://grab3d.com/models/props/dragon-egg/",
+        "source": "https://grab3d.com/dl/dragon-egg/dragon-egg.glb",
+        "origin": "procedural",
+        "sha256": "344ce0e14773f85ff4ac75eb56c8c4d20bb8d16ba1018fc5e473b06153d00b44"
+      },
+      {
+        "id": "magic-wand",
+        "page": "https://grab3d.com/models/props/magic-wand/",
+        "source": "https://grab3d.com/dl/magic-wand/magic-wand.glb",
+        "origin": "procedural",
+        "sha256": "8bb385d3ce195813c4b2addd2d9f242ff246528dce44570680be6deb9cf0f851"
+      },
+      {
+        "id": "golden-idol",
+        "page": "https://grab3d.com/models/props/golden-idol/",
+        "source": "https://grab3d.com/dl/golden-idol/golden-idol.glb",
+        "origin": "procedural",
+        "sha256": "d58f7c36a01aaf75e4ade77f3f7ecaf924ebd5239ee54e3d35c754fb19bca842"
+      },
+      {
+        "id": "crystal-ball",
+        "page": "https://grab3d.com/models/props/crystal-ball/",
+        "source": "https://grab3d.com/dl/crystal-ball/crystal-ball.glb",
+        "origin": "procedural",
+        "sha256": "713c237f1b859f506a4bb37b8e4f368309514e3127cdcd6aaa9440b8e01e97bd"
+      },
+      {
+        "id": "leaf",
+        "page": "https://grab3d.com/models/nature/leaf/",
+        "source": "https://grab3d.com/dl/leaf/leaf.glb",
+        "origin": "procedural",
+        "sha256": "6f73265fb166c4f719a0bf79bfc10ab887ac35f4254b9122927964fd08bfe089"
+      },
+      {
+        "id": "lantern",
+        "page": "https://grab3d.com/models/props/lantern/",
+        "source": "https://grab3d.com/dl/lantern/lantern.glb",
+        "origin": "procedural",
+        "sha256": "5273a29f5da45f695fa3e65e998e1a040bbbc6ee8d4ddca029a3e4a3ed2ae46b"
+      },
+      {
+        "id": "glow-jar-lantern",
+        "page": "https://grab3d.com/models/props/glow-jar-lantern/",
+        "source": "https://grab3d.com/dl/glow-jar-lantern/glow-jar-lantern.glb",
+        "origin": "procedural",
+        "sha256": "88e13f28c2140331d4cdaa991e00ef0dcdcb9cc9f6c500abf29edb193eee84e2"
+      },
+      {
+        "id": "quest-marker-diamond",
+        "page": "https://grab3d.com/models/props/quest-marker-diamond/",
+        "source": "https://grab3d.com/dl/quest-marker-diamond/quest-marker-diamond.glb",
+        "origin": "procedural",
+        "sha256": "2fd5681c824ab886072de81283e5983f9b61ee1d365f9efe71693e3b2d54d528"
+      },
+      {
+        "id": "chef-hat",
+        "page": "https://grab3d.com/models/props/chef-hat/",
+        "source": "https://grab3d.com/dl/chef-hat/chef-hat.glb",
+        "origin": "procedural",
+        "sha256": "a16229e6a8ece62ca4bae9d8152d2fc68f847c27d73b8f6e64933ee992e77854"
+      },
+      {
+        "id": "costume-wings",
+        "page": "https://grab3d.com/models/props/costume-wings/",
+        "source": "https://grab3d.com/dl/costume-wings/costume-wings.glb",
+        "origin": "procedural",
+        "sha256": "f46cc2366aba9a582d83c18264f5f1243e2b3b5f53101a63c53795a67e0b6310"
+      },
+      {
+        "id": "sheriff-badge",
+        "page": "https://grab3d.com/models/props/sheriff-badge/",
+        "source": "https://grab3d.com/dl/sheriff-badge/sheriff-badge.glb",
+        "origin": "procedural",
+        "sha256": "224dd33fc3ea7396fc279decdf7b36bface50b7deec2c6f46ddbb2908ba540a4"
+      },
+      {
+        "id": "treasure-pile",
+        "page": "https://grab3d.com/models/props/treasure-pile/",
+        "source": "https://grab3d.com/dl/treasure-pile/treasure-pile.glb",
+        "origin": "procedural",
+        "sha256": "0f126e3f27aec0c74cd9400c78a7533982f79a5893a249ddf904fbdf4308aef5"
+      },
+      {
+        "id": "game-token-set",
+        "page": "https://grab3d.com/models/toys/game-token-set/",
+        "source": "https://grab3d.com/dl/game-token-set/game-token-set.glb",
+        "origin": "procedural",
+        "sha256": "55228bf25c7eaf08fddd4f46b4e26bad2fc9ee9fbb8eee16202230c6cfa2b63e"
+      },
+      {
+        "id": "crystal-cluster-magic",
+        "page": "https://grab3d.com/models/nature/crystal-cluster-magic/",
+        "source": "https://grab3d.com/dl/crystal-cluster-magic/crystal-cluster-magic.glb",
+        "origin": "procedural",
+        "sha256": "9ebfe6889899c76a944e0bc5781dd5f6e5fa0a941a1fecbca3c5cc4ce8b3369b"
+      },
+      {
+        "id": "fishing-rod",
+        "page": "https://grab3d.com/models/sports/fishing-rod/",
+        "source": "https://grab3d.com/dl/fishing-rod/fishing-rod.glb",
+        "origin": "procedural",
+        "sha256": "90ed203bf44cae36034e292ebfe85fb2e1e63c9ccea615cfa94b5802f15eb2a6"
+      },
+      {
+        "id": "fish-plate",
+        "page": "https://grab3d.com/models/food/fish-plate/",
+        "source": "https://grab3d.com/dl/fish-plate/fish-plate.glb",
+        "origin": "procedural",
+        "sha256": "5ced08463524a0ab6b3c901efdff6e75e0188b718a1e4213980026eb73c2f30c"
+      },
+      {
+        "id": "fish-crate-catch",
+        "page": "https://grab3d.com/models/food/fish-crate-catch/",
+        "source": "https://grab3d.com/dl/fish-crate-catch/fish-crate-catch.glb",
+        "origin": "procedural",
+        "sha256": "6039d6386fe6e6b1338806b69c02d8ae6ff467f986d51715f4cce6ffcdc6b130"
+      },
+      {
+        "id": "low-poly-clownfish",
+        "page": "https://grab3d.com/models/animals/low-poly-clownfish/",
+        "source": "https://grab3d.com/dl/low-poly-clownfish/low-poly-clownfish.glb",
+        "origin": "ai-assisted",
+        "sha256": "1e0b07d7a03873404d752dc9a91d815b2c55b4b45fd5b6556f8d39bf1896937f"
+      },
+      {
+        "id": "bell",
+        "page": "https://grab3d.com/models/props/bell/",
+        "source": "https://grab3d.com/dl/bell/bell.glb",
+        "origin": "procedural",
+        "sha256": "f943b427f8f0fcfe99dc194bf4fc4db62457d5d9ca5ad8dcf7385daccf82e47f"
+      },
+      {
+        "id": "trophy",
+        "page": "https://grab3d.com/models/props/trophy/",
+        "source": "https://grab3d.com/dl/trophy/trophy.glb",
+        "origin": "procedural",
+        "sha256": "be5a91364f4734da2cb019164a5837436f77bfc41f679f4caafe04a8085b8efa"
+      },
+      {
+        "id": "gift-box",
+        "page": "https://grab3d.com/models/props/gift-box/",
+        "source": "https://grab3d.com/dl/gift-box/gift-box.glb",
+        "origin": "procedural",
+        "sha256": "07121d882ff8f2519ccb30c1ffc2068dfafa52fad3392c6f0b07f263ca083acb"
+      },
+      {
+        "id": "forest-mushroom",
+        "page": "https://grab3d.com/models/nature/forest-mushroom/",
+        "source": "https://grab3d.com/dl/forest-mushroom/forest-mushroom.glb",
+        "origin": "procedural",
+        "sha256": "8aca254a0235a129aaebe56d2e64e060e5c6c437cbe9c905c728767fc94193f3"
+      },
+      {
+        "id": "star-lantern",
+        "page": "https://grab3d.com/models/furniture/star-lantern/",
+        "source": "https://grab3d.com/dl/star-lantern/star-lantern.glb",
+        "origin": "procedural",
+        "sha256": "44a084ebbb4beb6efd44694cf452c1c24f9aaa3c4c1a04c0f2345b5e2f5db267"
+      },
+      {
+        "id": "tea-cup",
+        "page": "https://grab3d.com/models/food/tea-cup/",
+        "source": "https://grab3d.com/dl/tea-cup/tea-cup.glb",
+        "origin": "procedural",
+        "sha256": "109d6e3ae0cc153573a2f4e9cd26e71677fdf8b80b198934fb3f426230a5e6a2"
+      },
+      {
+        "id": "milk-bottle",
+        "page": "https://grab3d.com/models/food/milk-bottle/",
+        "source": "https://grab3d.com/dl/milk-bottle/milk-bottle.glb",
+        "origin": "procedural",
+        "sha256": "baf82247daf740e5e843a1298ee525a49f49a00f8b1fdc5d8b440a948d8d6da9"
+      },
+      {
+        "id": "strawberry",
+        "page": "https://grab3d.com/models/food/strawberry/",
+        "source": "https://grab3d.com/dl/strawberry/strawberry.glb",
+        "origin": "procedural",
+        "sha256": "421bbef9a8f10c84d39782f0b95ece23030683531c9170477a575e58b33a1ac3"
+      },
+      {
+        "id": "oven",
+        "page": "https://grab3d.com/models/food/oven/",
+        "source": "https://grab3d.com/dl/oven/oven.glb",
+        "origin": "procedural",
+        "sha256": "f43b8e7391d788bd904186a2389723f4653ae39dc63e76dd11b752001e82ea09"
+      },
+      {
+        "id": "ships-bell",
+        "page": "https://grab3d.com/models/props/ships-bell/",
+        "source": "https://grab3d.com/dl/ships-bell/ships-bell.glb",
+        "origin": "procedural",
+        "sha256": "8983092403b3d154aa6e32ec5436a3f2b41f79368c061b8398dbb1387d69c9ef"
+      },
+      {
+        "id": "jingle-bells",
+        "page": "https://grab3d.com/models/props/jingle-bells/",
+        "source": "https://grab3d.com/dl/jingle-bells/jingle-bells.glb",
+        "origin": "procedural",
+        "sha256": "0afb1774f4c903080da370c7d09a8637c5028fbc2118f200e4e5ccca48c0ef03"
+      },
+      {
+        "id": "masquerade-mask",
+        "page": "https://grab3d.com/models/props/masquerade-mask/",
+        "source": "https://grab3d.com/dl/masquerade-mask/masquerade-mask.glb",
+        "origin": "procedural",
+        "sha256": "7a183a858599db5f0341391fd3f3ceb424bb72cbcc6a3d328bdd949dfbbe5ca2"
+      },
+      {
+        "id": "rock-candy",
+        "page": "https://grab3d.com/models/food/rock-candy/",
+        "source": "https://grab3d.com/dl/rock-candy/rock-candy.glb",
+        "origin": "procedural",
+        "sha256": "484435c0e49b58f9620b90a5bbf4957fd95aa3aee630724807daa00478716d1a"
+      },
+      {
+        "id": "skateboard",
+        "page": "https://grab3d.com/models/sports/skateboard/",
+        "source": "https://grab3d.com/dl/skateboard/skateboard.glb",
+        "origin": "procedural",
+        "sha256": "f3da107bbcf49d45f259e17bcb0770f07966a4b4e301ed5da00d141738a1ea0f"
+      },
+      {
+        "id": "bicycle",
+        "page": "https://grab3d.com/models/vehicles/bicycle/",
+        "source": "https://grab3d.com/dl/bicycle/bicycle.glb",
+        "origin": "procedural",
+        "sha256": "6e39a4268fb722dd181e451679557a4a47eefe4cdd921fe70a41638354336f3a"
+      },
+      {
+        "id": "rowboat",
+        "page": "https://grab3d.com/models/vehicles/rowboat/",
+        "source": "https://grab3d.com/dl/rowboat/rowboat.glb",
+        "origin": "procedural",
+        "sha256": "1c67afedc7b443d30f00f94610e338e3709c93c5066f102432855f71ffea442e"
+      },
+      {
+        "id": "sky-glider-cozy",
+        "page": "https://grab3d.com/models/vehicles/sky-glider-cozy/",
+        "source": "https://grab3d.com/dl/sky-glider-cozy/sky-glider-cozy.glb",
+        "origin": "procedural",
+        "sha256": "6d57fbd3a3d584e8d1e6a60fb6e981dca855e5fcdf704590685016b2f9ccef5a"
+      },
+      {
+        "id": "wooden-toy-train",
+        "page": "https://grab3d.com/models/toys/wooden-toy-train/",
+        "source": "https://grab3d.com/dl/wooden-toy-train/wooden-toy-train.glb",
+        "origin": "procedural",
+        "sha256": "f27e6a1c68ba08acf3ccd92e56964bf8c66b0bf1f467c230c4cd2dd85f52b575"
+      },
+      {
+        "id": "wooden-crate",
+        "page": "https://grab3d.com/models/props/wooden-crate/",
+        "source": "https://grab3d.com/dl/wooden-crate/wooden-crate.glb",
+        "origin": "procedural",
+        "sha256": "9d69da0a6d46cb27432022685f1c7186ee694fc8f8427ad16e01c756c97adfcc"
+      },
+      {
+        "id": "book-stack",
+        "page": "https://grab3d.com/models/props/book-stack/",
+        "source": "https://grab3d.com/dl/book-stack/book-stack.glb",
+        "origin": "procedural",
+        "sha256": "c9139b6e744a49243fff823bdc34197f951d4f76b8855f3b41c8a6d46dfd8410"
+      },
+      {
+        "id": "hanging-lantern-cluster",
+        "page": "https://grab3d.com/models/props/hanging-lantern-cluster/",
+        "source": "https://grab3d.com/dl/hanging-lantern-cluster/hanging-lantern-cluster.glb",
+        "origin": "procedural",
+        "sha256": "b413967719a9bc4955beb312c94410af4faf53338cbbcdb871274e42bc4d1f6c"
+      }
     ]
   }
 }

@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {walkHeight} from './relief.js';
 import {district} from './bellflower.js';
 import {wallet,trade,stockFor,stores,jobs,spots,distance,growth,adulthood,countdown,graduate,formation,fashions,colours} from './town-rules.js';
@@ -224,7 +225,7 @@ export function town(ctx){
    if(i===1){add('Prepare a customer order',shifts);add('Share a snack with your kitten',family);}
    if(i===2||i===3){
      const item=data.weekly[i-2];
-     add('Weekly collection · Changes Monday at 00:00 UTC. '+(i===2?'Wear your cape on the island.':'A chaise for your garden.'));
+     add('Weekly collection · Changes Monday at 00:00 UTC. '+(i===2?'Carry your lantern on the island.':'A chaise for your garden.'));
      if(!(data.wallet.items&(1<<item)))add('Buy '+fashions[item]+(i===2?' · 45 coins':' · 65 coins + 1 moon crystal'),()=>act('buy',{item},market));
      add('My collection',market);
    }
@@ -327,16 +328,13 @@ export function town(ctx){
  const kids=[],cape=new T.Group(),chair=new T.Group();
  const bubble=new T.Mesh(new T.SphereGeometry(2.55,24,16),new T.MeshPhongMaterial({color:0x8aefff,transparent:true,opacity:.14,depthWrite:false,shininess:95}));
  actors.add(bubble,cape);world.add(chair);
- const shawl=studio(T,cape),seat=studio(T,chair);
- shawl.ball(0xffffff,0,1.84,-.71,1.13,.31,1.38);
- shawl.ball(0xffffff,0,1.47,-1.54,1.19,.52,.58);shawl.finish();
- seat.box(0xffffff,0,.68,0,4.5,.86,2.5);seat.ball(0xffffff,0,1.48,-1,2.45,1,.61);
- for(const s of [-1,1])seat.ball(0xffffff,s*2,1.03,0,.44,.67,1.38);
- seat.finish();chair.position.set(-8,0,4);
+ const lamp=tokenModel(T,cape,'glow-jar-lantern',-1.2,1.7,-.73,.92,0xf2b86a);
+ const chaise=tokenModel(T,chair,'chesterfield-sofa',0,1.18,0,4.6,0xffffff);
+ chair.position.set(-8,0,4);
  function tint(g,index){
    if(g.userData.dye===index)return;
    g.userData.dye=index;
-   for(const m of g.children)m.material.color.setHex(colours[index%4]).multiplyScalar(.7);
+   g.traverse(m=>{if(m.material)m.material.color.setHex(colours[index%4]).multiplyScalar(.7);});
  }
  const leaving=[];
  let retryGoodbye=0;

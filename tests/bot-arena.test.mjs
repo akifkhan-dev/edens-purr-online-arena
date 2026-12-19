@@ -980,7 +980,65 @@ test('world packs contain the catalogued static models and all six companions',a
     }
   }
   assert.ok(bytes<12*1024*1024);
-  assert.equal(ids.size,164);
+  assert.equal(ids.size,237);
   assert.equal(friends.length,companionModels.length);
   for(const id of companionModels)assert.ok(ids.has(id),id);
+});
+
+import {box,circle,sweep,spatialGrid} from '../public/js/solids.js';
+import {chaseCamera,turn} from '../public/js/chase-camera.js';
+
+test('a dash cannot tunnel through a thin fence, keeps tangential speed and clears it when high enough',()=>{
+  const fence=box(2,0,.09,18,0,1.3);
+  const v={x:15,y:0,z:4},p={x:10,y:0,z:4};
+  sweep(p,-9,0,v,[fence]);
+  assert.ok(Math.abs(p.x-1.115)<1e-6);
+  assert.ok(Math.abs(p.z-4)<1e-6);
+  assert.equal(v.x,0);assert.equal(v.z,4);
+  p.y=1.5;p.x=10;
+  sweep(p,-9,0,v,[fence]);
+  assert.ok(Math.abs(p.x-10)<1e-6);
+});
+
+test('arch opening stays clear, crossing overhead panels stops a jump without pushing the cat out',()=>{
+  const grid=spatialGrid();
+  grid.add(circle(-2,0,.5,0,7));grid.add(circle(2,0,.5,0,7));
+  grid.add({...box(0,0,6,2,4,5),ceiling:true});
+  const v={x:0,y:4,z:9},p={x:0,y:1.8,z:3};
+  sweep(p,0,-3,v,grid.at);
+  assert.ok(Math.abs(p.z-3)<1e-6);
+  assert.equal(p.y,4-2.56);assert.equal(v.y,0);
+  grid.add(box(0,0,8,.3,0,5,Math.PI/4));
+  const f=grid.fraction({x:0,y:2,z:-6},{x:0,y:2,z:6});
+  assert.ok(f>.4&&f<.5);
+});
+
+test('camera retracts immediately, waits before returning, settles at idle and widens on sprint',()=>{
+  const follow=chaseCamera(),p={x:1,y:0,z:0};
+  const input={heading:0,tilt:.3,zoom:1,speed:0,aspect:1,offset:0,grounded:true};
+  const frame=(fraction=1)=>follow(1/60,p,input,()=>fraction).end.z;
+  const start=frame(),tight=frame(.2);
+  assert.ok(tight<start*.21);
+  assert.equal(frame(),tight);
+  for(let i=0;i<180;i++)frame();
+  assert.equal(frame(),start);assert.equal(frame(),start);
+  input.sprint=true;input.speed=12;
+  for(let i=0;i<120;i++)frame();
+  assert.ok(frame()>1.11*start);
+  input.reduced=true;
+  for(let i=0;i<360;i++)frame();
+  assert.equal(frame(),start);
+  assert.ok(turn(3.13,-3.13,18,.016)>3.13);
+  assert.ok(Math.abs(turn(0,1,15,1/30)-turn(turn(0,1,15,1/60),1,15,1/60))<1e-10);
+});
+
+test('Arena solid layout covers the same trunks and sweeper bases on both ends',()=>{
+  for(let i=0;i<5;i++){
+    const layout=arenaLayout(4,2,i);
+    assert.equal(layout.solids.length,layout.trunks.length+layout.beams.length);
+    assert.deepEqual(layout.solids,arenaLayout(4,2,i).solids);
+    for(const {x,z} of layout.trunks.concat(layout.beams)){
+      assert.ok(layout.solids.some(b=>b.x===x&&b.z===z&&b.bottom===0&&b.top>1));
+    }
+  }
 });

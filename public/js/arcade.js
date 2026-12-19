@@ -1,3 +1,4 @@
+import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {nightGame} from './night-games.js';
 import {grove,label} from './willow-art.js';
@@ -120,7 +121,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
         for(let b=1;b<h;b+=2)box(b%3?gold:mint,x,b,z+1.53,1.55,.69,.06);
       }
     }
-    const beacon=part(0,1,0,k=>k.box(gold,0,0,0,.78,.78,.78,.785));
+    const beacon=tokenModel(T,floor,'quest-marker-diamond',0,1,0,1.3)||part(0,1,0,k=>k.box(gold,0,0,0,.78,.78,.78,.785));
     let since=0,attempts=0;
     init=()=>{since=0;attempts=0;platforms.forEach(p=>p.visible=true);};
     update=t=>{
@@ -144,10 +145,11 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
     const foods=['Cake','Tea','Toast'];
     const counters=foods.map((name,j)=>{
       const x=(j-1)*11;
+      (floor.userData.barriers??=[]).push([x,-11,7.35,3.3,0,2.18]);
       box(oak,x,1,-11,7,2,3);box(cream,x,2,-11,7.35,.34,3.3);
       label(T,floor,name,5).position.set(x,5,-11);
       for(const s of [-2,0,2]){
-        if(j!==1&&place(floor,j===0?'cake-slice':'bread-loaf-basket',x+s,2.18,-11,[1.86,1.37,1.83]))continue;
+        if(place(floor,['cake-slice','tea-cup','bread-loaf-basket'][j],x+s,2.18,-11,[1.86,1.37,1.83]))continue;
         disc(cream,x+s,2.25,-11,.91,.12,.91);
         if(j===0){disc(rose,x+s,2.67,-11,.73,.69,.73);ball(cream,x+s,3.11,-11,.32,.29,.32);}
         if(j===1){disc(mint,x+s,2.68,-11,.52,.84,.52);ring(mint,x+s+.53,2.72,-11,.3,.3,.29);}
@@ -157,10 +159,11 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
     });
     for(let j=0;j<12;j++)box(j%2?cream:rose,-22+j*4,7,-16,4,.5,6);
     for(const s of [-1,1])for(const z of [0,8]){
+      (floor.userData.blocks??=[]).push({x:s*15,z,radius:2.81,height:2.14});
       disc(oak,s*15,1,z,.43,2,.43);disc(cream,s*15,2,z,2,.29,2);
     }
     const guest=kitten(T,0xf19648);floor.add(guest);guest.scale.setScalar(1.8);
-    const tray=part(0,0,0,k=>{k.disc(cream,0,0,0,.88,.16,.88);k.ball(rose,0,.32,0,.54,.45,.54);});
+    const tray=tokenModel(T,floor,'fish-plate',0,0,0,1.82)||part(0,0,0,k=>{k.disc(cream,0,0,0,.88,.16,.88);k.ball(rose,0,.32,0,.54,.45,.54);});
     let order,holding;
     init=()=>{order=score===0?1:(order+1+Math.floor(Math.random()*2))%3;holding=false;tray.visible=false;guest.position.set(score%2?9:-9,.15,8);};
     cleanup=()=>tray.visible=false;init();
@@ -277,6 +280,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
     floor.add(bot);bot.scale.setScalar(1.65);bot.position.z=-8;
     for(let j=0;j<20;j++){
       const x=Math.sin(j*.314)*24,z=Math.cos(j*.314)*24;
+      (floor.userData.barriers??=[]).push([x,z,pillow?5.2:tag?2.54:4.1,pillow?4:tag?2.54:3.14,0,pillow?2.55:8]);
       if(pillow){
         box(j%2?rose:mint,x,1,z,5.2,2,4);
         ball(cream,x,2.3,z,2.4,.64,1.4);
@@ -287,8 +291,8 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
         ball(0xffffff,x,8,z,2.39,1.32,2.39);
       }
     }
-    const mark=part(0,0,0,k=>k.box(tag?0xff40bc:gold,0,0,0,.79,.79,.76,.78));
-    const snow=part(0,0,0,k=>pillow?k.box(cream,0,0,0,2,1,1.3,.3):k.ball(0xffffff,0,0,0,.57,.57,.57));
+    const mark=tokenModel(T,floor,'star-pickup',0,0,0,1.22,tag?0xff40bc:gold)||part(0,0,0,k=>k.box(tag?0xff40bc:gold,0,0,0,.79,.79,.76,.78));
+    const snow=tokenModel(T,floor,pillow?'heart-pillow-plush':'power-up-orb',0,0,0,pillow?2:1.2)||part(0,0,0,k=>pillow?k.box(cream,0,0,0,2,1,1.3,.3):k.ball(0xffffff,0,0,0,.57,.57,.57));
     const rival=()=>match?peers.get(match.opponent)?.model.position:bot.position;
     let shadow=false,botScore=0,shot=null,botTurn=0,queuedAt=0,retryAt=0;
     function fire(a,b){
@@ -374,6 +378,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
   }
   if(i===6){
     room.spawn=at(7,18);
+    floor.userData.barriers=mazeWalls.map(([x,z,w,d])=>[x,z,w,d,0,3.4]);
     for(const [x,z,width,depth] of mazeWalls){
       box(0x53407e,x,1.65,z,width,3.32,depth);
       box(0x9771bc,x,3.32,z,width,.19,1.14);
@@ -400,17 +405,16 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       for(let n=0;n<4;n++)box(0x635597,center,.09,z+n-1.5,2.6,.05,.9);
     }
     for(const x of [-19,19])box(ink,x,1.65,0,1,3.32,40);
+    for(const side of [-1,1])floor.userData.barriers.push([0,20*side,39,1,0,3.32],[19*side,0,1,40,0,3.32]);
     for(const z of [-20,20])box(ink,0,1.65,z,39,3.32,1);
     for(const x of [-2,2])disc(mint,x,2,-17,.45,4,.45);
     box(mint,0,4,-17,5,.35,.5);
-    const keys=[[-12,8],[12,-8]].map(([x,z])=>part(x,2,z,k=>{
+    const keys=[[-12,8],[12,-8]].map(([x,z])=>tokenModel(T,floor,'key',x,2,z,2.55,0xffbe32)||part(x,2,z,k=>{
       k.ring(gold,0,.68,0,.62,.62,.41);k.box(gold,0,-.56,0,.34,1.6,.34);k.box(gold,.3,-1,0,.8,.34,.34);
     }));
     init=()=>keys.forEach(g=>g.visible=true);
     update=t=>{
       pos.x=Math.max(-17.7,Math.min(17.7,pos.x));pos.z=Math.max(-18.5,Math.min(18.5,pos.z));
-      for(const [x,z,width] of mazeWalls)if(Math.abs(pos.x-x)<width/2+1&&Math.abs(pos.z-z)<1.43)
-        pos.z=z+Math.sign(pos.z-z||1)*1.43;
       for(const g of keys){
         g.rotation.y=t;
         if(g.visible&&near(g.position,1.95)){g.visible=false;score++;ping();}
