@@ -248,7 +248,7 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
           g.position.x+=Math.sin(a+i)*1.34;g.position.z+=Math.cos(a+i);
           g.rotation.y=a+i+Math.PI/2;
         }
-      }else{g.position.x=friends[i].x;g.position.z=friends[i].z;g.scale.y=1;g.position.y=[0,4].includes(i)?.03:.67+.13*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
+      }else{g.position.x=friends[i].x;g.position.z=friends[i].z;g.scale.y=1;g.position.y=[0,2,4].includes(i)?.03:.67+.13*Math.sin(t*2+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);}
       g.visible=dist(g.position,pos)<46;
     });
     stones.forEach((g,i)=>{g.visible=!stage&&!bit(s.fragments,i)&&dist(g.position,pos)<(companion()===2?64:22);g.rotation.y=t;});
@@ -259,9 +259,10 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
       const g=team[active],{x,z}=formation(pos,cat.rotationY,-1,0);
       const dx=x-g.position.x,dz=z-g.position.z;
       const ground=stage||cat.surface===5?cat.surface:walkHeight(x,z,pos.y);
-      g.position.set(x,ground+([1,2,3,5].includes(active)?.84+.18*Math.sin(4*t):.03),z);
+      g.position.set(x,ground+([1,3,5].includes(active)?.84+.18*Math.sin(4*t):.03),z);
       const face=Math.hypot(dx,dz)>.01?Math.atan2(dx,dz):cat.rotationY;
       g.rotation.y+=Math.atan2(Math.sin(face-g.rotation.y),Math.cos(face-g.rotation.y))*Math.min(1,dt*12);
+      ribbon.scale.setScalar([.48,.44,.47,.28,.47,.32][active]);
       ribbon.position.copy(g.position);ribbon.rotation.y=g.rotation.y;
       light.position.copy(g.position);light.position.y+=2;
     }

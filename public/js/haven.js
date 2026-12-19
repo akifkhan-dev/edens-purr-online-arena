@@ -2,11 +2,11 @@ import {crops,prices,traits,skills,notes,goods,recipes,burrows,opens,tend,freshH
 import {tunnels,underground} from './hollows.js';
 import {friends} from './life-rules.js';
 import {sites} from './explore.js';
-import {dist} from './island-rules.js';
+import {dist,HOME_SCALE as S} from './island-rules.js';
 import {studio} from './island-art.js';
 
 const el=id=>document.getElementById(id);
-const farm={x:8,z:-14},shop={x:11.8,z:-1.1};
+const farm={x:6.75*S,z:-7-6*S},shop={x:10*S,z:-7+5*S};
 const favorite=(row,labels)=>row.some(Boolean)?labels[row.indexOf(Math.max(...row))]:'Still deciding';
 const rests=['bed','sofa','mat'];
 export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announce,show,companion,current,sendPose}){
@@ -158,9 +158,9 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
     });
   }
   const watch=tunnels(T,world);
-  const shopAt=p=>p.items.includes('stall')&&dist(pos,{x:p.plot.x+11.8,z:p.plot.z+5.9})<3.6;
+  const shopAt=p=>p.items.includes('stall')&&dist(pos,{x:p.plot.x+10*S,z:p.plot.z+5*S})<3.6;
   function interact(){
-    if(has('wing')&&dist(pos,{x:10.62,z:-7})<2.5){
+    if(has('wing')&&dist(pos,{x:9*S,z:-7})<2.5){
       show('Reading room','Read',()=>{screen('Tales from below');add(['A violet cave waits west of Whispering Woods. Its doors never close.','The keeper beneath the rain listens to the waterfall.','Copper keeps the last train running. Look beneath the snow.','There is a seed that blooms in moonlight alone.'][h.visits.toString(2).split('1').length-1]);});return true;
     }
     if(dist(pos,farm)<4){show('Kitchen garden','Tend',garden);return true;}
@@ -225,7 +225,7 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
     }
   }
   const swimming=()=>enabled(5)&&Math.hypot(pos.x-83,pos.z-45)<17&&Math.abs(pos.x-83)>2.8&&pos.y<.4;
-  const wall=()=>enabled(3)&&has('walls')&&((Math.abs(Math.abs(pos.x)-5.9)<1.3&&Math.abs(pos.z+7)<4.3)||(Math.abs(pos.z+10.72)<1.3&&Math.abs(pos.x)<6));
+  const wall=()=>enabled(3)&&has('walls')&&((Math.abs(Math.abs(pos.x)-5*S)<1.3&&Math.abs(pos.z+7)<3.6*S)||(Math.abs(pos.z+7+3.15*S)<1.3&&Math.abs(pos.x)<5.1*S));
   function hop(){
     if(current())return false;
     if(wall()&&pos.y<7){cat.velocity.y=15;return true;}

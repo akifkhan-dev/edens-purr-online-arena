@@ -23,7 +23,7 @@ export function cycle(ms){
 }
 // Positions are in world metres. Wall decor and rugs occupy different
 // vertical bands, so a rug can go under a table but two tables cannot stack.
-export const HOME_SCALE=1.18;
+export const HOME_SCALE=1.36;
 export const furniture={bed:[-4,-1.5],pole:[4,-1.5],bowls:[4,2],mat:[0,0],sofa:[0,-2],kitchen:[-4,2],hearth:[1,2],tank:[-1.5,2],tv:[-4,-2],frame:[4,-2]};
 const extents={bed:[1.6,1.45],pole:[1.15,1.21],bowls:[1.37,.66],sofa:[1.86,.88],kitchen:[1.3,.8],hearth:[1.44,.64],tank:[.97,.63],tv:[1.4,.14],frame:[1.4,.14],mat:[1.85,1.85]};
 function footprint(id,[x,z,r,f]){
@@ -76,8 +76,8 @@ export function layoutPlan(w){
     const requested=placeOK(w,id,w.layout?.[id])?w.layout[id]:home;
     const fits=p=>{
       const a=footprint(id,p);
-      if(Math.abs(a.x)+a.w>5.68||Math.abs(a.z)+a.d>3.45){
-        if(!has('estate')||a.f||a.wall||a.z-a.d<4.37||Math.abs(a.x)+a.w>5.68||a.z+a.d>8.25)return false;
+      if(Math.abs(a.x)+a.w>5*HOME_SCALE-.22||Math.abs(a.z)+a.d>3.15*HOME_SCALE-.26){
+        if(!has('estate')||a.f||a.wall||a.z-a.d<3.15*HOME_SCALE+.15||Math.abs(a.x)+a.w>5*HOME_SCALE-.22||a.z+a.d>8.25)return false;
         if(garden.some(b=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.z-b.z)<a.d+b.d))return false;
       }
       if(a.wall&&!a.f&&has('window')&&Math.abs(a.x)<2.95&&a.z< -2.5)return false;

@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {nightGame} from './night-games.js';
 import {grove,label} from './willow-art.js';
 import {studio} from './island-art.js';
@@ -17,9 +18,50 @@ export function arches(T,world){
     label(T,g,d.name,7).position.set(0,6.3,0);return g;
   });
 }
+// Keep decorative pieces outside each course's active lanes.
+const sets=[
+ ['mountain-peak','crystal-cluster','dragon-statue'],
+ ['bakery','tea-house','ice-cream-parlor'],
+ ['apple-tree','sunflower','acorn-cottage'],
+ ['timber-frame-house','garden-shed','clock-tower'],
+ ['skyscraper','art-deco-skyscraper','clock-tower'],
+ ['snowy-cabin','snowy-pine-tree','snowman'],
+ ['dead-tree','lantern-post','castle-tower'],
+ ['willow-tree','watermill','fishing-hut'],
+ ['ruin-archway','haunted-dollhouse','dead-tree'],
+ ['ferris-wheel','skyscraper','art-deco-skyscraper'],
+ ['cat-tree','scratching-post','cat-house'],
+ ['skyscraper','station-clock','ferris-wheel'],
+ ['cookie-jar','cupcake-stand','kitchen-table-set'],
+ ['kelp-forest-cluster','coral-reef-cluster','sea-rock-arch'],
+ ['cat-bed','heart-pillow-plush','sofa'],
+ ['garden-shed','stone-house','flower-shop'],
+ ['clock-tower','castle-tower','dead-tree'],
+ ['mine-entrance-tunnel','mountain-peak','crystal-cluster'],
+ ['sky-island-garden','clouds','sky-island-cottage'],
+ ['bookshelf','table-lamp','upright-piano']
+];
+function arcadeScenery(T,floor,i){
+  const theme=sets[i];
+  for(let n=0;n<12;n++){
+    const a=n*Math.PI/6,r=32;
+    if(n===0||n===1||n===11)continue;
+    place(floor,theme[n%3],Math.sin(a)*r,i===18?-5:.06,Math.cos(a)*r,[12,i===4?24:7+n%5,9],a+Math.PI);
+  }
+  if(i===1)for(const side of [-1,1]){
+    place(floor,'kitchen-table-set',side*18,.1,14,3.7);
+    place(floor,'potted-cactus',side*18,.1,-7,2);
+  }
+  if(i===2)for(const side of [-1,1])place(floor,'acorn',side*20,.1,-2,1.45);
+  if(i===7)place(floor,'covered-bridge',0,0,-24,[14,10,10],Math.PI/2);
+  if(i===13)place(floor,'sunken-ship-bow',-18,0,-14,6);
+  if(i===15)place(floor,'cat-bed',-16,0,16,3.5);
+  if(i===19)for(const s of [-1,1])place(floor,'chesterfield-sofa',s*15,0,11,2.7,-s);
+}
 export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio,outcome}){
   const i=d.i,room=grove(T,d.id,d.name,d.hint,approach(d));
   const {art:{ball,disc,box,ring,finish},floor}=room;
+  arcadeScenery(T,floor,i);
   const w=explore.state,pos=cat.position,now=()=>explore.serverTime;
   const sky=[0xe39570,0xffc89d,0x91ddf2,0xdab7ef,0x51467e,0xb7dafa,0x282049,0x82c9f7,0x393269,0x2f1a54,0x29184f,0xffb572,0xf6ba9a,0x126699,0xe19ae5,0xac6849,0x473862,0x412142,0x67bbff,0x211638][i];
   room.scene.background.setHex(sky);room.scene.fog.color.setHex(sky);
@@ -105,6 +147,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       box(oak,x,1,-11,7,2,3);box(cream,x,2,-11,7.35,.34,3.3);
       label(T,floor,name,5).position.set(x,5,-11);
       for(const s of [-2,0,2]){
+        if(j!==1&&place(floor,j===0?'cake-slice':'bread-loaf-basket',x+s,2.18,-11,[1.86,1.37,1.83]))continue;
         disc(cream,x+s,2.25,-11,.91,.12,.91);
         if(j===0){disc(rose,x+s,2.67,-11,.73,.69,.73);ball(cream,x+s,3.11,-11,.32,.29,.32);}
         if(j===1){disc(mint,x+s,2.68,-11,.52,.84,.52);ring(mint,x+s+.53,2.72,-11,.3,.3,.29);}
@@ -145,7 +188,9 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
           k.ball(cream,.9,.16,s*.42,.064,.062,.063);
         }
       });
-      bee.userData.wings=[-1,1].map(s=>{
+      const insect=place(bee,'cute-bee',0,-.59,0,[1.95,1.51,2.26],Math.PI/2);
+      if(insect)for(const part of bee.children)if(part!==insect)part.visible=false;
+      bee.userData.wings=insect?[]:[-1,1].map(s=>{
         const wing=new T.Group(),w=studio(T,wing);wing.position.y=.49;bee.add(wing);
         w.ball(cream,0,.37,s*.33,.18,.63,.45);w.finish();return wing;
       });bees.push(bee);
@@ -158,6 +203,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
         const a=j*1.047+t*.79;
         b.position.set(Math.sin(a)*(11+4*Math.sin(a*3)),1.27+.39*Math.sin(t*5),14*Math.cos(a));
         b.rotation.y=Math.atan2(14*Math.sin(a),Math.cos(a)*(11+4*Math.sin(a*3))+12*Math.sin(a)*Math.cos(3*a));
+        b.rotation.z=.13*Math.sin(t*8+j);
         b.userData.wings.forEach((w,i)=>w.rotation.x=(i?1:-1)*(.25+.67*Math.sin(t*25+j)));
         if(active&&t>next&&pos.y<1.6&&near(b.position,1.81)){
           next=t+2;moveTo(room.spawn);if(++hits===4)end(false,'The bees caught you');
@@ -197,6 +243,8 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       box(oak,x,3,z,6,6,4);box(gold,x,6.69,z,4,1.37,3);
       ball(oak,x,6.92,z+1.46,.53,.38,.18);
     }
+    const runner=place(mouse,'cute-mouse',0,0,0,2.05);
+    if(runner)for(const part of mouse.children)if(part!==runner)part.visible=false;
     let angle=0;
     init=()=>mouse.position.set(0,0,6);
     update=(t,dt)=>{
@@ -207,7 +255,8 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       const beat=(4.3+score*1.08)*t*3;
       tail.rotation.y=.47*Math.sin(beat*.5);
       feet.forEach((leg,k)=>leg.rotation.x=(k===1||k===2?-1:1)*.66*Math.sin(beat));
-      p.y=.081*Math.abs(Math.sin(beat));
+      p.y=(runner?.24:.081)*Math.abs(Math.sin(beat));
+      if(runner)runner.rotation.z=.12*Math.sin(beat);
     };
     prompt=()=>hud(score+'/4 · '+Math.ceil(dist(mouse.position,pos))+' m',near(mouse.position)?'Catch':'',()=>{
       ping();if(++score===4)return end(true,'Four mice caught');
@@ -407,9 +456,11 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
   if(i===9){
     box(oak,0,.09,2,13,.12,39);box(cream,0,.19,11,13,.05,.25);
     for(const s of [-1,1])for(let j=0;j<18;j++)box(j%2?rose:mint,6.5*s,.46,19-j*2,.38,.83,1.93);
+    for(const side of [-1,1])place(floor,'bowling-ball',side*9,0,11,3.4,-side*.6);
     const pins=[];
     for(let row=0;row<4;row++)for(let j=0;j<=row;j++){
-      pins.push(part((j-row/2)*2.2,0,-7-row*2.24,k=>{
+      const x=(j-row/2)*2.2,z=-7-row*2.24;
+      pins.push(place(floor,'bowling-pin',x,.15,z,3.1)||part(x,0,z,k=>{
         k.ball(cream,0,1,0,.75,1,.75);k.disc(rose,0,1.98,0,.35,.74,.35);k.ball(cream,0,2.58,0,.51,.54,.51);
       }));
     }

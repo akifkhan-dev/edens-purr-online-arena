@@ -352,7 +352,7 @@ export function town(ctx){
      const k=f.kids[i],p=g.position;
      g.visible=active;
      if(!active)return;
-     const size=.69+growth(k,time)*.54;
+     const size=.56+growth(k,time)*.59;
      const gap=leaving[0]?.age<2.1?leaving[0]:null;
      const spot=formation(pos,yaw,i+(gap&&i>=gap.slot?1:0),kids.length+(gap?1:0));
      if(portrait){spot.x=pos.x+(i%2?1:-1)*(2.58+Math.floor(i/2)*2.41);spot.z=pos.z+.48;}
@@ -390,7 +390,7 @@ export function town(ctx){
        g.rotation.y=q.angle+.23*Math.sin(a*3);
        p.x+=dt*7*Math.sin(g.rotation.y);p.z+=dt*7*Math.cos(g.rotation.y);
        p.y=walkHeight(p.x,p.z,p.y)+.04;
-       g.scale.setScalar(1.23*Math.min(1,Math.max(0,5-a)));
+       g.scale.setScalar(1.15*Math.min(1,Math.max(0,5-a)));
      }
      if(a>=5){world.remove(g);ctx.dispose(g);leaving.shift();}
    }

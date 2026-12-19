@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {guideWalk} from './friendship.js';
 import {HOME_SCALE} from './explore.js';
 import {studio} from './island-art.js';
@@ -69,6 +70,8 @@ export function afterglow(ctx){
     const tokens=[];
     for(let j=0;j<12;j++){
       const t=j*Math.PI/6,x=Math.sin(t)*21,z=Math.cos(t)*21;
+      const prop=place(floor,['ferris-wheel','sakura-tree-large','palm-tree','pumpkin-lantern','lantern-post','snowy-cabin'][i],x,.08,z,[9.5,9,8],t+Math.PI);
+      if(!prop){
       if(i===1||i===2){
         a.disc(0x83452a,x,2.7,z,.46,5.4,.46);
         for(let k=0;k<6;k++)a.ball(i===1?c:0x388451,x+Math.cos(k)*1.58,5.65,z+Math.sin(k)*1.58,1.75,i===1?1.75:.44,1.42);
@@ -83,6 +86,7 @@ export function afterglow(ctx){
       }else{
         a.disc(0xbb6542,x,.6,z,1.4,1.2,1.4);a.ball(c,x,2,z,.59,1,.59);
         for(let k=0;k<7;k++)a.ball(k%2?c:0xf658a3,x+Math.sin(k*.9)*2,.21,z+Math.cos(k*.9)*2,.55,.14,.55);
+      }
       }
       if(j%2)continue;
       const token=new T.Group(),b=studio(T,token);floor.add(token);token.position.set(x*.59,1.5,z*.59);

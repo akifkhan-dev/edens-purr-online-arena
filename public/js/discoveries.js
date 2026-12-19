@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {guideWalk} from './friendship.js';
 import {names} from './tunnel-world.js';
 import {studio} from './island-art.js';
@@ -12,6 +13,15 @@ function prop(T,world,draw){
   return g;
 }
 export function passage(T,world,d){
+  const entry=new T.Group();
+  const arcade=d.route===true;
+  const gateway=arcade?'magic-portal':['cave-entrance','mine-entrance-tunnel','garden-arbor','sea-rock-arch','cave-entrance','ruin-archway'][d.region];
+  if(place(entry,gateway,0,0,0,[8.9,5.6,6.6],d.region===4?Math.PI:0)){
+    const accents=arcade?['crystal-cluster','fairy-lantern-flower','apple-tree','cookie-jar','lantern-post','snowman','pumpkin-lantern','fern','glowing-mushroom-cluster','bowling-pin','cat-tree','station-clock','cupcake-stand','coral-reef-cluster','heart-pillow-plush','garden-lantern','dead-tree','mine-cart-loaded','clouds','cat-bed']:
+        ['toadstool-cluster','crystal-cluster','sunflower','coral-reef-cluster','snowy-pine-tree','broken-column-stump'];
+    for(const s of [-1,1])place(entry,accents[arcade?d.i:d.region],s*3.72,.05,.66,[2.45,3.25,2.45],-s*.38);
+    world.add(entry);entry.position.set(d.x,0,d.z);return entry;
+  }
   const g=prop(T,world,({ball,box,disc})=>{
     for(let i=0;i<13;i++){
       const a=i*Math.PI/12;

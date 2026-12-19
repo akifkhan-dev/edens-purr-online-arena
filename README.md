@@ -21,6 +21,14 @@ Choose a coat in **My cat & settings**. Sterling, Patches, Honey, Cocoa, Snowdro
 
 The [Grab3D Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/) is a static, AI-assisted CC0 asset. The game shares a 31,804-triangle mesh and a 2048 px atlas. The coat shader handles markings, eye colour, movement and blinks. The built-in cats remain available if loading fails. See [the asset license](public/maine-coon-LICENSE.txt) and [Three.js license](public/vendor/three-LICENSE.txt).
 
+## World models
+
+The menu, Arena, Explore and tunnel worlds use 164 unrigged assets from Grab3D. The three local GLB files total about 10 MiB. See [the inventory](public/models/sources.json) and [license](public/models/LICENSE.txt). No requests to Grab3D are needed when playing. The game uses Three.js r128 and a local [meshoptimizer decoder](public/vendor/meshopt-LICENSE.md).
+
+The cats in the village, kitten families, story encounters and mini-games share the player's Maine Coon geometry. Coat, eye colour, size and motion are separate per character. The six companion slots retain their original names, gifts and unlock progress. Pip is a rabbit, Ember a dragon, Sol a fox, Lumi a bee, Pebble a penguin and Wisp a butterfly.
+
+Model dimensions are measured after loading. Static copies share geometry and materials. Dense plantings use instancing. Editable houses, course collision surfaces, moving mechanisms and special effects still use custom geometry alongside the imported pieces. The original art also supplies fallbacks if a pack fails to load.
+
 ## Player menu
 
 - **Daily** lets you claim a login bonus of 50 points. Consecutive claims add 10 per day up to 110. Each day brings orb and boop targets and a three-round finish goal. Claim completed rewards before midnight UTC.

@@ -1,3 +1,4 @@
+import {place,hasModel} from './world-models.js';
 import {stats} from './explore-rank.js';
 import {pose,fenceLine} from './island-rules.js';
 import {sites,plots,HOME_SCALE} from './explore.js';
@@ -131,6 +132,16 @@ export function cottage(T,state) {
     group.position.set(x/HOME_SCALE,f*5,z/HOME_SCALE);
     group.scale.set(1/HOME_SCALE,1,1/HOME_SCALE);group.rotation.y=angle;
     (f?upper:root).add(group);
+    // Match the saved footprint and the selected floor, so previews, neighbours
+    // and the owner's house all place each prop using the same coordinate frame.
+    const asset={
+      sofa:['sofa',[3.7,2.25,1.76]],pole:['scratching-post',[2.2,3.75,2.32]],
+      bowls:['dog-bowl',[2.68,.89,1.28]],mat:['rug',[3.7,.15,3.68]]
+    }[id];
+    if(asset&&place(group,asset[0],0,.155,0,asset[1])){
+      const skip=()=>{};
+      return {box:skip,disc:skip,ball:skip,finish:skip};
+    }
     const kit=studio(T,group);
     for(const shape of ['box','disc','ball']){
       const add=kit[shape];
@@ -139,6 +150,12 @@ export function cottage(T,state) {
     return kit;
   }
   if(has('estate')){
+    if(!has('wing')&&!has('solarium'))place(root,'bonsai-tree',7.85,.07,1.68,2.7);
+    if(!has('pool')&&!has('solarium'))place(root,'cat-house',-7.25,.1,-2.5,[3.65,4.2,3.85],.14);
+    if(!has('moonarch')){
+      const arbor=place(root,'garden-arbor',0,.05,12.45,[5,5.55,2.8]);
+      if(arbor)arbor.scale.setScalar(5.5/arbor.userData.dim[1]);
+    }
     disc(0x689857,0,.022,0,14,.05,12);
     for(let i=0;i<16;i++)ball(0x388363,Math.cos(i*.196+3.14)*13,.52,Math.sin(i*.196+3.14)*11,1.3,.86,1.2);
   }
@@ -189,6 +206,10 @@ export function cottage(T,state) {
   {
     const {box,ball,ring,disc,finish}=studio(T,shell);
     if(has('walls')) {
+      for(const side of [-1,1]){
+        place(shell,'window',side*5.22,1.54,0,[2.92,2.67,.64],side*Math.PI/2);
+        place(shell,'flower-planter',side*3.25,.13,-3.61,[2.96,1.54,.74],Math.PI);
+      }
       for(let i=0;i<9;i++) {
         const y=.42+i*.52;
         box(has('paper')?(i%2?0x698974:0x92b793):cream,0,y,-3.15,10.4,.51,.37);
@@ -221,6 +242,11 @@ export function cottage(T,state) {
       roof.position.y=high?5:0;
       shell.add(roof);
       const {box,ball,disc,ring,finish}=studio(T,roof);
+      // A ridge cap, turned finials and a chimney give the modular roof depth.
+      disc(oak,0,7.42,0,.22,8.6,.22,0,0,Math.PI/2);
+      for(const end of [-4.28,4.28])ball(gold,0,7.44,end,.29,.32,.29);
+      for(let i=0;i<7;i++)box(i%2?0x883c36:0xaf5541,3,5.94+.34*i,-1.55,1.15,.33,1.24);
+      box(oak,3,8.22,-1.55,1.39,.23,1.49);
       for (const side of [-1,1]) {
         for(let i=0;i<9;i++) {
           const x=(i+.5)*.66, y=7.39-x*.45;
@@ -265,13 +291,16 @@ export function cottage(T,state) {
     box(cream,9,2.25,-3,6.2,4.5,.22);
     box(0x964b56,9,4.6,0,6.7,.34,6.8);
     for(const x of [6.1,11.9])box(oak,x,2.35,2.9,.28,4.7,.28);
-    for(let i=0;i<3;i++){
+    if(place(root,'bookshelf',8,.2,-2.32,[3.1,4.2,1.22])){
+      place(root,'table-lamp',10.92,.18,-1.88,2.2);
+      place(root,'houseplant-set',10.91,.18,1.57,[1.4,2.23,1.4]);
+    }else for(let i=0;i<3;i++){
       box(oak,9,.45+i*1.16,-2.52,5,.19,.83);
       for(let j=0;j<11;j++)box([mint,rose,gold,0x4975ac][(j+i)%4],7+j*.4,.94+i*1.16,-2.53,.34,.78+(j%3)*.08,.6);
     }
     disc(0xf1b579,9,.22,0,2,.16,1.75);ball(rose,9,.49,0,1.5,.48,1.24);
   }
-  if(has('stall')){
+  if(has('stall')&&!place(root,'market-stall',10,.07,5,[5.4,4.6,3.3])){
     for(const x of [8,12])box(oak,x,1.86,5,.21,3.72,.21);
     for(let j=0;j<9;j++)box(j%2?cream:0xdb4a62,7.8+j*.55,3.8,5,.55,.28,3);
     box(oak,10,.8,5,4.8,1.55,1.82);box(cream,10,1.63,5,5,.18,2);
@@ -335,9 +364,11 @@ export function cottage(T,state) {
   }
   if(has('hearth')){
     const k=furnish('hearth',0,0);
+    if(!life.fire||!place(root.userData.hearth,'fireplace',0,.15,0,[2.85,2.8,1.28])){
     k.box(0x39243b,0,1.1,0,2.1,2,.65);
     for(const x of [-1,1])for(let j=0;j<4;j++)k.box(0xa55139,x,.4+j*.52,.15,.49,.48,.86);
     k.box(oak,0,2.35,0,2.87,.27,1.21);k.finish();
+    }
     if(life.fire){
       const flame=new T.Group();root.userData.hearth.add(flame);
       const f=studio(T,flame);
@@ -459,7 +490,7 @@ export function cottage(T,state) {
   }
   if(has('path')) for(let i=0;i<7;i++)disc(cream,.35*Math.sin(i*3),.043,4.4+i*1.55,1.26,.095,.67);
   for(const side of [-1,1]) {
-    if(has('pots')) {
+    if(has('pots')&&!place(root,'flower-planter',side*6.24,.08,4.3,[2.1,1.87,1.43])) {
       const x=side*6.24;
       disc(0xb15129,x,.55,4.3,.7,1,.7);
       disc(oak,x,1.05,4.3,.81,.18,.81);
@@ -472,6 +503,12 @@ export function cottage(T,state) {
     }
     if(has('fence')) {
       const edge=side*fenceLine(has,side);
+      if(hasModel('picket-fence')){
+        for(let j=0;j<4;j++){
+          const panel=place(root,'picket-fence',edge,.065,-4.5+j*3,1.82,side*Math.PI/2);
+          panel.scale.x=3.005/panel.userData.dim[0];
+        }
+      }else{
       for(let i=0;i<10;i++){
         const z=i*1.2-5.4;
         box(cream,edge,.86,z,.26,1.72,.78);
@@ -479,7 +516,8 @@ export function cottage(T,state) {
       }
       for(const y of [.46,1.35])box(oak,edge+side*.17,y,0,.2,.22,11.5);
     }
-    if(has('lamps')) {
+    }
+    if(has('lamps')&&!place(root,'garden-lantern',side*2.5,.06,7,3.8)) {
       disc(oak,side*2.5,1.4,7,.14,2.8,.14);
       ball(gold,side*2.5,3,7,.53,.73,.53);
       disc(rose,side*2.5,3.66,7,.47,.2,.47);
@@ -501,6 +539,7 @@ export function cottage(T,state) {
   if(has('swing')){
     const prop=root.userData.swing=new T.Group();
     root.add(prop);
+    if(!place(prop,'porch-swing',6.8,.06,8.52,[5.25,4.12,2.8])){
     const {disc,ball,box,finish}=studio(T,prop);
     for(const side of [-1,1]){
       box(oak,6.8+side*2,2,8.52,.29,4,.32);
@@ -513,7 +552,8 @@ export function cottage(T,state) {
     ball(rose,6.8,1.34,8.54,1.68,.219,.71);
     finish();
   }
-  if(has('starwell')){
+  }
+  if(has('starwell')&&!place(root,'fountain',-6.5,.02,13.4,[4.2,4.1,4.2])){
     for(const [y,r] of [[.25,1.8],[1.3,1.08],[2.37,.64]]){
       disc(0x7669a8,-6.5,y,13.4,r,.39,r);
       disc(0x51e1fc,-6.5,y+.21,13.4,r*.9,.08,r*.9);

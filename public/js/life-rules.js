@@ -2,10 +2,10 @@
 export const friends=[
  ['Pip','Little bunny',-82,-38,'Woods · south path','Finds herbs on walks'],
  ['Ember','Baby dragon',9,-90,'Caves · east crystals','Reveals the dig site within 12 m'],
- ['Sol','Mini phoenix',93,-49,'Fields · east path','Points out nearby fragments'],
- ['Lumi','Firefly',71,52,'Lake · west shallows','Lights the way in the dark'],
+ ['Sol','Sunset fox',93,-49,'Fields · east path','Points out nearby fragments'],
+ ['Lumi','Glow bee',71,52,'Lake · west shallows','Lights the way in the dark'],
  ['Pebble','Baby penguin',-9,98,'Snow · west slope','Stops sliding on ice'],
- ['Wisp','Tiny ghost',-95,51,'Ruins · west columns','Reveals the lost gateway']
+ ['Wisp','Moon butterfly',-95,51,'Ruins · west columns','Reveals the lost gateway']
 ].map(([name,type,x,z,clue,gift],i)=>({name,type,x,z,clue,gift,i}));
 export const shards=[
  [-79,-57,'Along the golden trail east of the north path','We were the keepers of a seventh shore.'],

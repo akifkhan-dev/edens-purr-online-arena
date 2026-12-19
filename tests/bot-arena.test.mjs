@@ -320,16 +320,22 @@ test('building enforces costs and prerequisites and storage never charges twice'
   assert.equal(w.points,0);
 });
 
+import {HOME_SCALE} from '../public/js/explore.js';
+
 test('the cottage entrance stays open and the walls stop movement',()=>{
   const p={x:0,z:-4};
   constrainToCottage(p);
   assert.deepEqual(p,{x:0,z:-4});
-  p.x=5.65;
+  const side=5*HOME_SCALE,back=-7-3.15*HOME_SCALE;
+  assert.ok(side>6);
+  p.x=5.65;constrainToCottage(p);
+  assert.equal(p.x,5.65); // Former wall is now usable floor.
+  p.x=side-.25;
   constrainToCottage(p);
-  assert.ok(p.x<5.65);
-  p.x=0;p.z=-10.37;
+  assert.ok(p.x<side-.8);
+  p.x=0;p.z=back+.3;
   constrainToCottage(p);
-  assert.ok(p.z>-10.37);
+  assert.ok(p.z>back+.8);
 });
 
 test('Shared plots reserve space, honor stored furniture and use translated wall collisions',async()=>{
@@ -341,9 +347,9 @@ test('Shared plots reserve space, honor stored furniture and use translated wall
   assert.deepEqual(visibleLayout(w),[]);
   for(const p of plots) {
     assert.ok(w.drops.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>=12));
-    const cat={x:p.x+5.8,z:p.z};
+    const cat={x:p.x+5*HOME_SCALE-.1,z:p.z};
     constrainToCottage(cat,p);
-    assert.ok(cat.x<p.x+5.1);
+    assert.ok(cat.x<p.x+5*HOME_SCALE-.8);
     assert.ok(arenaLayout(1,1).pads.every(d=>Math.hypot(d.x-p.x,d.z-p.z)>14));
   }
 });
@@ -947,4 +953,34 @@ test('Maine Coon ships as one textured static GLB under the game mesh budget',as
   assert.ok(asset.accessors[mesh.attributes.TEXCOORD_0]);
   const tex=asset.materials[mesh.material].pbrMetallicRoughness.baseColorTexture;
   assert.ok(asset.bufferViews[asset.images[asset.textures[tex.index].source].bufferView]);
+});
+
+test('world packs contain the catalogued static models and all six companions',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {modelPacks}=await import('../public/js/world-models.js');
+  const {companionModels}=await import('../public/js/creatures.js');
+  const {friends}=await import('../public/js/life-rules.js');
+  const fromPack=name=>readFile(new URL('../public/models/'+name,import.meta.url));
+  const {packs,license}=JSON.parse(await fromPack('sources.json'));
+  assert.equal(license,'CC0-1.0');
+  const ids=new Set();
+  let bytes=0;
+  for(const name of modelPacks){
+    const file=await fromPack(name+'.glb');
+    bytes+=file.length;
+    assert.equal(file.readUInt32LE(8),file.length);
+    const data=JSON.parse(file.toString('utf8',20,20+file.readUInt32LE(12)));
+    assert.equal(data.skins?.length||0,0);
+    assert.equal(data.animations?.length||0,0);
+    const models=data.scenes[0].nodes.map(i=>data.nodes[i].extras.asset);
+    assert.deepEqual(models,packs[name].map(m=>m.id));
+    for(const id of models){
+      assert.ok(!ids.has(id),id);
+      ids.add(id);
+    }
+  }
+  assert.ok(bytes<12*1024*1024);
+  assert.equal(ids.size,164);
+  assert.equal(friends.length,companionModels.length);
+  for(const id of companionModels)assert.ok(ids.has(id),id);
 });

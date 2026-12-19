@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {studio} from './island-art.js';
 import {label,grove} from './willow-art.js';
 import {stores,spots,colours} from './town-rules.js';
@@ -19,6 +20,9 @@ function plaza(T,room,kitten){
  for(const [i,[name,clerk,x,z,c]] of stores.entries()){
    const s=Math.sign(x),cx=x+5*s;
    floor.userData.blocks.push({x:cx,z,radius:4.5});
+   const building=place(floor,['market-stall','bakery','flower-shop','timber-frame-house','cat-house','mansion'][i],
+     cx,.09,z,[9.5,10.8,7.7],-s*Math.PI/2);
+   if(!building){
    box(cream,cx,3,z,7,6,9);
    for(const side of [-1,1]){
      box(oak,cx,3,z+side*4.44,7.1,6,.24);
@@ -39,12 +43,14 @@ function plaza(T,room,kitten){
      box(tint,x,4.56,z+j*.81,3.9,.21,.83,.18*s);
      ball(tint,x-1.83*s,4.1,z+j*.81,.23,.38,.44);
    }
+   }else for(const side of [-1,1])place(floor,'garden-lantern',x,0,z+side*4,3.8);
    sign(T,floor,name,x,5.75,z,6.6);
    const npc=kitten(T,[0xff9962,0xffddad,0xc2b5cf,0x76554d,0xffffdd,0x444468][i]);
    npc.position.set(x,0,z);floor.add(npc);staff.push(npc);
+   if(i===4)place(floor,'cute-goldfish',x-.9*s,1.17,z+1.2,1.5);
    sign(T,floor,clerk,x,2.76,z,2.8);
    box(c,x-.9*s,.53,z,1,1,3.55);box(oak,x-.9*s,1.08,z,1.17,.15,3.65);
-   for(let k=-2;k<=2;k++)ball([rose,0xd08b45,c,oak,cream,gold][i],x-.9*s,1.35,z+k*.63,.32,.25,.33);
+   for(let k=-2;k<=(i===4?0:2);k++)ball([rose,0xd08b45,c,oak,cream,gold][i],x-.9*s,1.35,z+k*.63,.32,.25,.33);
  }
  for(let j=0;j<8;j++){
    const x=-6.9+j%4*1.15,z=-19+Math.floor(j/4)*1.65;
@@ -52,10 +58,16 @@ function plaza(T,room,kitten){
  }
  disc(0x42bed4,0,.13,-21,3.2,.12,3.6);
  for(let j=0;j<14;j++)ball(0x958773,Math.sin(j*.449)*3.23,.18,-21+Math.cos(j*.449)*3.5,.65,.35,.64);
+ if(!place(floor,'clock-tower',5,0,-21,[4.2,13,4.2])){
  box(oak,5,5,-21,3,10,3);box(cream,5,8,-19.4,2.96,2.96,.25);
  ring(gold,5,8,-19.19,1.22,1.22,1);box(ink,5.27,8.32,-19,.16,1,.16,-.64);
  box(ink,4.64,8,-19,.72,.13,.14);
  for(let i=0;i<4;i++)box(ink,5,10+i*.65,-21,4-i,.71,4-i);
+ }
+ place(floor,'pergola',0,.08,8,[7,5.4,5]);
+ place(floor,'bench',0,.1,9.85,[3.7,1.27,1.5]);
+ place(floor,'picket-fence',-5,0,-22,1.8);
+ place(floor,'bird-bath',-9,0,-21,2.3);
  for(const [i,h] of [[6,2],[7,2],[8,4],[9,2.5]])sign(T,floor,spots[i][0],spots[i][1],h,spots[i][2],4.1);
  box(oak,0,1,8,3,.24,1.7);for(const s of [-1,1])box(oak,s,.51,8,.25,1,.84);
  for(const z of [-7,6]){

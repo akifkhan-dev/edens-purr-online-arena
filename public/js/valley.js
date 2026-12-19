@@ -1,3 +1,4 @@
+import {place,batch} from './world-models.js';
 import {studio} from './island-art.js';
 import {elevation} from './relief.js';
 export function landscape({T,world,low,cat,scene,camera,renderer}){
@@ -8,6 +9,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
  // Keep the tall ridgeline outside the playable radius.
  for(let i=0;i<84;i++){
    const t=i*Math.PI/42,x=Math.sin(t),z=Math.cos(t),r=171+10*Math.sin(9*t),h=17+11*Math.cos(6*t)+6*Math.sin(13*t);
+   if(z>.74&&place(ridge,'mountain-range',x*r,-3,z*r,[34,Math.max(12,h+7),32],t))continue;
    cliffs.ball(i%2?0x577f83:0x68878a,x*r,-3,z*r,16,h,16);
    cliffs.ball(z>.74?0xe8f6ff:i%3?fern:grass,x*r,h*.48-3,z*r,14,h*.64,14);
    for(let j=0;j<3;j++){
@@ -17,10 +19,12 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
      for(let k=0;k<3;k++)cliffs.ball(k===2?grass:fern,u,y+3+k*2,v,3-k*.62,2.38,3-k*.62);
    }
  }
- cliffs.finish();
+ cliffs.finish();batch(T,ridge);
  for(let j=0;j<(low?94:340);j++){
    const t=j*2.39996,r=13+(j*43%124),x=Math.cos(t)*r,z=Math.sin(t)*r;
    if(Math.hypot(x-83,z-45)<23||Math.hypot(x,z-94)<32)continue;
+   if(j%4!==0&&place(garden,['grass-clump','daisy-patch','lavender-bush','small-rock-set','fern'][j%5],
+     x,elevation(x,z)+.035,z,[2.5,.57+.11*(j%4),2.4],t))continue;
    for(let k=-1;k<=1;k++){
      const u=x+.63*k,y=elevation(u,z),h=.59+.22*Math.sin(j+k);
      a.disc(fern,u,y+h/2,z,.043,h,.043);a.ball(grass,u+.12,y+.29,z,.28,.09,.12,.44);
@@ -39,7 +43,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    const x=75+(i%2?1:-1)*(5+i%4*1.7),z=25-i%3;
    a.ball(0x596977,x,2,z,2.45,4+i%5,2.4);a.ball(fern,x,5+i%5,z,2.55,1.43,2.52);
  }
- a.finish();
+ a.finish();batch(T,garden);
  const foam=new T.Group(),falls=studio(T,foam);world.add(foam);
  for(let i=0;i<11;i++)falls.ball(i%3?0x80defc:0xd2fbff,(i-5)*.57,3,0,.47,4.8,.48);
  foam.position.set(75,0,26);falls.finish();

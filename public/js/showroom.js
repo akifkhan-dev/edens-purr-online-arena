@@ -8,8 +8,8 @@ import {HOME_SCALE as scale} from './explore.js';
 const views={
   deck:[0,0,0,15],tile:[0,0,0,15],walls:[0,0,2.4,16],paper:[0,0,2.4,16],
   roof:[0,0,6,17],window:[0,-2.8,2.7,5.2],loft:[0,0,6,17],balcony:[0,4,5.7,16],
-  estate:[0,0,2,37],wing:[9,0,2.1,10],trophies:[-4.54,0,3.6,8],
-  fence:[0,0,1.5,36],solarium:[0,0,2,24],lodge:[0,0,3,18],
+  estate:[0,0,2,43],wing:[9,0,2.1,10],trophies:[-4.54,0,3.6,8],
+  fence:[0,0,1.5,42],solarium:[0,0,2,24],lodge:[0,0,3,18],
   butterfly:[11,-5,1,7],pool:[-10,0,1,11],path:[0,9,0,13],pots:[6.24,4.3,1,4.3],
   lamps:[0,7,1.8,8.6],pond:[-6.8,8.6,.26,9.2],swing:[6.8,8.52,2,7.4],
   seeds:[-5.6,-6,.36,6],glass:[6.75,-6.14,2.4,8],stall:[10,5,2,7.6],

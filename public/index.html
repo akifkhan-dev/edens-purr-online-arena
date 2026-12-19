@@ -1390,6 +1390,8 @@
     <script type="module">
         import {coats,defaultName} from './js/maine-coats.js';
         import {loadMaineCoon,mountMaineCoon} from './js/maine-coon.js';
+        import {loadWorld,place,hasModel,stage,skyline} from './js/world-models.js';
+        const worldReady=loadWorld(THREE);
         const modelReady=loadMaineCoon(THREE).then(()=>true).catch(error=>{
             console.warn('Maine Coon unavailable. Using the built-in cats.',error);
             return false;
@@ -2667,7 +2669,7 @@
             worldGroup.add(islandMesh);
 
             plazaMesh = new THREE.Mesh(
-                new THREE.CylinderGeometry(25, 26, 0.28, 48),
+                new THREE.CylinderGeometry(7.6, 8.6, 0.28, 48),
                 new THREE.MeshLambertMaterial({ color: 0xf2ce9d })
             );
             plazaMesh.position.y = -.132;
@@ -2851,6 +2853,8 @@
             islandMesh.position.y=gameStarted?-4.18:-4;
             updateFloor=explore.active?surface(THREE,obstaclesGroup,{radius,exploring:true,low}):match?arenaDecor(THREE,obstaclesGroup,id,low):null;
             if(!match||!id)obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,low));
+            if(!gameStarted)stage(THREE,obstaclesGroup);
+            if(match)skyline(THREE,obstaclesGroup,id,low);
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
             for (let i = 0; i < 30; i++) {
                 if(match&&(id||i%3))continue;
@@ -2861,7 +2865,9 @@
                 if((explore.active && (regionAt({x,z})||arcades.some(p=>near(p.x,p.z,8)))) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
-                const prop = createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
+                const variety=match?'cherry-blossom-tree':['maple-tree','birch-tree','apple-tree','pine-tree','oak-tree','cherry-blossom-tree'][i%6];
+                const prop = hasModel(variety)?new THREE.Group():createBiomeTree(biome.treeColors, biome.layout, 1.0 + ((i+Math.floor(i/3)) % 3) * 0.22);
+                if(hasModel(variety))place(prop,variety,0,0,0,8+(i%4),i*.36);
                 prop.position.set(x,explore.active?elevation(x,z):0,z);
                 prop.rotation.y=i*2.39996;
                 prop.scale.y*=.86+.24*Math.sin(i*13.5+1);
@@ -2873,7 +2879,11 @@
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
                 if(explore.active&&(regionAt({x,z})||arcades.some(p=>Math.hypot(x-p.x,z-p.z)<8)))continue;
-                const shroom = match?bouncePad(THREE,id):mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
+                const shroom = !match&&hasModel('bounce-mushroom')?new THREE.Group():match?bouncePad(THREE,id):mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
+                if(!match&&hasModel('bounce-mushroom')){
+                    const cap=place(shroom,'bounce-mushroom',0,0,0,[5.1,5.1,5.1]);
+                    cap.scale.y=2.46/cap.userData.dim[1];
+                }
                 shroom.position.set(x, explore.active?elevation(x,z):0, z);
                 sightProps.push({mesh:shroom,r:2.6,h:2.5});
                 obstaclesGroup.add(shroom);
@@ -3306,9 +3316,9 @@
             const materials = new Set(), geometries = new Set();
             group.traverse(node => {
                 if (node.isInstancedMesh) node.dispose();
-                if (node.geometry && !node.geometry.userData.sharedCoon && !shared.has(node.geometry)) geometries.add(node.geometry);
+                if (node.geometry && !node.geometry.userData.sharedCoon && !node.geometry.userData.worldShared && !shared.has(node.geometry)) geometries.add(node.geometry);
                 if (node.material) {
-                    for (const mat of [].concat(node.material)) materials.add(mat);
+                    for (const mat of [].concat(node.material)) if(!mat.userData.worldShared) materials.add(mat);
                 }
             });
             geometries.forEach(geo => geo.dispose());
@@ -4926,6 +4936,20 @@
             return batch;
         }
         const yarns=pickupBatch(pickupSphere,yarnMaterial),orbs=pickupBatch(pickupSphere,orbMaterial);
+        // Keep the original golden yarn colour and pickup radius. Centre the imported
+        // winding on the simulation point, including drops already in flight.
+        worldReady.then(()=>{
+            const model=place(new THREE.Group(),'yarn-ball',0,0,0,1);
+            if(!model)return;
+            const yarn=model.children[0].geometry.clone();
+            yarn.center();yarn.computeBoundingSphere();
+            const s=.65/yarn.boundingSphere.radius;
+            yarn.scale(s,s,s);yarns.geometry=yarn;
+            yarnMaterial.color.setHex(0xffce63);
+            yarnMaterial.map.dispose();
+            yarnMaterial.map=null;
+            yarnMaterial.needsUpdate=true;
+        });
         const bands=pickupBatch(orbitGeo,orbitMat);
         const bandTilt=new THREE.Matrix4().makeRotationX(1.17);
         const bandPose=new THREE.Matrix4();
@@ -7752,7 +7776,7 @@
                 const inside=model=>model&&model.userData.enclosed&&Math.abs(p.x-model.position.x)<5.65*HOME_SCALE&&Math.abs(p.z-model.position.z)<4*HOME_SCALE;
                 const room=explore.active&&!journey.stage&&!journey.perched&&(inside(homeModel)?homeModel:[...neighborModels.values()].find(inside));
                 const passage=journey?.passage;
-                const camDist=passage?4.7:journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(11.8,6.8/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
+                const camDist=passage?4.7:journey?.deep?Math.max(9,5/camera.aspect):room?Math.max(13.4,7.7/camera.aspect):explore.active?Math.max(19,12/camera.aspect):17.5;
                 const horizDist=room?camDist:camDist*Math.cos(camPitch);
                 const floor=room===homeModel&&journey?.upper?5:0;
                 const desiredCamPos=followTarget.set(
@@ -7841,7 +7865,7 @@
                     if(!actor.maine)actor.buildCatMesh();
                 }
             });
-            await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,10000))]);
+            await Promise.race([Promise.all([ready,worldReady]),new Promise(resolve=>setTimeout(resolve,10000))]);
             document.getElementById('input-player-name').value = playerProfile.name;
             document.getElementById('store-currency-select').value = playerProfile.currency || 'INR';
             const chkEye = document.getElementById('chk-custom-colors');

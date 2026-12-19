@@ -1,3 +1,90 @@
+import {place} from './world-models.js';
+import {mountMaineCoon} from './maine-coon.js';
+
+// All non-player cats use the same mesh, UVs and motion controls as the player.
+// The caller scales the whole animal for its age or role. Keep NPC eyes and
+// inherited kitten colours, including saves made before coat names changed.
+function resident(T,color,coat){
+  const g=new T.Group(),body=new T.Group();g.add(body);
+  const c=new T.Color(color),eye=coat.eye??(c.r>c.b?0x54c69a:0xf5ae39);
+  const breedKey=coat.pattern===2?'siamese':coat.pattern===1?'callie':
+    c.r>.77&&c.g>.74&&c.b>.68?'persian':c.r>c.b*1.45?'munchkin':'smokey';
+  const cat={visualGroup:body,breedKey};
+  const patch=coat.patch??c.clone().multiplyScalar(.53);
+  const bib=c.clone().lerp(new T.Color(0xfff4dc),c.r<.18?.1:.64);
+  if(!mountMaineCoon(T,cat,{eyeLeft:eye,eyeRight:eye},[color,bib,patch,0x33232c],null))return null;
+  body.scale.setScalar(.62);
+  g.name='Maine Coon resident';
+  gait(g,(t,phase,stride,delay)=>{
+    const beat=Math.sin(phase);
+    cat.paws.forEach((paw,i)=>{
+      const sign=i===1||i===2?-1:1;
+      paw.rotation.x=sign*.41*beat*stride;
+      paw.position.y=paw.userData.restY+Math.max(0,Math.cos(phase)*sign)*stride*.21;
+    });
+    cat.tailMesh.morphTargetInfluences[1]=.63*Math.sin(2.1*t+delay);
+    cat.tailGroup.rotation.x=.14*Math.cos(phase+t);
+    cat.headGroup.rotation.y=.19*Math.sin(1.7*t+delay)*(1-stride);
+    cat.headGroup.rotation.x=.045*Math.sin(t*2.8+delay)+.04*beat*stride;
+    cat.eyeGroup.scale.y=Math.min(1,Math.abs(Math.sin(.84*t+delay))*18);
+  });
+  return g;
+}
+function gait(g,animate){
+  let px,pz,phase=0,stride=0;
+  const delay=Math.random()*5;
+  g.userData.animatePet=(t,dt)=>{
+    const {x,z}=g.position,d=Math.hypot(x-px,z-pz);px=x;pz=z;
+    const step=d>0&&d<2?d:0;
+    phase+=step*3.7;
+    stride+=(Math.min(1,step/Math.max(.001,dt*2.2))-stride)*Math.min(1,dt*16);
+    animate(t,phase,stride,delay);
+  };
+}
+export const companionModels=['cute-rabbit','low-poly-dragon','cute-fox','cute-bee','cute-penguin','cute-butterfly'];
+function companion(T,id){
+  const g=new T.Group(),body=new T.Group();g.add(body);
+  const height=[1.31,1.26,1.18,.72,1.26,.88][id];
+  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:0);
+  if(!model)return null;
+  g.name=companionModels[id];
+  const h=model.userData.dim[1];
+  const flutter={value:0},step={value:0};
+  for(const part of model.children){
+    const mat=part.material=part.material.clone();
+    mat.userData.worldShared=false;
+    mat.customProgramCacheKey=()=>'companion-'+id;
+    mat.onBeforeCompile=s=>{
+      Object.assign(s.uniforms,{flutter,stepPhase:step});
+      s.vertexShader='uniform float flutter, stepPhase;\n'+s.vertexShader.replace('#include <begin_vertex>',`
+        vec3 transformed=position;
+        vec3 p=position/${h.toFixed(6)};
+        float feet=1.-smoothstep(.09,.38,p.y);
+        float side=sign(p.x);
+        if(${id}==2||${id}==4){
+          float swing=stepPhase*side*(${id}==2?sign(p.z):1.)*feet;
+          transformed.z+=swing*.13*${h.toFixed(6)};
+          transformed.y+=max(0.,swing)*.065*${h.toFixed(6)};
+        }
+        if(${id}==1||${id}==3||${id}==5){
+          float reach=${id}==1?abs(p.z):abs(p.x);
+          float wing=smoothstep(.1,.46,reach)*smoothstep(.36,.71,p.y);
+          transformed.y+=wing*flutter*.16*${h.toFixed(6)};
+          transformed.x*=1.-wing*abs(flutter)*.21;
+        }
+      `);
+    };
+  }
+  gait(g,(t,phase,stride,delay)=>{
+    const beat=Math.sin(phase),idle=Math.sin(t*2.2+delay);
+    step.value=beat*stride;flutter.value=Math.sin(t*(id===3?31:id===1?8:13)+delay);
+    body.rotation.z=beat*stride*(id===4?.16:.045)+.026*idle;
+    body.rotation.x=.036*idle+stride*(id===0?.15:.055)*Math.cos(phase);
+    body.position.y=Math.abs(beat)*stride*(id===0?.34:.057);
+  });
+  return g;
+}
+
 // One indexed, vertex-coloured surface per animated joint. A ring specifies
 // height, two radii and a drifting centre. Cubic sections shape cheeks, feet,
 // tapered ears, wing feathers and the tail without a texture download.
@@ -41,10 +128,13 @@ function sculpt(T,parent,material,x=0,y=0,z=0){
 
 const ink=0x20192f,milk=0xfff1d4,pink=0xff8a92,honey=0xffac27;
 export function kitten(T,color,coat={}){
-  return animal(T,-1,color,coat);
+  return resident(T,color,coat)??animal(T,-1,color,coat);
 }
 export function buddy(T,id){
-  return animal(T,id,[0xffdfa8,0x39b98b,0xea5132,0x46305c,0x263555,0xab96f5][id]);
+  const pet=companion(T,id);
+  if(pet)return pet;
+  const fallback=new T.Group(),model=animal(T,id,[0xffdfa8,0x39b98b,0xea5132,0x46305c,0x263555,0xab96f5][id]);
+  model.scale.setScalar(.49);fallback.add(model);return fallback;
 }
 function animal(T,id,color,coat={}){
   const cat=id===-1,bun=id===0,dragon=id===1,phoenix=id===2,bug=id===3,penguin=id===4,ghost=id===5;

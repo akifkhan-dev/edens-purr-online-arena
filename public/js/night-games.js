@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {label} from './willow-art.js';
 import {dist} from './island-rules.js';
 
@@ -45,6 +46,10 @@ export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,an
       });g.rotation.y=j*Math.PI/6+Math.PI/2;return g;
     });
     function kart(c){
+      const body=new T.Group();
+      if(place(body,'go-kart',0,.07,0,[3.2,2.4,4.2])){
+        floor.add(body);return body;
+      }
       return part(0,0,0,k=>{
         k.box(c,0,.64,0,2.6,.78,3.7);k.box(cream,0,1,1.42,2.54,.4,.5);
         for(const x of [-1.31,1.31])for(const z of [-1.12,1.12])k.ball(ink,x,.54,z,.4,.55,.55);

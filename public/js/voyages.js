@@ -1,3 +1,5 @@
+import {place} from './world-models.js';
+import {kitten} from './creatures.js';
 import {farShore} from './highlands.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
@@ -47,23 +49,16 @@ function pop({disc,ball}){
   }
 }
 export function buildMarkers(T,world){
-  return voyages.map(v=>part(T,world,v.x,.19,v.z,k=>{
+  return voyages.map(v=>part(T,world,v.x,.19,v.z,(k,g)=>{
     k.disc(gold,0,0,0,2,.08,2);k.disc(ink,0,.05,0,1.8,.08,1.8);
+    if(v.index===1&&place(g,'hot-air-balloon',0,.08,0,9.5))return;
+    if(v.index===3&&place(g,'cemetery-gate',0,.08,0,5.4))return;
+    if(v.index===4&&place(g,'wrapped-candy',0,.8,0,[3,3,3]))return;
     [({disc,ball})=>{
       ball(mint,0,1,0,.89,1,.89);disc(mint,0,2,0,.39,1,.39);
       disc(oak,0,2.55,0,.33,.34,.33);disc(cream,0,1,0,.95,.74,.95);
     },balloon,shell,door,pop][v.index](k);
   }));
-}
-function ghost({ball}){
-  ball(0xc6eaff,0,0,0,1.1,1.12,.81);
-  for(const s of [-1,1]){
-    ball(0xc6eaff,s*.69,.76,0,.35,.69,.28,-s*.39);
-    ball(ink,s*.38,.05,.77,.13,.19,.09);
-    ball(pink,s*.63,-.22,.64,.18,.09,.11);
-  }
-  ball(ink,0,-.15,.82,.1,.065,.07);
-  for(let i=-1;i<=1;i++)ball(0xc6eaff,i*.67,-.85,0,.43,.46,.42);
 }
 function chest({box}){
   box(oak,0,.74,0,3,1.4,1.8);box(gold,0,1.46,0,3.13,.24,1.95);
@@ -96,8 +91,12 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
   if(id===0){
     disc(0x28c7cd,0,-.5,0,69,.45,69);
     for(let i=0;i<3;i++)disc([0x9bece2,cream,0xf4cb75][i],0,-.19+i*.08,0,33-i*2,.14,33-i*2);
+    place(floor,'cute-parrot',-8,0,-7,3.46,.4);
+    place(floor,'ship-anchor',13,0,-12,2.8);
+    place(floor,'pirate-sloop',-28,-1,-24,18,1);
     for(let i=1;i<9;i++){
       const x=Math.sin(i*2.4)*24,z=Math.cos(i*2.4)*24;
+      if(place(floor,'palm-tree',x,0,z,9+i%5,i))continue;
       disc(oak,x,3,z,.44,6,.44);
       for(let j=0;j<6;j++){
         const a=j*Math.PI/3;
@@ -106,6 +105,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       for(let n=0;n<3;n++)ball(oak,x+.5*n,5.65,z+.34,.42,.52,.43);
     }
     for(const [x,z,tilt] of [[-13,-9,-.2],[17,-19,.42]]){
+      if(place(floor,'shipwreck',x,.02,z,[15,10,9],tilt))continue;
       const hull=item(x,0,z,({box,disc,ball})=>{
         for(let j=0;j<5;j++)box(j%2?oak:0xb26c40,0,j*.62,0,8+j,.59,4+j*.49);
         disc(oak,0,6,0,.27,12,.27);box(cream,0,8,0,7,5,.2);
@@ -113,14 +113,14 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
         for(const x of [-4,-2,2,4])ball(ink,x,2,3,.54,.54,.19);
       });hull.rotation.z=tilt;
     }
-    const chart=item(-3,.47,10,({box})=>{
+    const chart=place(floor,'treasure-map',-3,.14,10,[5,1,4])||item(-3,.47,10,({box})=>{
       box(cream,0,0,0,5,.22,3);
       for(const x of [-2.4,2.4])box(0xe29e4d,x,.15,0,.4,.43,3.2);
       for(const s of [-1,1])box(pink,0,.15,0,2,.1,.32,0,s*.76);
     });
     item(-12,.48,-4,({box})=>box(cream,0,0,0,2,.39,1.5));
     for(const s of [-1,1])box(0xba3a39,13,.1,4,4,.08,.62,0,s*.78);
-    const treasure=item(13,0,4,chest);
+    const treasure=place(floor,'treasure-chest',13,0,4,2.5)||item(13,0,4,chest);
     move=()=>{chart.visible=step()===0;treasure.visible=step()===3;};
     prompt=()=>{
       if(!step())task(chart.position,'A chart in the sand','Read map');
@@ -129,6 +129,12 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       else complete();
     };
   }else if(id===1){
+    for(let j=0;j<8;j++){
+      const a=(j+.5)*Math.PI/4;
+      place(floor,['sky-island-cottage','sky-island-waterfall','sky-island-windmill','sky-island-garden'][j%4],
+        43*Math.sin(a),-8+3*Math.sin(j*7),43*Math.cos(a),[15,17,15],Math.PI+a);
+      place(floor,'clouds',51*Math.cos(a),-4+Math.sin(j)*3,51*Math.sin(a),[15,8,15]);
+    }
     const gardens=[spawn,at(-14,0),at(8,-14)];
     const stars=gardens.map(({x,z},i)=>{
       disc(0x9682c2,x,-2,z,8,3.7,8);disc(0x83daab,x,-.07,z,8.3,.18,8.3);
@@ -139,7 +145,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       });
     });
     for(let i=0;i<60;i++)ball(0xfffaff,41*Math.sin(i),-8+i%15,41*Math.cos(i),6,3,7);
-    const ride=item(4,0,17,balloon);
+    const ride=place(floor,'hot-air-balloon',4,0,17,12)||item(4,0,17,balloon);
     let island=0,flight=0;
     move=(t,dt)=>{
       stars.forEach((s,i)=>{s.visible=i>=step();s.rotation.y=t;s.position.y=2+.32*Math.sin(t*2);});
@@ -162,9 +168,12 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
     };
   }else if(id===2){
     disc(0x59b8bf,0,-.27,0,53,.55,53);
+    place(floor,'sunken-ship-bow',-16,0,-12,9,.3);
+    place(floor,'sea-rock-arch',13,0,-15,8,-.6);
     for(let i=0;i<28;i++){
       const x=23*Math.sin(i*2.4),z=23*Math.cos(i*2.4);
       if(z>0&&Math.abs(x)<6)continue;
+      if(place(floor,['coral-reef-cluster','kelp-forest-cluster','sunken-ruin-column'][i%3],x,.07,z,[5,4+i%5,5],i))continue;
       for(let j=-2;j<=2;j++)ball(i%2?0xf78098:0x25ddaf,x+j*.7,1.3,z,.35,1.6+i%3,.43,-j*.29);
       if(i%4===0)continue;
       disc(0x91ecea,x*.76,4,z*.76,.81,8,.81);
@@ -231,19 +240,35 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
         ball(mint,s*i*5,5,-4.92,.85,.85,.16);
       }
     }
-    const shelf=item(0,0,-6,({box})=>{
+    for(const s of [-1,1]){
+      place(floor,'pumpkin-lantern',s*4,.08,-4,1.8);
+      place(floor,'garden-lantern',s*16,.08,-21,5.7);
+      place(floor,'dead-tree',s*17,.08,15,9.8,s);
+    }
+    place(floor,'upright-piano',-12,.11,-21,5.7,.45);
+    place(floor,'haunted-dollhouse',12,.08,-20,7,-.45);
+    const shelf=place(floor,'bookshelf',0,0,-6,[7.3,9,2.45])||item(0,0,-6,({box})=>{
       box(oak,0,4,0,7,8,1);
       for(let j=0;j<4;j++)for(let i=-4;i<=4;i++)
         box([gold,ink,pink,mint][(i+j+4)%4],i*.71,1+j*1.85,.57,.61,1.45,.35);
     });
-    const chairs=[-1,1].map(s=>item(s*9,0,6,({box})=>{
+    const chairs=[-1,1].map(s=>place(floor,'chesterfield-sofa',s*9,0,6,2.45)||item(s*9,0,6,({box})=>{
       box(0xbf477e,0,1,0,3,.62,2.5);box(0xbf477e,0,2,-1,3,3,.6);
       for(const x of [-1,1])for(const z of [-1,1])box(oak,x,.53,z,.31,1,.31);
     }));
-    const spirits=[[0,10],[-13,0],[0,-18]].map(([x,z])=>item(x,2,z,ghost));
+    const spirits=[[0,10],[-13,0],[0,-18]].map(([x,z],i)=>{
+      const pet=kitten(T,[0x95daff,0xcab4ff,0xb6fee9][i],{eye:0x6efbe6});
+      pet.position.set(x,1.2,z);floor.add(pet);
+      pet.traverse(m=>{
+        if(!m.geometry?.userData.sharedCoon)return;
+        m.material.transparent=true;m.material.opacity=.8;
+        m.material.emissive.setHex(0x23778f);m.material.emissiveIntensity=.45;
+      });
+      return pet;
+    });
     let opening=0;
     move=(t,dt)=>{
-      spirits.forEach((g,i)=>{g.position.y=2.4+.48*Math.sin(2*t+i);});
+      spirits.forEach((g,i)=>{g.position.y=1.15+.41*Math.sin(2*t+i);g.rotation.y=Math.atan2(pos.x-g.position.x,pos.z-g.position.z);});
       chairs.forEach((g,i)=>{g.position.z=6+4*Math.sin(t+i);g.rotation.y=.6*Math.sin(t+i);});
       if(step()>=2)opening=Math.min(1,opening+dt*1.35);
       shelf.position.x=8*opening;
@@ -262,9 +287,19 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       disc(0xe68f64,x,.04,i*2,3.7,.06,2.6);
       disc(0x813926,x,.09,i*2,3.22,.06,2.18);
     }
+    place(floor,'ice-cream-parlor',-14,0,-21,10,.35);
+    place(floor,'gingerbread-house',15,0,13,9,-.92);
+    place(floor,'chocolate-bar',-17,.23,7,[5,2,6],-.6);
+    place(floor,'gingerbread-man',17,.21,-3,[5,2,6]);
     for(let i=0;i<18;i++){
       const x=25*Math.sin(i*2.4),z=25*Math.cos(i*2.4);
       if(z>0&&Math.abs(x)<5)continue;
+      const candy=place(floor,i%2?'lollipop':'candy-cane',x,5.4,z,[10,10,10]);
+      if(candy){
+        const dim=candy.userData.dim;
+        if(dim[0]>dim[2])candy.rotation.z=Math.PI/2;else candy.rotation.x=-Math.PI/2;
+        candy.rotation.y=-i*2.4;continue;
+      }
       const tree=item(x,0,z,pop);tree.scale.setScalar(1+i%3*.45);
       ball(i%2?mint:pink,x,0,z,2.5,1.6,2.5);
     }
@@ -273,7 +308,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       disc(cream,x,.33,z,2.65,.72,2.65);disc(0xffa8be,x,.43,z,2.66,.21,2.66);
       for(const s of [-1,1])ball(ink,x+.66*s,.71,z,.19,.06,.26);
     }
-    const treats=[[0,9],[-17,0],[17,-9]].map(([x,z],i)=>item(x,i?1.7:5,z,k=>sweet(k,[pink,mint,gold][i])));
+    const treats=[[0,9],[-17,0],[17,-9]].map(([x,z],i)=>place(floor,'wrapped-candy',x,i?1.7:5,z,[2.82,2,2])||item(x,i?1.7:5,z,k=>sweet(k,[pink,mint,gold][i])));
     let spring=false;
     move=t=>{
       const pad=pads.some(p=>close(p,2.6));

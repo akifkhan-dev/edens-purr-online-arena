@@ -1,3 +1,4 @@
+import {place,landmarks} from './world-models.js';
 import {terrainStep,fitPaws} from './relief.js';
 import {detailing,highlands} from './highlands.js';
 import {tiled} from './finishes.js';
@@ -15,7 +16,7 @@ import {doors} from './discovery-rules.js';
 import {names,makeCourse,approach,startPoint} from './tunnel-world.js';
 import {catActions,poseController,species} from './cat-actions.js';
 import {discoveries} from './discoveries.js';
-import {WEATHER_MS,regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
+import {HOME_SCALE,WEATHER_MS,regions,regionAt,shelves,dist,cycle,racePath,fish,pose} from './island-rules.js';
 import {studio} from './island-art.js';
 const el=id=>document.getElementById(id);
 const tau=Math.PI*2;
@@ -44,6 +45,10 @@ function land(T,r,course=false){
       if(Math.abs(x)<6||x>0&&Math.abs(z+8)<4)continue;
       solid(x,z,1.37);
       const h=5+i%5;
+      if(place(root,['oak-tree','birch-tree','willow-tree','apple-tree','pine-tree'][i%5],x,0,z,h+3,i*1.4)){
+        place(root,['toadstool-cluster','fern','tree-stump','giant-fern-cluster'][i%4],x+1,.12,z+1,1+i%3*.32,i);
+        continue;
+      }
       disc(0x553c35,x,h/2,z,.73,h,.73);
       for(let j=0;j<5;j++){
         const a=i+j*1.257;
@@ -63,6 +68,7 @@ function land(T,r,course=false){
       const [x,z]=circle(i,27,23);
       if(z<5)solid(x,z,4.8);
       if(z<5)ball(0x443b65,x,1,z,5,7+i%7,5);
+      if(place(root,'crystal-cluster',x*.81,.07,z*.81,2+i%5,i))continue;
       for(let k=0;k<3;k++){
         const h=1.4+((i+k)%4);
         box([0x56dbec,0x9966fc,0xf68ccc][k],x*.81+k-1,h/2,z*.81,.83,h,.8,(k-1)*.33,.64);
@@ -78,6 +84,7 @@ function land(T,r,course=false){
       const x=26*Math.cos(i*2.4)*Math.sqrt((i+1)/152),z=26*Math.sin(i*2.4)*Math.sqrt((i+1)/152);
       if(Math.hypot(x+16,z+3)<9||Math.abs(x)<3||Math.abs(z)<2)continue;
       const h=1.3+(i%5)*.26;
+      if(place(root,'sunflower',x,.08,z,h+.55,Math.PI*.5+.36*Math.sin(i)))continue;
       disc(0x547637,x,h/2,z,.073,h,.073);
       ball(0x728926,x+.22,h*.47,z,.43,.13,.13,.45);
       for(let j=0;j<9;j++){
@@ -122,6 +129,7 @@ function land(T,r,course=false){
       if(Math.abs(x)<6)continue;
       solid(x,z,1.7);
       const h=4+(i%3)*2;
+      if(place(root,'broken-column-stump',x,.06,z,[6,h,4],i))continue;
       disc(0xca9a65,x,h/2,z,1,h,1);
       for(const y of [.36,h])box(cream,x,y,z,2.7,.69,2.7);
       if(i%3===0)box(0x779855,x,h+.38,z,2.8,.23,2.8);
@@ -135,9 +143,10 @@ function land(T,r,course=false){
   }
   finish();
   if(r.id===1)for(const mesh of root.children){
-    const m=mesh.material;
+    const m=mesh.material;if(!m?.color)continue;
     if(m.color.b>m.color.r*1.4||m.color.r>.45){m.emissive.copy(m.color);m.emissiveIntensity=.75;}
   }
+  landmarks(T,root,r.id,course);
   return root;
 }
 
@@ -161,16 +170,24 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const focus=new T.Vector3();
   function sightLine(group){
     group.traverse(mesh=>{
-      if(!mesh.isInstancedMesh)return;
+      if(!mesh.isInstancedMesh&&!mesh.material?.userData?.worldShared)return;
+      if(mesh.material.userData.worldShared){
+        mesh.material=mesh.material.clone();mesh.material.userData.worldShared=false;
+      }
       mesh.material.onBeforeCompile=shader=>{
         shader.uniforms.focus={value:focus};
         shader.vertexShader='varying vec3 scenery;\n'+shader.vertexShader.replace('#include <project_vertex>',
-          '#include <project_vertex>\n scenery=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;');
+          `#include <project_vertex>
+           vec4 localVertex=vec4(transformed,1.);
+           #ifdef USE_INSTANCING
+             localVertex=instanceMatrix*localVertex;
+           #endif
+           scenery=(modelMatrix*localVertex).xyz;`);
         shader.fragmentShader='varying vec3 scenery; uniform vec3 focus;\n'+shader.fragmentShader.replace('#include <clipping_planes_fragment>',
           `#include <clipping_planes_fragment>
           vec3 ray=focus-cameraPosition;
           float along=dot(scenery-cameraPosition,ray)/max(0.01,dot(ray,ray));
-          if(along>0. && along<.88 && scenery.y>.55 && distance(scenery,cameraPosition+along*ray)<2.7)discard;`);
+          if(along>0. && along<.88 && scenery.y>.55 && distance(scenery,cameraPosition+along*ray)<mix(4.4,2.7,smoothstep(.0,.54,along)))discard;`);
       };
     });
   }
@@ -183,10 +200,12 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
   const mesh=(geo,color,opacity=1)=>new T.Mesh(geo,new T.MeshBasicMaterial({color,transparent:opacity<1,opacity,side:T.DoubleSide}));
   const target=mesh(new T.TorusGeometry(2.22,.135,7,36),0xffcf41);
   const chest=new T.Group(),kit=studio(T,chest);
+  if(!place(chest,'treasure-chest',0,0,0,[3.4,2.5,2.2])){
   kit.box(oak,0,.7,0,2.4,1.25,1.45);
   kit.box(gold,0,1.39,0,2.51,.22,1.52);
   for(const x of [-.89,.89])kit.box(gold,x,.75,0,.19,1.43,1.53);
   kit.box(cream,0,.96,.83,.44,.59,.14);kit.finish();
+  }
   const truffle=mesh(new T.DodecahedronGeometry(.68),0xffb151);
   truffle.position.set(-63,1.15,-55);
   world.add(truffle);
@@ -230,6 +249,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     },
     travel:r=>jump(approach(doors.find(d=>d.region===r.id)))});
   const markers=buildMarkers(T,world);
+  markers.forEach(sightLine);
   const arcadeGates=arches(T,world);
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
@@ -531,7 +551,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
     rainbow.position.set(pos.x,1,pos.z-66);
     const kind=sun.weather;
     const rain=kind==='Rain',snow=kind==='Snow',leaves=kind==='Breeze';
-    const indoors=has('roof')&&Math.abs(pos.x)<5.65&&Math.abs(pos.z+7)<4;
+    const indoors=has('roof')&&Math.abs(pos.x)<5*HOME_SCALE&&Math.abs(pos.z+7)<3.24*HOME_SCALE;
     particles.visible=!indoors&&(rain||snow||leaves||sun.night);
     if(particles.visible){
       particles.material.color.setHex(rain?0x85cbff:snow?0xffffff:leaves?0xffad52:0xffed70);
@@ -617,7 +637,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
       }
     }
     const home=point(0,-7);
-    const plant=point(-6.6,-14.08);
+    const plant=point(-5.6*HOME_SCALE,-7-6*HOME_SCALE);
     if(has('seeds')&&dist(pos,plant)<4){
       const crop=w().garden;
       if(!crop){
@@ -764,7 +784,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,di
         if(inward<0){cat.velocity.x-=inward*nx;cat.velocity.z-=inward*nz;}
       }
     }
-    if(up&&(Math.abs(pos.x)>6.3||pos.z< -10.95||pos.z>(has('balcony')?.35:-3.05)))up=false;
+    if(up&&(Math.abs(pos.x)>5.32*HOME_SCALE||pos.z< -7-3.35*HOME_SCALE||pos.z> -7+(has('balcony')?6.23:3.35)*HOME_SCALE))up=false;
     floor=up?5:course?0:terrainStep(cat);
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));

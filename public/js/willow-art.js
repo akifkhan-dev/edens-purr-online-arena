@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {studio,cottage} from './island-art.js';
 import {people,routine} from './life-rules.js';
 import {dist,cycle,unpack} from './island-rules.js';
@@ -24,6 +25,8 @@ export function grove(T,id,name,hint,where){
   art.disc(id===12?0x4d7e8a:0x7eba74,0,-.32,0,31,.64,31);
   for(let j=0;j<32;j++){
     const a=j*Math.PI/16,x=Math.sin(a)*30,z=Math.cos(a)*30;
+    if(z>19&&Math.abs(x)<13)continue;
+    if(j%4===0&&place(floor,id===12?'enchanted-glowing-tree':j%8?'pine-tree':'oak-tree',x,.04,z,7+j%5,a))continue;
     art.ball(id===12?0x8871ce:mint,x,1,z,3,2+j%4,3);
     art.ball(gold,x,2.1+j%2,z+2,.38,.38,.38);
   }
@@ -34,14 +37,21 @@ export function town(T,kitten,clock,pos,show,talk){
   const {floor,art:{box,disc,ball,finish}}=town;
   box(0xe4b47b,0,.015,2,7,.03,44);
   for(const z of [-7,12])box(0xe4b47b,0,.045,z,43,.05,5);
+  if(!place(floor,'fountain',0,.12,-1,[7.6,5,7.6])){
   disc(oak,0,.1,-1,3.7,.35,3.7);disc(0x37bade,0,.32,-1,3.4,.17,3.4);
   disc(cream,0,1,-1,.55,2,.55);ball(gold,0,2.42,-1,1.1,1.1,1.1);
+  }
   floor.userData.blocks.push({x:0,z:-1,radius:4});
   const residents=people.map(p=>{
     const {x,z,i}=p,c=[rose,0x3883ad,0xb474bb,oak,0x996345,mint,0x414686][i];
     const base=z-2;
+    const shop=['bakery','fishing-hut','flower-shop','watermill','mansion','tea-house','clock-tower'][i];
+    const building=place(floor,shop,x,.05,base,[9.2,11,7.25]);
+    const sign=label(T,floor,p.shop);sign.position.set(x,5.32,base+3.83);
+    if(i===1)place(floor,'fish-bowl',x+2.23,.08,base+4.47,1.33);
+    if(!building){
     box(cream,x,2.8,base,8,5.6,6);
-    floor.userData.blocks.push({x,z:base,radius:4.5});
+
     for(const s of [-1,1]){
       box(c,x+s*2.12,6.4,base,5.3,.6,7.4,-s*.46);
       box(oak,x+s*2.55,2.34,base+3.06,1.96,2.36,.18);
@@ -51,7 +61,7 @@ export function town(T,kitten,clock,pos,show,talk){
     }
     box(c,x,1.7,base+3.1,2.1,3.4,.36);ball(gold,x+.7,1.72,base+3.39,.16,.16,.16);
     for(let n=-4;n<=4;n++)box(n%2?c:cream,x+n*.87,4.28,base+3.71,.88,.36,1.75);
-    const sign=label(T,floor,p.shop);sign.position.set(x,5.32,base+3.56);
+
     // Different silhouettes identify each building from across the square.
     if(i===4){
       for(const u of [-3.2,-1.5,1.5,3.2])disc(cream,x+u,2,base+3.95,.27,4,.27);
@@ -68,22 +78,40 @@ export function town(T,kitten,clock,pos,show,talk){
       ball(cream,x,7.6,base+1.65,1.08,1.08,.21);
       box(ink,x,7.95,base+1.9,.15,.73,.1);box(ink,x+.27,7.59,base+1.9,.68,.12,.1);
     }
+    }else{
+      for(const side of [-1,1])place(floor,'flower-planter',x+side*3.3,.08,base+3.5,[2.4,1.45,1.22]);
+    }
+    floor.userData.blocks.push({x,z:base,radius:4.5});
     const g=kitten(T,[0xd98045,0x57729d,0xffedcb,0x654235,0x9587b6,0xe1af80,ink][i]);floor.add(g);
     const tag=label(T,floor,p.name,3.25);
     return {p,g,tag,sign};
   });
   for(const x of [-8,8,-16,16])for(const z of [16,-3]){
-    disc(ink,x,2,z,.13,4,.13);ball(gold,x,4,z,.58,.64,.58);
+    if(!place(floor,'lantern-post',x,0,z,4.6)){
+      disc(ink,x,2,z,.13,4,.13);ball(gold,x,4,z,.58,.64,.58);
+    }
+    if(place(floor,'flower-planter',x,.09,z+.66,[2.8,1.2,1.2]))continue;
     for(let i=-2;i<=2;i++){
       ball(mint,x+i*.51,.28,z,.57,.51,.56);
       ball(i%2?rose:cream,x+i*.48,.78,z,.29,.25,.32);
     }
   }
   // Station platform and a small steam engine beside the ticket office.
+  place(floor,'station-clock',16,.08,9,4.8);
+  place(floor,'park-bench',-12,.07,17,2.37,-.45);
+  place(floor,'spring-flower-cart',-18,.09,1,4,.66);
+  place(floor,'village-well',-17,.08,9,5,.4);
+  place(floor,'sakura-tree-large',-17,.08,16,11.4,.6);
+  place(floor,'garden-trellis',-16,.12,-3,3);
+  for(const s of [-1,1])place(floor,'bush',s*12,.05,16,1.4);
+  if(place(floor,'steam-train',20.5,.17,2,[4.2,6.5,21])){
+    for(let j=-3;j<=3;j++)place(floor,'railway-track',20.5,.04,j*4,[4.25,.38,4.2]);
+  }else{
   for(const x of [19,22])box(ink,x,.1,0,.18,.16,32);
   box(mint,20.5,1.87,4,3.65,2.35,8);box(rose,20.5,4,2,4.15,2.48,3.7);
   disc(ink,20.5,4,6,1,2,1);
   for(const x of [18.55,22.45])for(const z of [1,4,7])ball(ink,x,1,z,.46,1.1,1.1);
+  }
   finish();
   let near;
   town.move=t=>{
@@ -93,8 +121,8 @@ export function town(T,kitten,clock,pos,show,talk){
     near=null;
     for(const a of residents){
       const {p,g,tag}=a,u=routine(p,time.minute);
-      g.position.set(u.x,u.sleep?.08:.13+.08*Math.sin(3*t+p.i),u.z);
-      g.scale.set(1.27,u.sleep?.57:1.27,1.27);
+      g.position.set(u.x,.08,u.z);
+      g.scale.set(1.27,u.sleep?.61+.015*Math.sin(t*2):1.27,1.27);
       const moving=a.status&&dist(a.status,u)>.0001;
       if(moving)g.rotation.y=Math.atan2(u.x-a.status.x,u.z-a.status.z);
       else if(dist(pos,u)<5)g.rotation.y=Math.atan2(pos.x-u.x,pos.z-u.z);
