@@ -68,19 +68,104 @@ export function cameraSettings(canvas,playable,first,rotate){
     if(!playable()||first()||e.ctrlKey)return;
     e.preventDefault();zoom(Math.sign(e.deltaY)*6);
   },{passive:false});
-  // A click captures continuous look. Drag remains usable in embeds and on touch.
-  canvas.addEventListener('contextmenu',e=>{if(playable())e.preventDefault();});
-  canvas.addEventListener('pointerdown',e=>{
-    if(e.pointerType==='mouse'&&(e.button===0||e.button===2)&&playable()&&
-        !document.pointerLockElement&&canvas.requestPointerLock){
-      try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
-    }
-  });
-  document.addEventListener('mousemove',e=>{
-    if(document.pointerLockElement===canvas&&playable())rotate(e.movementX,e.movementY);
+  const look=mouseLook(canvas,playable,rotate,paused=>{
+    const hint=document.getElementById('look-hint');
+    hint.hidden=paused===null;
+    document.getElementById('look-label').textContent=paused?'Resume mouse look':'Use cursor';
   });
   return {
     zoom,get distance(){return +range.value/100;},get sensitivity(){return +sense.value/100;},
-    release(){if(document.pointerLockElement===canvas)document.exitPointerLock();}
+    start:look.start,sync:look.sync,toggle:look.toggle,suspend:look.suspend,
+    get paused(){return look.paused;}
   };
+}
+
+// A menu temporarily releases the pointer. Tab is a separate player choice
+// and remains in effect when that menu closes. Request capture only on entry
+// or a gesture, never on every animation frame after a browser denial.
+export function mouseLook(canvas,playable,rotate,hint){
+  const doc=canvas.ownerDocument,win=doc.defaultView;
+  let paused=false,active=false,pending=false,releasing=false;
+  let firstDelta=false;
+  let desktop=!win.matchMedia('(pointer: coarse)').matches;
+  const locked=()=>doc.pointerLockElement===canvas;
+  const allowed=()=>desktop&&!doc.hidden&&doc.hasFocus()&&playable();
+  function capture(){
+    if(paused||pending||releasing||doc.pointerLockElement||!canvas.requestPointerLock)return;
+    pending=firstDelta=true;
+    try{
+      canvas.requestPointerLock()?.catch(()=>{pending=false;});
+    }catch{pending=false;}
+  }
+  function release(){
+    if(locked()&&!releasing){
+      releasing=true;
+      doc.exitPointerLock();
+    }
+  }
+  function suspend(){
+    active=false;
+    hint(null);
+    release();
+  }
+  function sync(){
+    const next=allowed();
+    if(active===next)return;
+    if(!next)return suspend();
+    active=true;
+    hint(paused);
+    capture();
+  }
+  function start(){
+    paused=false;
+    active=false;
+    sync();
+  }
+  function toggle(){
+    desktop=true;
+    if(!allowed())return;
+    active=true;
+    paused=!paused;
+    hint(paused);
+    if(paused)release();else capture();
+  }
+  doc.addEventListener('pointerlockerror',()=>{pending=false;});
+  doc.addEventListener('pointerlockchange',()=>{
+    pending=false;
+    if(locked()){
+      if(!active||paused||!allowed())release();
+    }else if(releasing){
+      releasing=false;
+      if(active&&!paused&&allowed())capture();
+    }else if(active&&allowed()){
+      // Escape or a browser-initiated exit must leave the cursor free.
+      paused=true;
+      hint(true);
+    }
+  });
+  win.addEventListener('blur',suspend);
+  doc.addEventListener('visibilitychange',sync);
+  win.addEventListener('focus',sync);
+  canvas.addEventListener('contextmenu',e=>{if(playable()&&!paused)e.preventDefault();});
+  canvas.addEventListener('pointerdown',e=>{
+    if(e.pointerType!=='mouse'||(e.button!==0&&e.button!==2))return;
+    desktop=true;
+    if(!active)sync();else if(allowed())capture();
+  });
+  doc.addEventListener('mousemove',e=>{
+    const {movementX:dx,movementY:dy}=e;
+    if((!dx&&!dy)||!active||paused||!allowed())return;
+    // Chrome may report the jump from the menu cursor to (0,0) as a
+    // relative move, either just before or just after pointerlockchange.
+    if(firstDelta&&(locked()||pending)){
+      firstDelta=false;
+      if((e.clientX===0&&e.clientY===0&&Math.hypot(dx,dy)>80)||
+         (e.clientX===-dx&&e.clientY===-dy))return;
+    }
+    // Some embedded browsers require another gesture. Allow free look within
+    // the canvas while unlocked and leave button-down dragging to trackDrag.
+    if(locked()||(!doc.pointerLockElement&&e.target===canvas&&!e.buttons))
+      rotate(dx,dy);
+  });
+  return {sync,start,toggle,suspend,get paused(){return paused;}};
 }

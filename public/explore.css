@@ -160,6 +160,27 @@ body.spotlight-preview-mode #title-modal.home {background:none}
 :is(#region-list,#arcade-list) strong {color:#106f68;font-size:13px;margin:6px 0}
 #trip:not([hidden]) {position:fixed;z-index:36;bottom:max(148px,21vh);left:50%;transform:translateX(-50%);border:2px solid white;background:#322948ed;color:#fffaf0;display:flex;align-items:center;justify-content:center;gap:10px;font-weight:700;border-radius:24px;padding:8px 14px;font-size:14px;max-width:92vw;width:max-content}
 #trip button {border-radius:20px;padding:8px 15px;font-weight:800;color:#432a4d;background:#ffda8d}
+#trip-action::after,#look-hint kbd {
+  display:inline-block;
+  font:800 .86em/1.5 system-ui,sans-serif;
+  padding:0 .45em;
+  border:1px solid #56344435;
+  border-bottom-width:2px;
+  border-radius:6px;
+  background:#fffaf0;
+  color:#4b3050;
+  vertical-align:middle;
+}
+#trip-action::after {content:attr(aria-keyshortcuts);margin-left:.55em}
+#look-hint {
+  position:fixed;left:50%;bottom:92px;transform:translateX(-50%);
+  font-size:12px;font-weight:700;color:white;background:#322948de;
+  padding:4px 10px 4px 5px;border-radius:10px;pointer-events:none;
+}
+#look-hint kbd {margin-right:4px}
+@media(max-width:760px),(max-height:520px),(pointer:coarse) {
+  #look-hint {display:none}
+}
 #trip #trip-cancel {background:#ffeaee;padding:7px 12px}
 body:has(#trip:not([hidden])) #take-drop {bottom:40%}
 body:has(dialog[open]) #trip {visibility:hidden}

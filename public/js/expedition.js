@@ -673,6 +673,9 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(!has('loft'))return;
     up=!up;rest=null;pos.set(0,up?STOREY:0,-6);cat.velocity.set(0,0,0);
   };
+  // Use the sofa's seated posture without moving the player or entering
+  // a timed furniture interaction. Idle motion never takes control of yaw.
+  let sitting=null;
   function life(dt,moving){
     const near=Array.from(peers.values()).find(p=>p.model.visible&&dist(pos,p.model.position)<6);
     idle=moving||play||course?.r.id>=18||pos.y>floor+.35?0:idle+dt;
@@ -715,16 +718,17 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
       cat.eyeGroup.scale.y=.08;
       for(const [i,paw] of cat.paws.entries())paw.rotation.x=.6*Math.sin(3*t+i*Math.PI);
     }
+    const seated=(mood==='sit'||mood==='sleep')&&!fair.busy&&!fair.rideHeight&&
+      !actions.busy&&Math.abs(pos.y-floor)<.12;
+    if(seated){
+      sitting??={id:'ground',start:t,yaw:cat.rotationY};
+      sitting.yaw=cat.rotationY;
+      poses.pose(sitting,t);
+    }else sitting=null;
     if(rest&&['mat','bed','sofa','bowls'].includes(mood))poses.pose(rest,t);
     else if(!course&&has('deck')&&Math.abs(pos.x)<5.1*HOME_SCALE&&Math.abs(pos.z+7)<3.22*HOME_SCALE){
       v.position.y+=.115;
       cat.shadowPatch.position.y+=.115;
-    }
-    if(['sit','sleep'].includes(mood)){
-      const nap=mood==='sleep';
-      v.scale.y*=nap?.57:.76;
-      if(nap){cat.eyeGroup.scale.y=.05;h.rotation.z=.24;}
-
     }
     if(moving&&t>foot&&pos.y<=floor+.15){
       const print=footprints.shift();footprints.push(print);

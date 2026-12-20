@@ -188,6 +188,7 @@ export function poseController(cat){
       base=h.position.clone();tailBase=tail.position.clone();
       paws=cat.paws.map(p=>p.position.clone());
     }
+    const ground=rest.id==='ground';
     if(cat.maine){
       posed=true;
       if(rest.id==='bowls'){
@@ -212,7 +213,7 @@ export function poseController(cat){
       }
       // The body keeps its breed scale. Fold the limbs before lowering the
       // ribcage, pivot around the supporting flank and breathe at the shoulder.
-      const age=Math.min(t-rest.start,(rest.end??Infinity)-t),nap=rest.id==='bed',sit=rest.id==='sofa';
+      const age=Math.min(t-rest.start,(rest.end??Infinity)-t),nap=rest.id==='bed',sit=ground||rest.id==='sofa';
       const entry=rest.entry?.duration||0,land=ease(age/Math.max(.01,entry));
       const elapsed=Math.max(0,age-entry);
       const fold=ease(elapsed/.76);
@@ -222,11 +223,12 @@ export function poseController(cat){
       const scale=cat.breedScale,heading=rest.yaw;
       v.scale.setScalar(scale);v.rotation.order='YXZ';
       v.rotation.y=heading;v.rotation.z=-roll*Math.PI/2;v.rotation.x=0;
-      const side=-1.34*scale*roll,forward=nap?.11*scale*roll:sit?.42*fold:.24*tuck;
+      const side=-1.34*scale*roll,forward=ground?0:nap?.11*scale*roll:sit?.42*fold:.24*tuck;
       const drop=nap?(.355*roll-.56*fold*(1-roll)):sit?0:-.178*4.65*tuck;
-      const hop=(nap||sit)?.78*Math.sin(land*Math.PI):0;
+      const hop=!ground&&(nap||sit)?.78*Math.sin(land*Math.PI):0;
+      const support=ground?0:restHeight[rest.id];
       v.position.set(side*Math.cos(heading)+forward*Math.sin(heading),
-        restHeight[rest.id]*land+scale*drop+hop,forward*Math.cos(heading)-side*Math.sin(heading));
+        support*land+scale*drop+hop,forward*Math.cos(heading)-side*Math.sin(heading));
       if(land<1&&rest.entry)v.rotation.y+=rest.entry.turn*(1-land);
       cat.homePose=[nap?fold:0,tuck,sit?fold:0,t-rest.start];
       h.position.y=base.y-(nap?.43*fold:sit?.08*fold:.2*reach+.13*tuck);
@@ -241,14 +243,14 @@ export function poseController(cat){
           i<2?-.93*reach+.31*tuck:-.41*tuck;
         p.position.y=paws[i].y+(nap?.16*fold:sit&&i>=2?-.06*fold:.25*tuck);
       });
-      if(cat.shadowPatch){
+      if(!ground&&cat.shadowPatch){
         const shadow=cat.shadowPatch;
         shadow.position.y=.08+land*(restHeight[rest.id]+(nap?.007:-.061));
         shadow.rotation.z=-rest.yaw;
         shadow.scale.set(nap?.76:.7,nap?1.51:1.08,1);
       }
       tail.rotation.x=0;
-      if(nap||sit)for(const g of v.children||[])if(g.visible&&g.userData?.dim){
+      if(!ground&&(nap||sit))for(const g of v.children||[])if(g.visible&&g.userData?.dim){
         g.visible=false;g.userData.restHidden=true;
       }
       return;
@@ -284,7 +286,7 @@ export function poseController(cat){
       tail.position.z=tailBase.z+.21*roll;
     }else{
       // Tilt the whole torso and fitted garment about the haunches.
-      v.position.y=1.54-.035*settle*scale;
+      v.position.y=(ground?0:1.54)-.035*settle*scale;
       v.rotation.x=-.4*settle;
       v.position.z=.21*settle;
       h.rotation.x=.4*settle;

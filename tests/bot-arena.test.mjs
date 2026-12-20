@@ -1087,6 +1087,15 @@ test('Maine Coon rolls onto the cushion and returns to standing after a coat swa
     assert.ok(Math.abs(cat.visualGroup.rotation.z)<1e-8);
     assert.ok(cat.eyeGroup.scale.y>.95);
     rig.release();assert.equal(cat.homePose,null);assert.equal(cat.headGroup.position.y,1);
+    const ground={id:'ground',yaw:1.4,start:0};
+    rig.pose(ground,3);
+    assert.equal(cat.homePose[2],1);
+    assert.equal(cat.visualGroup.rotation.y,1.4);
+    assert.equal(cat.visualGroup.scale.y,scale);
+    assert.equal(cat.visualGroup.position.y,0);
+    assert.ok(cat.paws[2].rotation.x<-.9);
+    rig.release();assert.equal(cat.homePose,null);
+    assert.equal(cat.paws[2].rotation.x,0);
     rig.pose({...rest,id:'mat'},3);
     assert.equal(cat.homePose[1],1);
     assert.ok(Math.abs(cat.visualGroup.position.y+.178*4.65*scale-restHeight.mat)<.00001);
@@ -1129,4 +1138,53 @@ test('the dish stays under the muzzle on both floors at every rotation',()=>{
     assert.ok(Math.abs(bx-x-scale*(2.1*s+.12*c))<.001);
     assert.ok(Math.abs(bz-z-scale*(2.1*c-.12*s))<.001);
   }
+});
+
+import {mouseLook} from '../public/js/chase-camera.js';
+function lookHarness(coarse=false){
+  let canPlay=true,turns=0,requests=0,hint;
+  const win=new EventTarget(),doc=new EventTarget();
+  win.matchMedia=()=>({matches:coarse});
+  doc.defaultView=win;doc.hasFocus=()=>true;
+  const canvas=new EventTarget();canvas.ownerDocument=doc;
+  const lock=target=>{
+    doc.pointerLockElement=target;
+    doc.dispatchEvent(new Event('pointerlockchange'));
+  };
+  canvas.requestPointerLock=()=>{requests++;lock(canvas);};
+  doc.exitPointerLock=()=>lock(null);
+  const control=mouseLook(canvas,()=>canPlay,dx=>turns+=dx,p=>hint=p);
+  const move=(movementX=12,movementY=0,clientX=0,clientY=0)=>
+    doc.dispatchEvent(Object.assign(new Event('mousemove'),{movementX,movementY,clientX,clientY}));
+  return {control,canvas,move,lock,menu(open){canPlay=!open;control.sync();},
+    state(){return {locked:doc.pointerLockElement===canvas,turns,requests,hint};}};
+}
+
+test('mouse look starts with gameplay and Tab remains paused through menus and clicks',()=>{
+  const {control,canvas,move,menu,state}=lookHarness();
+  control.start();move(-745,-334);move();
+  assert.deepEqual(state(),{locked:true,turns:12,requests:1,hint:false});
+  control.toggle();move();
+  canvas.dispatchEvent(Object.assign(new Event('pointerdown'),{button:0,pointerType:'mouse'}));
+  menu(true);menu(false);move();
+  assert.deepEqual(state(),{locked:false,turns:12,requests:1,hint:true});
+  control.toggle();move(-430,-330,430,330);move();
+  assert.deepEqual(state(),{locked:true,turns:24,requests:2,hint:false});
+  menu(true);move();assert.equal(state().locked,false);
+  menu(false);move();
+  assert.deepEqual(state(),{locked:true,turns:36,requests:3,hint:false});
+});
+
+test('Escape and browser denial do not cause repeated pointer requests',()=>{
+  const {control,canvas,lock,state}=lookHarness();
+  control.start();lock(null);
+  for(let i=0;i<100;i++)control.sync();
+  assert.deepEqual(state(),{locked:false,turns:0,requests:1,hint:true});
+  let denied=0;
+  canvas.requestPointerLock=()=>{denied++;throw Error('Unavailable');};
+  control.toggle();
+  for(let i=0;i<100;i++)control.sync();
+  assert.equal(denied,1);
+  const touch=lookHarness(true);touch.control.start();
+  assert.equal(touch.state().requests,0);
 });
