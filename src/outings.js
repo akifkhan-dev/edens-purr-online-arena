@@ -7,7 +7,7 @@ const request=z.discriminatedUnion('op',[
  z.object({op:z.literal('party'),house:z.custom(validHouse),room:z.number().int().min(0).max(3)}).strict(),
  z.object({op:z.literal('camp'),biome:z.number().int().min(0).max(5)}).strict(),
  z.object({op:z.literal('ride'),kind:z.number().int().min(0).max(6).refine(i=>[2,3,4].includes(i))}).strict(),
- z.object({op:z.literal('help')}).strict()
+ z.object({op:z.literal('help'),restore:z.boolean().optional()}).strict()
 ]);
 const bounded=z.number().finite().min(-30).max(30);
 const motion=z.object({x:bounded,z:bounded,y:bounded,yaw:z.number().finite().min(-10000).max(10000),speed:bounded}).strict();
@@ -30,7 +30,7 @@ export function outings(){
    register('outing',request,req=>{
      if(!inField()||group)return {error:'Finish your current outing first.'};
      const now=Date.now(),slot=schedule(now).slot;
-     const key=req.op==='join'?req.code:req.op==='help'?'help-'+region()+'-'+slot:randomBytes(4).toString('hex').toUpperCase();
+     const key=req.op==='join'?req.code:req.op==='help'?(req.restore?'restore-':'help-')+region()+'-'+slot:randomBytes(4).toString('hex').toUpperCase();
      let g=groups.get(key);
      if(req.op==='join'){
        if(!g||g.region!==region())return {error:'Check the code and region.'};

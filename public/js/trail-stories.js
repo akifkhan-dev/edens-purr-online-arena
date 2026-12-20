@@ -1,3 +1,4 @@
+import {aid,disasters} from './district-rules.js';
 import {room} from './crossing-world.js';
 import {buddy} from './creatures.js';
 import {label} from './willow-art.js';
@@ -17,11 +18,11 @@ function grove(T,r,biome){
  batch(T,r.floor);
 }
 
-export function emergency(c,group){
- const {T}=c,slot=group?.slot??schedule(c.now()).slot,index=slot%6;
- const r=room(c,events[index],'Answer the three calls in order · Meet at the supply tent',index===3?3:0,0xb1c4dc);
+export function emergency(c,group,restore=false){
+ const {T}=c,slot=group?.slot??schedule(c.now()).slot,index=slot%(restore?5:6),tasks=restore?aid:response;
+ const r=room(c,(restore?disasters:events)[index],'Answer the three calls in order · Meet at the supply tent',index===3?3:0,0xb1c4dc);
  grove(T,r,index===3?3:0);
- let step=group?.step||0,count=0,waiting=false,paid=c.s().incident>=slot;
+ let step=group?.step||0,count=0,waiting=false,paid=(restore?c.s().city.fix:c.s().incident)>=slot;
  const socket=c.socket(),remaining=()=>Math.ceil(((slot+1)*interval-c.now())/1000);
  function update(data){
    if(data.key!==group.key)return;
@@ -30,13 +31,13 @@ export function emergency(c,group){
  }
  if(group)socket.on('outing:helped',update);
  r.stop=()=>socket?.off('outing:helped',update);
- const main=r.put(['oak-tree','covered-bridge','hot-air-balloon','pirate-sloop','timber-frame-house','steam-train'][index],0,-16,[15,11,15]);
+ const main=r.put((restore?['mountain-peak','iceberg','roman-ruins','shipwreck','boulder-rock-set']:['oak-tree','covered-bridge','hot-air-balloon','pirate-sloop','timber-frame-house','steam-train'])[index],0,-16,[15,11,15]);
  const friend=r.person(1,-12,0xf9b366);
- const flood=index===4?block(T,r.floor,0,.1,-12,24,.15,10,0x40bbd9):null;
+ const flood=!restore&&index===4?block(T,r.floor,0,.1,-12,24,.15,10,0x40bbd9):null;
  r.put('dome-tent',0,18,4);
  const active=()=>!paid&&remaining()>0;
  for(const [i,[x,z]] of posts.entries()){
-   const [verb,id]=response[index][i];
+   const [verb,id]=tasks[index][i];
    const item=r.put(id,x,z-2.4,[3,2.6,3]);if(item)item.userData.passable=true;
    r.action(x,z,()=>verb+' · '+remaining()+'s',verb,async()=>{
      if(waiting||!active())return;
@@ -50,16 +51,22 @@ export function emergency(c,group){
    },()=>active()&&step===i,3.8);
  }
  r.action(0,14,'Finish the relief delivery','Deliver aid',()=>{
-   const draft=structuredClone(c.s()),reward=rescue(draft,slot,c.now());
+   const draft=structuredClone(c.s());
+   let reward;
+   if(restore){
+     if(draft.city.fix>=slot||schedule(c.now()).slot!==slot)return;
+     draft.city.fix=slot;draft.city.restored|=1<<index;reward=70;
+   }else reward=rescue(draft,slot,c.now());
    if(!reward||paid)return;
    const pts=reward+count*10;
    if(c.write(s=>Object.assign(s,draft),pts)){
      paid=true;c.outcome(true,'Relief delivered · +'+pts+' pts');c.learn(2);
    }
  },()=>active()&&step===3);
- r.tip=()=>paid?'Thank you, rescuer!':remaining()<=0?'Call ended · Check Island trails':(step<3?response[index][step][0]:'Return to camp')+' · '+remaining()+'s';
+ r.tip=()=>paid?'Thank you, rescuer!':remaining()<=0?'Call ended · Check Island trails':(step<3?tasks[index][step][0]:'Return to camp')+' · '+remaining()+'s';
  r.move=(t,dt)=>{
-   if(main){
+   if(restore&&main){main.position.y=-step*2;main.visible=step<3;}
+   if(main&&!restore){
      if(index===2)main.position.y=step===3?0:6+Math.sin(t);
      if(index===1)main.rotation.z=(3-step)*.14;
      if(index===3&&step===3)main.position.x+=dt*6;

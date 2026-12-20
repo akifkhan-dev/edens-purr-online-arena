@@ -1,3 +1,4 @@
+import {commonsRequest} from './commons.js';
 import {outings} from './outings.js';
 import {crossings} from './crossing.js';
 import {duelLobby} from './arcade.js';
@@ -45,6 +46,7 @@ export async function createEdenServer() {
           scriptSrcAttr: ["'unsafe-inline'"],
           styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://unpkg.com', 'data:'],
+          mediaSrc: ["'self'", 'blob:'],
           imgSrc: ["'self'", 'data:', 'blob:'],
           connectSrc: ["'self'", 'ws:', 'wss:']
         }
@@ -302,7 +304,7 @@ export async function createEdenServer() {
     const plaza=square(socket,userId,()=>room?.region,()=>pose,inField);
     const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
     const quitDuel=duels(socket,()=>room?.region,inField,()=>pose);
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(53).refine(n=>n<=43||n>=48).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional(),dance:z.boolean().optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(55).refine(n=>n<=43||n>=48).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional(),dance:z.boolean().optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -313,7 +315,11 @@ export async function createEdenServer() {
       if(pose?.course===16&&data.course!==16)plaza.leave();
       lastPose=now;pose=data;
       const peer={...data,id:socket.id,name:club.name(),coat:current().breed};
-      if(data.course>=50)return trip.pose(peer);
+      if(data.course===55){
+        if(socket.data.district)socket.to('district:'+room.region+':'+socket.data.district).volatile.emit('field:peer',{...peer,outing:socket.data.district});
+        return;
+      }
+      if(data.course>=50&&data.course<=53)return trip.pose(peer);
       if(data.course===48||data.course===49)return partyTrip.pose(peer);
       if(data.course===16&&plaza.concealed()){
         plaza.reveal(peer);
@@ -375,7 +381,12 @@ export async function createEdenServer() {
     }
     socket.on('tea:leave',leaveTea);
     socket.on('disconnect',leaveTea);
+    function leaveDistrict(){
+      if(socket.data.district)socket.leave(socket.data.square);
+      delete socket.data.district;delete socket.data.square;
+    }
     function leaveField(){
+      leaveDistrict();
       releaseRoster();quitDuel();partyTrip.leave();trip.leave();
       club.clear();plaza.leave();
       leaveTea();
@@ -539,6 +550,24 @@ export async function createEdenServer() {
         if(req.op==='play')socket.emit('circle:notice',{...msg,peer:peer.id});
       }
       for(const p of result.friends)p.online=online.has(p.code);
+      return result;
+    });
+    houseEvent('commons',commonsRequest,async req=>{
+      if(!inField())return {error:'Enter Explore first'};
+      const region=room.region;
+      const result=await db.exchange(region,userId,club.name(),{...req,kind:'commons'},pose);
+      if(result.error||!inField()||region!==room.region||req.op==='read')return result;
+      const key=result.group?.key;
+      if(key!==socket.data.district){
+        leaveDistrict();
+        if(key){
+          socket.data.district=key;
+          socket.data.square='district:'+region+':'+key;
+          socket.join(socket.data.square);
+        }
+      }
+      if(key&&['grow','gather','build','event','join'].includes(req.op))
+        socket.to(socket.data.square).emit('district:update',result.group);
       return result;
     });
     houseEvent('town:act',z.object({

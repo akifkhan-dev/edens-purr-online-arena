@@ -53,8 +53,8 @@ export function blocksView(cat,lens,prop,radius,height) {
 }
 
 export function graphicsOptions(mode,ratio,small) {
-  const caps={low:.85,medium:1.25,high:2,auto:small?1.35:1.75};
+  const caps={cinema:2,low:.85,medium:1.25,high:2,auto:small?1.35:1.75};
   if(!Object.hasOwn(caps,mode))mode='auto';
   return {mode,ratio:Math.min(ratio||1,caps[mode]),shadows:mode!=='low',
-    size:mode==='high'||(mode==='auto'&&!small)?2048:1024};
+    size:mode==='cinema'?3072:mode==='high'||(mode==='auto'&&!small)?2048:1024};
 }

@@ -12,7 +12,13 @@ const apps=[
  ['PawBank','#446459','M3 9l9-6 9 6z M6 12v6 M12 12v6 M18 12v6 M3 21h18'],
  ['PawTunes','#78459e','M9 17V6l10-3v12 M9 17a3 3 0 1 1-6 0 3 3 0 0 1 6 0 M19 15a3 3 0 1 1-6 0 3 3 0 0 1 6 0'],
  ['PawWeather','#237e99','M7 19a4 4 0 0 1 0-8 6 6 0 0 1 12 1 3.5 3.5 0 0 1 0 7z M3 8l-1-1 M7 5V3 M11 5l1-2'],
- ['PawCam','#414057','M3 7h5l2-3h4l2 3h5v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0']
+ ['PawCam','#414057','M3 7h5l2-3h4l2 3h5v13H3z M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0'],
+ ['PawTube','#ab3847','M3 5h18v14H3z M10 9l5 3-5 3z'],
+ ['PawMail','#375e83','M3 5h18v14H3z M3 5l9 8 9-8'],
+ ['PawJobs','#786041','M3 8h18v12H3z M8 8V4h8v4 M3 12h18 M12 11v3'],
+ ['PawEstate','#605396','M2 12l10-9 10 9 M5 10v11h14V10 M10 21v-7h4v7'],
+ ['PawTaxi','#bd651a','M3 12l3-6h12l3 6v6H3z M3 12h18 M6 15h2 M16 15h2 M6 18v3 M18 18v3'],
+ ['PawNews','#256760','M4 4h16v16H4z M8 8h8 M8 12h3v4H8z M14 12h2 M14 16h2']
 ];
 const time=s=>[s.hour,s.minute%60].map(n=>String(n).padStart(2,'0')).join(':');
 const clock=ms=>Math.floor(ms/60000)+'m '+Math.floor(ms/1000)%60+'s';
@@ -169,13 +175,43 @@ export function phone(ctx){
    add('Browse player shops',()=>switchTo(()=>ctx.trips.page(2)));
    add('Furnish your house',go('open-builder'));
  }
+ let recorder,clip,clockId;
+ function clips(){
+   screen('PawTube');
+   add('Record eight seconds of gameplay on this device. Clips omit menus, chat and sound. Download before leaving Explore.');
+   if(!window.MediaRecorder||!ctx.renderer.domElement.captureStream){add('Recording is unavailable in this browser.');return;}
+   if(recorder?.state==='recording')add('Stop recording',()=>{if(recorder?.state==='recording')recorder.stop();},'primary');
+   else if(recorder)add('Preparing clip…');
+   else add('Record clip',()=>{
+     let stream;
+     try{
+       stream=ctx.renderer.domElement.captureStream(24);
+       const parts=[],rec=new MediaRecorder(stream,{videoBitsPerSecond:2400000});recorder=rec;
+       rec.ondataavailable=e=>{if(e.data.size)parts.push(e.data);};
+       rec.onstop=()=>{
+         recorder=null;clearTimeout(clockId);stream.getTracks().forEach(t=>t.stop());
+         if(stopped||!parts.length)return;
+         if(clip)URL.revokeObjectURL(clip.url);
+         const blob=new Blob(parts,{type:rec.mimeType});
+         clip={url:URL.createObjectURL(blob),ext:rec.mimeType.includes('mp4')?'mp4':'webm'};
+         if(ui.open&&title.textContent==='PawTube')clips();else announce('Clip ready in PawTube');
+       };
+       rec.start();ui.close();clear();
+       clockId=setTimeout(()=>{if(rec.state==='recording')rec.stop();},8000);
+     }catch{recorder=null;stream?.getTracks().forEach(t=>t.stop());status.textContent='Could not record in this browser.';}
+   },'primary');
+   if(clip){
+     const v=document.createElement('video');v.src=clip.url;v.controls=true;v.playsInline=true;body.append(v);
+     add('Download clip',()=>{const a=document.createElement('a');a.href=clip.url;a.download='Eden-'+Date.now()+'.'+clip.ext;a.click();});
+   }
+ }
  function home(){
    screen('PawPhone');
    const banner=add('',weather,'feature');
    refresh(()=>{const s=forecast(now());banner.textContent=time(s)+'    ·    '+seasons[s.season]+'    /    '+s.description;});
    const grid=document.createElement('div');grid.className='apps';body.append(grid);
    apps.forEach(([name,color,path],i)=>{
-     const b=add(name,[()=>social(),maps,gram,mart,bank,tunes,weather,go('photo-start')][i],'',grid);
+     const b=add(name,[()=>social(),maps,gram,mart,bank,tunes,weather,go('photo-start'),clips,...['mail','jobs','property','taxi','news'].map(k=>()=>switchTo(ctx.apps[k]))][i],'',grid);
      b.style.setProperty('--app',color);
      b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>');
    });
@@ -200,6 +236,6 @@ export function phone(ctx){
      if(d<3.5){announce('Arrived · '+waypoint.name);pin.onclick();}
    }
  },stop(){
-   stopped=true;page++;net?.off('paw:message',receive);ui.close();clearInterval(timer);body.replaceChildren();ui.onkeydown=ui.onclose=null;toggle.onclick=pin.onclick=ui.querySelector('header button').onclick=null;pin.hidden=true;delete toggle.dataset.unread;audio.pawTrack=0;
+   stopped=true;clearTimeout(clockId);if(recorder?.state==="recording")recorder.stop();if(clip)URL.revokeObjectURL(clip.url);page++;net?.off('paw:message',receive);ui.close();clearInterval(timer);body.replaceChildren();ui.onkeydown=ui.onclose=null;toggle.onclick=pin.onclick=ui.querySelector('header button').onclick=null;pin.hidden=true;delete toggle.dataset.unread;audio.pawTrack=0;
  }};
 }

@@ -785,12 +785,13 @@
       <header><button aria-label="Phone home">‹</button><h2 id="phone-title">PawPhone</h2><form method="dialog"><button aria-label="Close PawPhone">×</button></form></header>
       <output role="status"></output><section></section>
     </dialog>
+    <button id="end-cinema" type="button">Exit · V</button>
     <dialog id="navigator" class="eden-window">
       <form method="dialog"><button aria-label="Close menu">×</button></form>
       <h2>Explore</h2>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
 <small id="drop-clock"></small>
-      <h3>Places & stories</h3><section>
+      <input id="explore-search" type="search" placeholder="Find a place or action" aria-label="Search Explore"><h3>Places & stories</h3><section>
       <button id="trail-open">Island trails · Travel &amp; home</button>
       <button id="park-open">Chimney Lane · Parkour</button>
       <button id="bag-shortcut">Backpack</button>
@@ -807,11 +808,12 @@
 <button id="pets-open">Companions · Release or swap</button>
 <button id="wild-open">Field notes · Eggs &amp; wildlife</button>
 <button id="kittens-open">My kittens</button>
+<button id="community-open">Community · Courses &amp; auctions</button>
 <button id="open-neighbors">Neighbors</button>
 <button id="friends-open">Friends</button>
 <button id="festival-open">Explore together</button>
 <button id="my-cat">My cat</button>
-<button id="photo-start">Camera</button>
+<button id="photo-start">Camera</button><button id="cinematic">Cinematic view · V</button>
 <button id="house-album">Photos</button></section>
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
 <button id="leave-world">Save &amp; exit</button></section>
@@ -1162,7 +1164,7 @@
                         <label class="quality-setting">Graphics quality
                           <select id="graphics-quality">
                             <option value="auto">Auto · adaptive</option><option value="low">Low</option>
-                            <option value="medium">Medium</option><option value="high">High</option>
+                            <option value="medium">Medium</option><option value="high">High</option><option value="cinema">Cinematic · desktop</option>
                           </select>
                         </label>
                         <label class="quality-setting"><input id="left-hand" type="checkbox"> Joystick on the right</label>
@@ -3973,7 +3975,7 @@
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
-                const speed = !gameStarted ? 0 : this.isLocal && journey?.guided ? 5.3 :
+                const speed = !gameStarted || (this.isLocal && journey?.riding) ? 0 : this.isLocal && journey?.guided ? 5.3 :
                     this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z);
                 const moving=speed>.6 && this.position.y<=(this.surface||0)+.1;
                 const pace=Math.min(1,speed/10);
@@ -3988,7 +3990,8 @@
                     this.visualGroup.rotation.z = 0;
                     this.visualGroup.position.y = 0.25;
                     const sleepBreath = 1 + Math.sin(this.animTime * 0.5) * 0.06;
-                    this.visualGroup.scale.set(1.2 * sleepBreath, 0.68, 1.15 * sleepBreath);
+                    this.visualGroup.scale.setScalar(sleepBreath*superScale);
+                    this.visualGroup.rotation.z=1.29;this.visualGroup.position.y=1.05;
                 } else if (this.purrWaveTimer > 0) {
                     this.visualGroup.position.x = Math.sin(this.animTime * 8) * 0.06;
                     this.visualGroup.scale.setScalar(superScale * 1.06);
@@ -4023,7 +4026,7 @@
                 if(walking && this.isLocal && Math.floor(before/Math.PI)!==Math.floor(this.stride/Math.PI))audio.step(pace>.75);
                 const swing=walking?(.16+.36*pace):0;
                 this.paws.forEach((hip,i)=>{
-                    const phase=this.stride+(i===1||i===2?Math.PI:0)+(i>1?.46*(1-pace):0);
+                    const phase=this.stride+(i===1||i===2?Math.PI:0)+(i>1?1.32*(1-pace)+.2:0);
                     const target=Math.sin(phase)*swing-(i<2?.61:-.18)*stretch;
                     hip.rotation.x+=(target-hip.rotation.x)*Math.min(1,dt*27);
                     hip.userData.restY??=hip.position.y;
@@ -4042,7 +4045,7 @@
                 }
                 if (this.tailGroup) {
                     this.tailTime=(this.tailTime||0)+dt*(walking ? 2.8+pace*2.8 : 1.5);
-                    const sway=Math.sin(this.tailTime)*(.72+.2*Math.sin(this.tailTime*.37));
+                    const sway=Math.sin(this.tailTime)*(.58+.22*Math.sin(this.tailTime*.37));
                     this.tailMesh.morphTargetInfluences[0]=Math.max(0,-sway);
                     this.tailMesh.morphTargetInfluences[1]=Math.max(0,sway);
                     this.tailGroup.rotation.x+=((this.isPouncing ? -.54 : -.08-.27*stretch+.11*Math.sin(this.tailTime*.57))-this.tailGroup.rotation.x)*Math.min(1,dt*12);
@@ -4603,7 +4606,7 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                journey=expedition({T:THREE,poseSnapshot:()=>({x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,surface:localPlayer.surface,yaw:camYaw,pitch:camPitch}),catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,mealView:(x,y,z,yaw,bx,bz)=>{
+                journey=expedition({quality,dirLight,limit:clearance,T:THREE,poseSnapshot:()=>({x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,surface:localPlayer.surface,yaw:camYaw,pitch:camPitch}),catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,mealView:(x,y,z,yaw,bx,bz)=>{
                     const pivot={x,y:y+1.53,z};
                     let best;
                     // Pick a side angle with room for both the tail and the dish.
@@ -6332,7 +6335,7 @@
         },()=>{});
         // Establish the drag fallback before requesting mouse lock. Capturing
         // a pointer after lock begins raises InvalidStateError in Chromium.
-        const canLook=()=>playable()&&!document.querySelector('dialog[open]');
+        const canLook=()=>playable()&&!journey?.filming&&!document.querySelector('dialog[open]');
         const controls=cameraSettings(canvas,canLook,()=>eyes,rotateView);
         document.addEventListener('pointerlockchange',stopCamera);
         function sprinting(){
@@ -6379,6 +6382,7 @@
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
             Digit4: () => window.triggerPlayerEmote(3),
             KeyF: () => { if(explore.active)explore.take(); },
+            KeyV: () => {if(explore.active&&!journey?.stage)document.getElementById('cinematic').click();},
             KeyJ: () => { if(explore.active)document.getElementById('journal-open').click(); },
             KeyG: () => {
                 const action=document.getElementById('trip-action');

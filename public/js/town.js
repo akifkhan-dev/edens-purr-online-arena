@@ -418,5 +418,5 @@ export function town(ctx){
  el('town-open').onclick=open;
  guide.onclick=()=>[8,11,28].includes(sceneID())?destination(({8:42,11:41,28:43})[sceneID()]):open();
  lens.onClose=()=>{portrait=false;lens.portrait=false;};
- return {tick,inventory(){page("Inventory");act("view",{},market);},reflect:land.reflect,stop(){dead=true;clearInterval(clockTimer);el('kittens-open').onclick=ui.onclose=null;land.dispose();ui.close();movie.close();guide.hidden=true;guide.onclick=el('town-open').onclick=null;}};
+ return {tick,screen,jobs(){destination(41);page("Shift board");act("view",{},shifts);},inventory(){page("Inventory");act("view",{},market);},reflect:land.reflect,stop(){dead=true;clearInterval(clockTimer);el('kittens-open').onclick=ui.onclose=null;land.dispose();ui.close();movie.close();guide.hidden=true;guide.onclick=el('town-open').onclick=null;}};
 }

@@ -1,3 +1,7 @@
+import {commons} from './commons.js';
+import {newCity,rare,unlocked,citizens,disasters,seasonAlert} from './district-rules.js';
+import {purrington,chase} from './purrington.js';
+import {parks} from './parks.js';
 import {regions,dist} from './island-rules.js';
 import {freshTrail,validTrail,interval,schedule,quote,reputation,has,events,wares,titles,wheels,rooms,pieces,wallpapers,floors} from './trail-rules.js';
 import {place} from './world-models.js';
@@ -14,9 +18,10 @@ const pretty=name=>name.replaceAll('-',' ');
 export function islandTrails(ctx){
  const {T,cat,explore,announce,clear,current,world}=ctx;
  const ui=el('trail-book'),body=ui.querySelector('section'),note=ui.querySelector('output');
- const w=explore.state;w.trails??=freshTrail();
+ const w=explore.state;w.trails??=freshTrail();w.trails.city??=newCity();
  const s=()=>w.trails,now=()=>Math.floor(explore.serverTime),p=cat.position;
- const c={...ctx,now,s,swap,write,stamp};
+ const c={...ctx,now,s,swap,write,stamp,market,restore,add,page,start,join,travel,message};
+ const park=parks(c),community=commons(c);
  const merchant=new T.Group(),effects=new T.Group();world.add(merchant,effects);
  merchant.userData.passable=effects.userData.passable=true;
  place(merchant,'market-stall',0,0,-3,4.6);place(merchant,'spring-flower-cart',3,0,-1,2.2);
@@ -31,7 +36,7 @@ export function islandTrails(ctx){
    place(world,'modular-floor-tile',q.x,0,q.z,[3,.2,3]);
  }
  let last,pending=false,stopped=false,net;
- const message=text=>{if(ui.open)note.textContent=text;else announce(text);};
+ function message(text){if(ui.open)note.textContent=text;else announce(text);}
  function write(edit,pts=0){
    if(w.points+pts<0){message('You need '+(-pts-w.points)+' more house points.');return false;}
    const old=s(),next=structuredClone(old);
@@ -74,7 +79,7 @@ export function islandTrails(ctx){
      if(stopped||current()||socket!==net||!ui.open||ctx.blocked()){socket.emit('outing:leave');return;}
      c.origin=ctx.pose();
      const {house,room,biome,kind}=g.request;
-     const r=g.id===50?studioVisit(c,house,room,g):g.id===51?camp(c,biome,g):g.id===52?motor(c,kind,g):emergency(c,g);
+     const r=g.id===50?studioVisit(c,house,room,g):g.id===51?camp(c,biome,g):g.id===52?motor(c,kind,g):emergency(c,g,g.request.restore);
      r.shared=true;r.private=false;r.r.id=g.id;r.outing=g.key;
      if(g.id!==53)r.r.name+=' · '+g.key;
      const stop=r.stop;r.stop=()=>{stop?.();socket.emit('outing:leave');};
@@ -99,7 +104,7 @@ export function islandTrails(ctx){
  }
  function market(){
    page('The wandering stall');
-   const a=schedule(now()),close=dist(p,merchant.position)<5;
+   const a=schedule(now()),close=current()?.r.id===54||dist(p,merchant.position)<5;
    add((welcome[s().wear]||'Pip · Find me before midnight UTC.')+'\n'+clues[a.place]);
    if(!close)add('Travel to '+regions[a.place].name,()=>travel({x:lodges[a.place][0],z:lodges[a.place][1]+3}),'accent');
    else{
@@ -207,6 +212,47 @@ export function islandTrails(ctx){
    add('Save arrangement',()=>{if(write(a=>a.house.items=items))estate(index);},'accent');
    add('Cancel',()=>estate(index));draw();
  }
+ function restore(){
+   if(s().city.fix>=schedule(now()).slot)return message('This landmark is restored.');
+   if(ctx.socket()?.connected){
+     if(!ui.open)page('Restoration');
+     online({op:'help',restore:true});
+   }else start(()=>emergency(c,null,true));
+ }
+ function pets(){
+   page('Legendary companions');
+   const v=s().city;
+   for(const [i,[name,ability,hint]] of rare.entries()){
+     if(!unlocked(v,i))add(name+' · '+hint);
+     else add((v.pet===i?'Rest ':'Bring ')+name+'\n'+ability,()=>{if(write(a=>a.city.pet=v.pet===i?-1:i))pets();},v.pet===i?'accent':'');
+   }
+   add('Visit the rabbit and nest',()=>travel({x:-66,z:-21}));
+ }
+ function mail(){
+   page('PawMail');
+   const v=s().city,day=Math.floor(now()/86400000),birthday=day%4;
+   add(citizens[birthday]+' · It’s my birthday! Join me for tea on the roof.');
+   if(v.party<day)add('Accept invitation',()=>{
+     if(write(a=>a.city.party=day,20))start(()=>purrington(c,{x:-10,z:15}));
+   });
+   for(const [i,name] of citizens.entries()){
+     const bond=v.bonds[i];
+     add(name+' · '+bond+'/8 ♥ · '+(v.rivals&&i<2?'Rivals':bond>=5?'Best friends':bond?'Friends':'Meet in Purrington'));
+     if(bond>=2&&!(v.gifts&1<<i))add('Open gift from '+name,()=>{if(write(a=>a.city.gifts|=1<<i,35))mail();});
+   }
+   add('Send a crate to a friend',()=>{ui.close();el('friends-open').click();});
+ }
+ function city(){
+   page('Purrington');
+   const a=seasonAlert(now());
+   add('Ride to Main Street',()=>start(()=>purrington(c)),'accent');
+   add('Restore · '+disasters[a.type],restore);
+   add('Legendary companions',pets);
+   add('PawMail · Friends & gifts',mail);
+   add('Laser & shadow chase',()=>start(()=>chase(c)));
+   add('Wildlife · Nest & rabbit',()=>travel({x:-66,z:-21}));
+   add('Visit residents by the crossings. Shop after dark, try the cinema or take the lift up for supper.');
+ }
  function home(){
    if(ctx.blocked()||current()||ctx.lens.active)return announce('Finish this activity first.');
    page('Island trails');
@@ -217,7 +263,7 @@ export function islandTrails(ctx){
    },'call');
    const grid=document.createElement('div');grid.className='cards';body.append(grid);
    for(const [name,hint,fn] of [
-     ['Pip’s stall','Daily finds',market],['Saltwind','7 vehicles',rides],
+     ['Community','Gardens & trade',community.open],['Legendary pets','Special abilities',pets],['Purrington','City & wildlife',city],['Restoration',disasters[a.slot%5],restore],['Pip’s stall','Daily finds',market],['Saltwind','7 vehicles',rides],
      ['Underbough','Branching rails',()=>start(()=>railway(c))],['Cottage annex','Design & parties',()=>estate()],
      ['Lantern camp','Stay overnight',tents],['Adam & Eve',s().story===4?'Sanctuary':'The star key',()=>start(()=>legends(c))],
      ['Keepsakes','Secret titles',keepsakes],['Join a friend','Enter code',join]
@@ -225,7 +271,8 @@ export function islandTrails(ctx){
    add('Look for the trapdoors beneath the garden sheds west of home and near the eastern gazebo.');
  }
  el('trail-open').onclick=home;
- function tick(t){
+ function tick(t,dt,sky,moving){
+   if(!current())park.tick(t,dt,sky,moving);
    bind();
    const slot=Math.floor(now()/interval);
    if(last!==slot){
@@ -244,6 +291,7 @@ export function islandTrails(ctx){
  }
  function prompt(){
    if(ctx.blocked()||p.y>2.5)return false;
+   if(park.prompt())return true;
    if(dist(p,merchant.position)<5)ctx.show('Pip · The wandering stall','Browse stall',market);
    else if(hatches.some(q=>dist(p,q)<2.6))ctx.show('A rail clatters beneath the shed','Open hatch',()=>start(()=>railway(c)));
    else if(dist(p,{x:9,z:-2})<2)ctx.show('East door','Cottage annex',()=>estate());
@@ -256,7 +304,36 @@ export function islandTrails(ctx){
    }
    return true;
  }
- return {tick,prompt,stop(){
-   stopped=true;net?.off('outing:end',ended);net?.off('disconnect',lost);ui.close();body.replaceChildren();el('trail-open').onclick=null;
+ function taxi(){
+   page('PawTaxi');
+   add('Request a free ride to an island district.');
+   for(const {x,z,name} of regions)add(name,()=>travel({x,z:z+14}));
+   add('Purrington',()=>start(()=>purrington(c)));
+   add('Home',()=>{ui.close();el('go-home').click();});
+ }
+ function property(){
+   page('PawEstate');add('Your cottage & annex',()=>estate());
+   for(const [i,name] of ['Moonrise','Seaview'].entries())add(name+' · '+(s().city.flats&1<<i?'Owned':'140 points'),()=>start(()=>purrington(c,{x:i?10:-10,z:i?15:-15})));
+   add('Neighbourhood',community.open);
+ }
+ function news(){
+   page('PawNews');
+   const a=schedule(now());
+   add('Today · '+clues[a.place],market);
+   add(events[a.event]+' · '+Math.ceil((a.until-now())/60000)+' min left',home);
+   add('Restoration · '+disasters[a.slot%5],restore);
+   add('Night market · '+(c.sky()?.night?'Open':'Opens at night'),city);
+   add('Purrington · '+citizens[Math.floor(now()/86400000)%4]+'’s birthday',mail);
+ }
+ function jobs(){
+   page('PawJobs');add('Travel to Bellflower · Six careers',()=>{ui.close();c.borough.jobs();});
+   add('Courier contracts',community.jobs);add('Regional market',community.market);
+ }
+ el('community-open').onclick=community.open;
+ return {tick,prompt,apps:{mail,jobs,property,taxi,news},speed(){
+   if(s().city.pet===5&&[8,42].includes(current()?.r.id))return 1.42;
+   return !current()&&s().city.meal>0&&now()-s().city.meal<300000?1.15:1;
+ },stop(){
+   stopped=true;community.stop();el("community-open").onclick=null;net?.off('outing:end',ended);net?.off('disconnect',lost);ui.close();body.replaceChildren();el('trail-open').onclick=null;
  }};
 }

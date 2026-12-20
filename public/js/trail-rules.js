@@ -1,3 +1,4 @@
+import {validCity} from './district-rules.js';
 // Slot progress is separate from the regional trade wallet and private albums.
 export const day=86400000, interval=600000;
 export const events=['Kitten in the cedar','The broken bridge','Balloon adrift','Raid on the pier','Flood at Willow Bend','Passenger without a ticket'];
@@ -32,7 +33,7 @@ export function validHouse(h){
 export function validTrail(s){
  if(s===undefined)return true;
  const limits={bought:255,goods:255,maps:255,help:63,stations:7,story:4,drive:127,visitor:7,titles:63};
- return !!s&&validHouse(s.house)&&['day','incident','night'].every(k=>int(s[k],undefined,-1))&&
+ return !!s&&validCity(s.city)&&validHouse(s.house)&&['day','incident','night'].every(k=>int(s[k],undefined,-1))&&
  ['hatch','sales','rescues','nights',...Object.keys(limits)].every(k=>int(s[k],limits[k]))&&
  int(s.wear,6,-1)&&(s.wear===-1||(s.wear===6?has(s.goods,4):has(s.titles,s.wear)));
 }

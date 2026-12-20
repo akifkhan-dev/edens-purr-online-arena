@@ -62,7 +62,7 @@ export function instincts({learn,T,cat,world,announce,audio,clear}){
         if(a>.75){catchAt=t;audio.playCollect(1);cat.showEmote('♪');}
       }
     }
-    let ear=0,look=0,caution=0;
+    let ear=free&&!moving?.48*Math.sin(t*15)*Math.pow(Math.max(0,Math.sin(t*1.81+.85*Math.sin(t*.32))),12):0,look=0,caution=0;
     if(free&&nearest&&nearest.d<12){
       const dx=nearest.x-pos.x,dz=nearest.z-pos.z;
       const angle=Math.atan2(dx,dz)-cat.rotationY;

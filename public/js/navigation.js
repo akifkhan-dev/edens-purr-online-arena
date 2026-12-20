@@ -32,7 +32,21 @@ export function navigation(ctx){
  panel.onclick=e=>{
    if(e.target.closest('section button')&&e.target.id!=='save-world')panel.close();
  };
- el('nav-open').onclick=()=>open(panel);
+ const search=el('explore-search');
+ function filter(){
+   const text=search.value.toLowerCase().trim();
+   for(const section of panel.querySelectorAll('section')){
+     let found=false;
+     for(const b of section.querySelectorAll('button')){
+       const match=(b.textContent+' '+(b.title||'')).toLowerCase().includes(text);
+       if(match)found=true;b.classList.toggle('filtered',!match);
+     }
+     section.classList.toggle('filtered',!found);
+     if(section.previousElementSibling?.tagName==='H3')section.previousElementSibling.classList.toggle('filtered',!found);
+   }
+ }
+ search.oninput=filter;
+ el('nav-open').onclick=()=>{search.value='';filter();open(panel);};
  el('bag-shortcut').onclick=el('satchel').onclick=bag;
  el('quick-wheel').onclick=()=>open(wheel);
  el('saga-open').onclick=legend.book;
@@ -58,7 +72,7 @@ export function navigation(ctx){
  }
  window.addEventListener('keydown',keys);
  return {legend,club,stop(){
-   close();club.stop();panel.onclick=null;wheel.querySelectorAll(':scope > button').forEach(n=>n.remove());
+   search.oninput=null;close();club.stop();panel.onclick=null;wheel.querySelectorAll(':scope > button').forEach(n=>n.remove());
    el('atlas-open').removeEventListener('click',chart);window.removeEventListener('keydown',keys);
    for(const id of ['nav-open','bag-shortcut','satchel','quick-wheel','saga-open','square-open','voice-open','sky-note'])el(id).onclick=null;
  }};

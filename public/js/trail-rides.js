@@ -97,7 +97,7 @@ export function motor(c,kind,group){
    const ring=new T.Mesh(new T.TorusGeometry(4,.2,8,40),new T.MeshBasicMaterial({color:0xffcb4a}));
    ring.position.set(x,air?7:2,z);ring.rotation.y=i%2?Math.PI/2:0;r.floor.add(ring);return ring;
  });
- r.spawn={x:0,z:15};r.guided=true;
+ r.spawn={x:0,z:15};r.guided=r.ride=r.seated=true;
  r.drive=a=>input=a;
  const socket=c.socket();
  function listen(data){if(data.key===group.key)target=data;}
@@ -173,7 +173,7 @@ export function railway(c){
  }
  batch(T,r.floor);
  const begin=()=>{motion=true;speed=0;c.clear();};
- r.spawn={x:0,z:20};
+ r.spawn={x:0,z:20};r.ride=true;Object.defineProperty(r,"seated",{get:()=>motion});
  r.action(0,16,'Branch line · Left, straight or right','Board cart',begin,()=>!motion&&station===-1,4.6);
  lines.forEach(([x,z],i)=>r.action(x,z,'Back to the lantern','Return cart',begin,()=>!motion&&station===i,2.45));
  const show=r.prompt;

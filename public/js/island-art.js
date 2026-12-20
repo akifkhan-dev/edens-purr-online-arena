@@ -35,7 +35,7 @@ export function studio(T,root) {
   }
   function finish() {
     for (const {type,color,poses} of batches.values()) {
-      const geo=type==='box'?(poses.length>80?new T.BoxGeometry():joinery(T)):type==='ball'?new T.SphereGeometry(1,16,10):
+      const geo=type==='box'?(poses.length>80?new T.BoxGeometry():joinery(T)):type==='ball'?new T.SphereGeometry(1,poses.length>72?10:16,poses.length>72?7:10):
         type==='ring'?new T.TorusGeometry(1,.105,8,32):poses.length>80?new T.CylinderGeometry(1,1,1,18):turned(T);
       const v=geo.attributes.position,tone=new Float32Array(v.count*3);
       for(let i=0;i<v.count;i++){

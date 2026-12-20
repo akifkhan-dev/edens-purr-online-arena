@@ -2,6 +2,12 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'src/commons.js',
+  'public/js/cinema.js',
+  'public/js/commons.js',
+  'public/js/district-rules.js',
+  'public/js/parks.js',
+  'public/js/purrington.js',
   'src/outings.js',
   'public/js/trails.js',
   'public/js/trail-rules.js',

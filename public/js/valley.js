@@ -1,7 +1,7 @@
 import {place,batch} from './world-models.js';
 import {studio} from './island-art.js';
 import {elevation} from './relief.js';
-export function landscape({T,world,low,cat,scene,camera,renderer}){
+export function landscape({T,world,low,cat,scene,camera,renderer,quality}){
  const ridge=new T.Group(),garden=new T.Group();
  world.add(ridge,garden);
  const cliffs=studio(T,ridge),a=studio(T,garden);
@@ -41,27 +41,45 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
      if(z<71)a.box(0xbc8153,x,1.52,z+2,.14,.15,4);
    }
  }
- for(let i=0;i<18;i++){
+ for(let i=0;i<12;i++){
    // Keep a clear lane at x=83 from the lake to the fishing tunnel.
    const x=[70,79.3,66.6,87.5][i%4],z=25-i%3;
-   garden.userData.barriers.push([x,z,4.55,4.44,0,6.7]);
+   if(i<4)garden.userData.barriers.push([x,24,4.55,6.44,0,6.7]);
    a.ball(0x596977,x,2,z,2.45,4+i%5,2.4);a.ball(fern,x,5+i%5,z,2.55,1.43,2.52);
  }
  a.finish();batch(T,garden);
+ const breeze={value:0};
+ const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+ for(const node of garden.children){
+   if(!node.isInstancedMesh||!/^(grass-clump|daisy-patch|lavender-bush|fern) grove$/.test(node.name))continue;
+   node.material=node.material.clone();node.material.userData.worldShared=false;
+   node.material.customProgramCacheKey=()=>'valley-wind';
+   node.material.onBeforeCompile=shader=>{
+     shader.uniforms.windClock=breeze;
+     shader.vertexShader='uniform float windClock;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+       float seed=dot(instanceMatrix[3].xz,vec2(.48,.27));
+       transformed.x+=max(0.,position.y)*(.095*sin(windClock+seed)+.045*sin(2.1*windClock+seed));
+       #include <project_vertex>`);
+   };
+ }
  const foam=new T.Group(),falls=studio(T,foam);world.add(foam);
  for(let i=0;i<11;i++)falls.ball(i%3?0x80defc:0xd2fbff,(i-5)*.57,3,0,.47,4.8,.48);
  foam.position.set(75,0,26);falls.finish();
  const spray=new T.InstancedMesh(new T.SphereGeometry(1,7,5),new T.MeshBasicMaterial({color:0xd5f6ff,opacity:.71,transparent:true}),low?34:92);
  const dummy=new T.Object3D();foam.add(spray);spray.frustumCulled=false;
  const mirror=new T.PerspectiveCamera(),matrix=new T.Matrix4();
- const rt=low?null:new T.WebGLRenderTarget(320,192);
- const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{mirrorTex:{value:rt?.texture||null},reflected:{value:0},projection:{value:matrix},time:{value:0},sky:{value:new T.Color()},sun:{value:0}},
+ const film=quality?.mode==='cinema';
+ const rt=low?null:new T.WebGLRenderTarget(film?640:320,film?384:192);
+ const mat=new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{paw:{value:cat.position},run:{value:0},mirrorTex:{value:rt?.texture||null},reflected:{value:0},projection:{value:matrix},time:{value:0},sky:{value:new T.Color()},sun:{value:0}},
  vertexShader:`varying vec3 wp;
  void main(){wp=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(wp,1.);}`,
  fragmentShader:`uniform mat4 projection;uniform sampler2D mirrorTex;uniform float reflected;
- varying vec3 wp;uniform float time,sun;uniform vec3 sky;
+ varying vec3 wp;uniform float time,sun,run;uniform vec3 sky,paw;
  void main(){
  vec2 p=wp.xz;float a=sin(2.7*p.x+time*1.4+sin(p.y*1.4)),b=cos(p.y*3.+time*2.+cos(p.x*1.2));
+ float range=length(wp.xz-paw.xz);
+ float wake=sin(range*6.-time*7.)*exp(-range*.6)*run;
+ a+=wake;b+=wake;
  vec3 N=normalize(vec3(a*.12,1.,b*.16)),V=normalize(cameraPosition-wp);
  vec3 R=reflect(-V,N);
  float edge=pow(1.-clamp(dot(V,N),0.,1.),2.);
@@ -71,6 +89,11 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    vec2 uv=.5+.5*q.xy/q.w+.006*vec2(a,b);
    if(q.w>0.&&min(uv.x,uv.y)>0.&&max(uv.x,uv.y)<1.)lake=mix(lake,texture2D(mirrorTex,uv).rgb,.37+.52*edge);
  }
+ vec2 st=(wp.xz-vec2(83.,45.))/vec2(22.85,20.8);
+ float shore=smoothstep(.82,.99,length(st))*(1.-step(1.01,length(st)));
+ float lace=sin(length(st)*115.-time*2.+a+b);
+ lake+=vec3(.39,.69,.68)*shore*(.25+.72*smoothstep(.4,1.,lace));
+ lake+=vec3(.16,.26,.29)*abs(wake);
  float shine=pow(max(0.,dot(R,normalize(vec3(-.25,.44,-.83)))),80.);
  lake+=mix(vec3(.63,.8,1.)*1.6,vec3(1.,.84,.57),sun)*shine+.12*smoothstep(1.79,2.,a+b);
  gl_FragColor=vec4(lake*(.42+.58*sun),.59+edge*.26);
@@ -87,14 +110,17 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
  }
  let wet=0;
  const update=(t,sky)=>{
+   breeze.value=reduced.matches?0:t*1.8;
    const near=Math.hypot(cat.position.x-83,cat.position.z-45)<86;
    foam.visible=lake.visible=near;
    wet+=((sky.weather==='Rain'?1:0)-wet)*.022;
    puddles.visible=wet>.05&&puddles.children.some(g=>g.position.distanceTo(cat.position)<27);
    puddles.children.forEach(g=>g.scale.y=1.45*wet);
+   mat.uniforms.run.value=reduced.matches?0:Math.min(1,Math.hypot(cat.velocity.x,cat.velocity.z)/7);
    if(!near&&!puddles.visible)return;
    mat.uniforms.time.value=t;mat.uniforms.sun.value=sky.night?.19:1;
    mat.uniforms.sky.value.setHex(sky.night?0x324180:sky.phase==='Sunset'?0xff9673:0x89e4ff);
+   if(!near)return;
    for(let i=0;i<spray.count;i++){
      const f=(t*.84+i*.618)%1;
      dummy.position.set(3.25*Math.sin(i*3.63),i%2?7*(1-f*f):.18+5*f*(1-f),i%2?.51+f:3*f);
@@ -108,7 +134,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
      mat.uniforms.reflected.value=0;return;
    }
    const clock=performance.now();
-   if(clock-last<100)return;
+   if(clock-last<(film?67:100))return;
    last=clock;
    const target=camera.getWorldDirection(new T.Vector3());target.y*=-1;
    mirror.position.copy(camera.position);mirror.position.y=.21-camera.position.y;

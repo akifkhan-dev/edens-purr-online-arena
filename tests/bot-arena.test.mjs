@@ -1457,3 +1457,80 @@ test('steering, braking, lift and coast boundaries hold at multiple frame rates'
    assert.ok(Math.hypot(v.x,v.z)<=26.001);
  }
 });
+
+test('old trail slots open without city data, and legendary companions require progress',async()=>{
+ const {newCity,visit,seasonAlert}=await import('../public/js/district-rules.js');
+ const {validTrail,freshTrail}=await import('../public/js/trail-rules.js');
+ const save=freshTrail();
+ assert.ok(validTrail(save));
+ const v=save.city=newCity();
+ assert.ok(visit(v,0,1000));assert.equal(visit(v,0,1001),false);
+ assert.equal(v.bonds[0],1);
+ visit(v,1,1001);assert.equal(v.rivals,1);
+ v.pet=0;assert.ok(!validTrail(save));v.restored=1;assert.ok(validTrail(save));
+ v.trust=6;assert.ok(!validTrail(save));
+ assert.deepEqual(Array.from({length:6},(_,i)=>seasonAlert(i*600000).type),[0,1,2,3,4,0]);
+});
+
+test('the shadow camera holds still for small steps and follows distant players',async()=>{
+ const {lightCell}=await import('../public/js/cinema.js');
+ assert.deepEqual(lightCell({x:78,z:-39}),{x:80,z:-40});
+ assert.deepEqual(lightCell({x:79,z:-41}),{x:80,z:-40});
+ assert.deepEqual(lightCell({x:90,z:-48}),{x:88,z:-48});
+});
+
+async function regionalMarket(){
+ const {transact}=await import('../src/exchange.js');
+ const book={cats:{},offers:[]};
+ return (user,op,args={},offset=0,pose=null)=>transact(book,user,user,{kind:'commons',op,...args},pose,null,3000000+offset);
+}
+
+test('the auction reserves goods, refunds outbid players and settles exactly once',async()=>{
+ const act=await regionalMarket();
+ const {auctions,stock}=act('A','offer',{item:0});
+ const {id}=auctions[0];
+ assert.equal(stock[0],0);
+ assert.ok(act('A','bid',{id,price:1}).error);
+ assert.equal(act('B','bid',{id,price:5}).coins,25);
+ assert.ok(act('C','bid',{id,price:5}).error);
+ assert.equal(act('C','bid',{id,price:6}).coins,24);
+ assert.equal(act('B','view').coins,30);
+ assert.equal(act('A','view',{},180000).coins,36);
+ assert.equal(act('C','view',{},180001).stock[0],2);
+ assert.equal(act('A','view',{},180002).coins,36);
+ assert.equal(act('A','offer',{item:1},180003).stock[1],0);
+ assert.equal(act('A','view',{},360004).stock[1],1);
+});
+
+test('clinic deliveries reject the arcade, wrong map, expiry and repeated claims',async()=>{
+ const act=await regionalMarket();
+ const {clinic}=await import('../public/js/district-rules.js');
+ act('A','accept');
+ assert.ok(act('A','deliver',{},1000,{...clinic,z:-15}).error);
+ assert.ok(act('A','deliver',{},1000,{...clinic,course:-1}).error);
+ assert.ok(act('A','deliver',{},180000,clinic).error);
+ assert.ok(act('A','accept',{},180001).delivery);
+ assert.equal(act('A','deliver',{},180002,clinic).coins,52);
+ assert.ok(act('A','deliver',{},180003,clinic).error);
+ assert.ok(act('A','accept',{},180004).error);
+});
+
+test('gardens pay all residents once and neighbourhoods survive the founder leaving',async()=>{
+ const act=await regionalMarket(),{key}=act('A','found').group;
+ act('B','join',{code:key});act('A','grow');
+ assert.ok(act('B','gather',{},179999).error);
+ assert.equal(act('B','gather',{},180000).stock[0],2);
+ assert.equal(act('A','view',{},180001).stock[0],2);
+ assert.ok(act('A','gather',{},180002).error);
+ act('A','leave');
+ assert.equal(act('B','view').group.key,key);
+ assert.ok(act('A','build').error);
+ act('B','leave');assert.ok(act('C','join',{code:key}).error);
+});
+
+test('regional prices move with supply and the spread prevents instant profits',async()=>{
+ const act=await regionalMarket(),price=act('A','view').prices[0][0];
+ assert.equal(act('A','sell',{item:0}).prices[0][0],price-1);
+ const result=act('A','buy',{item:0});
+ assert.equal(result.stock[0],1);assert.equal(result.coins,28);
+});

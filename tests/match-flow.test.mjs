@@ -870,3 +870,26 @@ test('regional rescue stations require nearby participants and advance only once
  assert.equal((await act()).step,1);assert.equal((await helped)[0].actor,a.id);
  assert.equal((await act()).step,1);
 });
+
+test('neighbourhood WebSocket updates are scoped and shared courses validate every checkpoint',{timeout:8000},async t=>{
+ const {join}=await game(t),a=(await join()).socket,b=(await join()).socket,c=(await join()).socket;
+ const send=(s,op,params={})=>s.timeout(2000).emitWithAck('commons',{op,...params});
+ assert.ok((await send(a,'found')).error);
+ for(const p of [a,b,c]){p.emit('field:join');await once(p,'field:state');}
+ const {key}= (await send(a,'found')).group;
+ let leaked=false;c.on('district:update',()=>leaked=true);
+ await send(b,'join',{code:key});
+ const next=once(b,'district:update');
+ assert.equal((await send(a,'build')).coins,26);
+ assert.equal((await next)[0].progress,1);
+ assert.ok((await send(c,'grow')).error);
+ for(const route of [[null,[],[]],[[0,0],[1,1],[4,6]],[[0,0],[19,19],[4,6]]]){
+   assert.ok((await send(a,'publish',{mode:1,route})).error);
+ }
+ const route=[[0,0],[10,10],[-10,-10]];
+ const code=(await send(a,'publish',{mode:1,route})).route.key;
+ assert.deepEqual((await send(c,'read',{code})).route,route);
+ assert.equal((await send(a,'publish',{mode:2,route})).route.key,code);
+ assert.equal((await send(b,'read',{code})).mode,2);
+ assert.equal(leaked,false);
+});
