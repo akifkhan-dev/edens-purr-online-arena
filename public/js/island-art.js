@@ -431,10 +431,15 @@ export function cottage(T,state) {
         if(life.tv===1)tvKit.box(rose,-.32,0,0,.28,.28,.05,.78);
         else tvKit.ball(cream,-.14,.12,0,.16,.16,.08);
         tvKit.finish();live.push(t=>moving.position.set(.79*Math.sin(t),h+.35*Math.cos(t*2),-.3));
-      }else if(!tv&&life.photo){
-        const tex=new T.TextureLoader().load(life.photo);
-        const print=new T.Mesh(new T.PlaneGeometry(2.43,1.47),new T.MeshBasicMaterial({map:tex}));
-        print.material.userData.ownsMap=true;print.position.set(0,h,-.32);parent.add(print);
+      }else if(!tv){
+        const photos=life.photo?[life.photo]:state.story?.pics||[];
+        const prints=photos.map((pic,i)=>{
+          const tex=new T.TextureLoader().load(pic);
+          const print=new T.Mesh(new T.PlaneGeometry(2.43,1.47),new T.MeshBasicMaterial({map:tex}));
+          print.material.userData.ownsMap=true;print.position.set(0,h,-.32);parent.add(print);
+          print.visible=i===0;return print;
+        });
+        if(prints.length>1)live.push(t=>prints.forEach((print,i)=>print.visible=Math.floor(t/12)%prints.length===i));
       }
     }
   }

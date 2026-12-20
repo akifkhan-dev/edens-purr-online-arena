@@ -1,3 +1,4 @@
+import {recordVisit} from './crossing-rules.js';
 import {place} from './world-models.js';
 import {tokenModel} from './world-models.js';
 import {formation} from './town-rules.js';
@@ -36,6 +37,16 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   }
   function talk(p){
     page(p.name+' · '+p.shop);
+    const history=w.crossing;
+    if(history){
+      const old=history.seen[p.i];
+      if(recordVisit(history,p.i,Math.floor(explore.serverTime))&&!explore.commit()){
+        history.seen[p.i]=old;history.visits[p.i]--;
+      }
+      const level=history.visits[p.i];
+      add('♥'.repeat(level)+'♡'.repeat(5-level)+(level===5?'  ·  Best friends':level>=3?'  ·  Friends':'  ·  Getting acquainted'));
+      if(level>=3)add(['I saved a warm biscuit for you.','The fish are biting by the moonlit pier.','Your favourite colour is back in stock.','You always have a seat at my workbench.','There’s a new exhibit I think you’ll love.','Two cups as usual?','I’ll leave the light on at Platform 12.'][p.i]);
+    }
     add(p.line);
     const i=p.i,met=bit(s.quests,i);
     if(!met){

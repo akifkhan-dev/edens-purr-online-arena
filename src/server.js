@@ -1,3 +1,4 @@
+import {crossings} from './crossing.js';
 import {duelLobby} from './arcade.js';
 import {squares} from './square.js';
 import {festivals} from './festival.js';
@@ -217,7 +218,7 @@ export async function createEdenServer() {
 
   // One field per region, shared even across separate arena rooms.
   const fields=new Map(),races=new Map(),teas=new Map();
-  const festival=festivals(io),square=squares(io);
+  const festival=festivals(io),square=squares(io),crossing=crossings(io);
   const duels=duelLobby();
   // The saved roster outlives a session. Only cats in this field reserve pets.
   const rosters=new Map();
@@ -294,10 +295,11 @@ export async function createEdenServer() {
       socket.emit('field:state',{drops:fields.get(region),now});
     });
     let lastPose=0,pose;
+    const partyTrip=crossing(socket,userId,()=>room?.region,inField,()=>club.name());
     const plaza=square(socket,userId,()=>room?.region,()=>pose,inField);
     const club=festival(socket,userId,()=>room?.region,current,()=>pose,inField);
     const quitDuel=duels(socket,()=>room?.region,inField,()=>pose);
-    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(43).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional(),dance:z.boolean().optional()}).strict();
+    const point=z.object({x:z.number().finite(),z:z.number().finite(),y:z.number().min(0).max(40),angle:z.number().finite(),course:z.number().int().min(-1).max(49).refine(n=>n<=43||n===48||n===49).optional(),style:z.number().int().min(0).max(3).optional(),mount:z.number().int().min(-1).max(7).optional(),gesture:z.number().int().min(0).max(3).optional(),dance:z.boolean().optional()}).strict();
     function inField(){
       const p=current();
       return p&&!p.inMatch&&!p.watching&&socket.rooms.has('field:'+room.region);
@@ -308,6 +310,7 @@ export async function createEdenServer() {
       if(pose?.course===16&&data.course!==16)plaza.leave();
       lastPose=now;pose=data;
       const peer={...data,id:socket.id,name:club.name(),coat:current().breed};
+      if(data.course===48||data.course===49)return partyTrip.pose(peer);
       if(data.course===16&&plaza.concealed()){
         plaza.reveal(peer);
         return;
@@ -369,7 +372,7 @@ export async function createEdenServer() {
     socket.on('tea:leave',leaveTea);
     socket.on('disconnect',leaveTea);
     function leaveField(){
-      releaseRoster();quitDuel();
+      releaseRoster();quitDuel();partyTrip.leave();
       club.clear();plaza.leave();
       leaveTea();
       quitRace();pose=null;

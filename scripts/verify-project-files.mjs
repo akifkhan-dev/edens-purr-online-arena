@@ -3,6 +3,10 @@ import path from 'node:path';
 
 const REQUIRED_FILES = [
   'public/js/orchard.js',
+  'public/js/crossing.js',
+  'public/js/crossing-world.js',
+  'public/js/crossing-rules.js',
+  'src/crossing.js',
   'public/js/wilds.js',
   'public/js/wild-rules.js',
   'public/js/reverie.js',

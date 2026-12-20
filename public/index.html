@@ -785,6 +785,7 @@
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
 <small id="drop-clock"></small>
       <h3>Places & stories</h3><section>
+      <button id="crossing-open">Island adventures</button>
       <button id="saga-open">The Guardians</button><button id="square-open">Starlight Square</button>
       <button id="town-open">Town &amp; family</button>
 <button id="life-open">Willow</button>
@@ -806,6 +807,12 @@
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
 <button id="leave-world">Save &amp; exit</button></section>
       <small id="save-status" role="status"></small>
+    </dialog>
+    <dialog id="crossing" class="eden-window extras" aria-labelledby="cross-title">
+      <form method="dialog"><button aria-label="Close adventures">×</button></form>
+      <h2 id="cross-title">Island adventures</h2>
+      <nav aria-label="Choose an adventure"><button>Journeys</button><button>Village</button><button>Shops</button><button>Memories</button></nav>
+      <output role="status"></output><section></section>
     </dialog>
     <dialog id="field-notes" class="eden-window extras" aria-labelledby="field-title">
       <form method="dialog"><button aria-label="Close field notes">×</button></form>

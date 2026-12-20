@@ -6,7 +6,7 @@ import {tiled} from './finishes.js';
 import {studio} from './island-art.js';
 import {kitten} from './creatures.js';
 
-function pocket(T,returnPose,name,hint,sky,biome){
+export function pocket(T,returnPose,name,hint,sky,biome){
   const scene=new T.Scene(),floor=new T.Group();
   scene.background=new T.Color(sky);scene.fog=new T.Fog(sky,26,67);
   const light=new T.DirectionalLight(0xffecd3,.78);light.position.set(-9,17,10);

@@ -251,6 +251,19 @@ export function wilds(ctx){
       animal.rotation.y=motion>.2?Math.atan2(dx,dz):Math.atan2(pos.x-p.x,pos.z-p.z);
       if(i===3)animal.rotation.z=.035*Math.sin(clock*(motion>.2?10:2));
       animal.visible=dist(pos,p)<48;
+      // Older slots only know when the first hidden cache becomes available.
+      if(i!==1&&released&&animal.visible&&time>=(s.releasedAt?.[i]?s.releasedAt[i]+3600000:s.cache[i])){
+        if(!g.young){
+          g.young=obj(r.model,p,r.height*.46);
+          if(i!==3)walkingAnimal(g.young);
+        }
+      }
+      if(g.young){
+        const kid=g.young;
+        kid.visible=animal.visible;
+        kid.position.set(p.x+1.56+.36*Math.cos(clock),i===3?p.y*.71:.04,p.z+1.2+.48*Math.sin(clock));
+        kid.rotation.y=animal.rotation.y+.22*Math.sin(clock*2);
+      }
       steps.forEach((prop,j)=>{
         if(!prop)return;
         const follow=i===1&&n>j;

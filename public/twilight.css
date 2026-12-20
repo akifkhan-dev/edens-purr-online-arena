@@ -79,3 +79,10 @@ body.counting #course-hud{z-index:41}
 #field-notes nav button[aria-pressed=true]{background:#392d50;color:#ffe69d}
 #field-notes section button:hover{background:#175253}
 #field-notes output {font-weight:bold;color:#874e35}
+#crossing nav {display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 12px}
+#crossing nav button {border-radius:18px;padding:8px 11px;font-weight:800;font-size:13px;background:#efe1d8;color:#472d49}
+#crossing nav button[aria-pressed=true] {color:#ffdf99;background:#362b4d}
+#crossing output:not(:empty) {display:block;padding:8px;color:#8c4928;font-weight:bold}
+#crossing section button {line-height:1.42;white-space:pre-line}
+#crossing section button:hover {background:#194d50}
+#crossing section p {white-space:pre-line}

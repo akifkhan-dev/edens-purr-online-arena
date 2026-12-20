@@ -1318,3 +1318,54 @@ test('dream keepsakes cannot be equipped early or award points twice and old slo
     assert.throws(()=>readWorld(JSON.stringify({...w,wild:{...s,...patch}})),/wildlife/);
   }
 });
+
+test('train follows island midnight, rotates through all stations and ends boarding after 90 seconds',async()=>{
+  const {timetable,period}=await import('../public/js/crossing-rules.js');
+  assert.deepEqual(Array.from({length:6},(_,i)=>timetable(period*i).stop),[0,1,2,3,4,0]);
+  assert.equal(timetable(period-1).seconds,1);
+  assert.equal(timetable(89999).open,true);
+  assert.equal(timetable(90000).open,false);
+});
+
+test('village deeds, staff, tree growth, friend visits and income survive save and reject invalid changes',async()=>{
+  const {newWorld,readWorld}=await import('../public/js/explore.js');
+  const {newCrossing,develop,recordVisit,treeStage,period,rent,lots}=await import('../public/js/crossing-rules.js');
+  const w=newWorld('Rise'),now=1800000000000,h=3600000;
+  assert.equal(readWorld(JSON.stringify(w)).crossing,undefined);
+  const s=w.crossing=newCrossing();
+  for(const [i,[,,cost]] of lots.entries()){
+    assert.equal(develop(s,'build',i,now),null);
+    assert.equal(develop(s,'land',i,now),-25);
+    assert.equal(develop(s,'hire',i,now),null);
+    assert.equal(develop(s,'build',i,now),-cost);
+    assert.equal(develop(s,'hire',i,now),-40);
+    assert.equal(develop(s,'hire',i,now),null);
+  }
+  assert.equal(rent(s,now+50*h),16*lots.length);
+  assert.equal(develop(s,'collect',0,now+50*h),16*lots.length);
+  assert.equal(develop(s,'collect',0,now+50*h),null);
+  assert.equal(develop(s,'tree',2,now),-10);
+  assert.equal(treeStage(s.trees[2],now),1);assert.equal(treeStage(s.trees[2],now+h),1);
+  for(const [hours,stage] of [[24,2],[48,3],[71,3],[72,4],[500,4]])
+    assert.equal(treeStage(s.trees[2],now+hours*h),stage);
+  assert.ok(recordVisit(s,1,now));assert.equal(recordVisit(s,1,now+period-1),false);
+  assert.ok(recordVisit(s,1,now+period));
+  assert.deepEqual(readWorld(JSON.stringify(w)).crossing,s);
+  for(const patch of [{built:0},{land:3},{pay:[]},{decor:[8]},{vaults:99},{trees:[-1,0,0]}])
+    assert.throws(()=>readWorld(JSON.stringify({...w,crossing:{...s,...patch}})),/island history/);
+});
+
+test('the castle swaps its rooms and the final route cycles through four saved mysteries',async()=>{
+  const {castlePlan,newCrossing,lostIsle,validCrossing}=await import('../public/js/crossing-rules.js');
+  const a=castlePlan(1),b=castlePlan(2);
+  assert.equal(a.rooms.find(r=>r.library).x,b.rooms.find(r=>!r.library).x);
+  assert.deepEqual(a,castlePlan(3));
+  const s=newCrossing(),first=lostIsle(s);
+  const names=new Set();
+  for(let i=0;i<4;i++){
+    const [name,,,,,item,clue]=lostIsle(JSON.parse(JSON.stringify(s)));
+    assert.ok(item&&clue);names.add(name);s.isles=i+1;assert.ok(validCrossing(s));
+  }
+  assert.equal(names.size,4);assert.deepEqual(lostIsle(s),first);
+  assert.equal(validCrossing({...s,isles:-1}),false);
+});

@@ -726,3 +726,79 @@ test('Explore sends a visitor the coat selected on the server',{timeout:8000},as
   assert.equal(peer.id,a.socket.id);
   assert.equal(peer.coat,'bengal');
 });
+
+test('crew requires two distinct cats, one helm per chart, simultaneous shells and one reward per member',{timeout:13000},async t=>{
+  const {join}=await game(t),a=(await join()).socket,b=(await join()).socket;
+  const act=(s,op,side)=>s.timeout(1200).emitWithAck('crossing:act',{op,side});
+  const pose=(s,x,z)=>s.emit('field:pose',{course:48,x,z,y:0,angle:0});
+  for(const s of [a,b]){s.emit('field:join');await once(s,'field:state');}
+  assert.equal((await act(a,'crew')).count,1);
+  pose(a,0,5);await wait(135);
+  assert.ok((await act(a,'sail')).error);
+  assert.equal((await act(b,'crew')).count,2);
+  await wait(135);assert.ok((await act(a,'sail')).ok);
+  for(let leg=0;leg<3;leg++){
+    pose(a,0,5);await wait(135);
+    const next=once(a,'crossing:state');
+    assert.ok((await act(a,'read')).ok);
+    const [{way,reading}]=await next;
+    assert.equal(reading,true);
+    pose(a,way?5:-5,-4);pose(b,way?5:-5,-4);await wait(145);
+    assert.ok((await act(a,'steer',way)).error);
+    assert.ok((await act(b,'steer',way)).ok);
+    await wait(135);
+  }
+  pose(a,-8,0);await wait(135);
+  pose(a,8,0);await wait(135);
+  pose(a,0,-12);assert.ok((await act(a,'open')).error);
+  await wait(140);
+  pose(a,-8,0);pose(b,8,0);await wait(145);
+  const end=[once(a,'crossing:end'),once(b,'crossing:end')];
+  pose(a,0,-12);assert.ok((await act(a,'open')).ok);
+  for(const result of end)assert.equal((await result)[0].won,true);
+  await wait(135);assert.ok((await act(a,'open')).error);
+});
+
+test('online shop listings share style, isolate visitors and close on host departure',{timeout:7000},async t=>{
+  const {join}=await game(t);
+  const a=(await join()).socket,b=(await join()).socket,d=(await join()).socket;
+  const send=(s,op,args)=>s.timeout(1300).emitWithAck('crossing:act',{op,...args});
+  for(const s of [a,b,d]){s.emit('field:join');await once(s,'field:state');}
+  assert.ok((await send(a,'host',{index:7,style:0})).error);
+  await wait(135);
+  assert.ok((await send(a,'host',{index:3,style:2})).ok);
+  const {shops}=await send(b,'list');
+  assert.equal(shops.length,1);assert.equal(shops[0].style,2);
+  await wait(135);
+  assert.equal((await send(b,'visit',{host:shops[0].host})).index,3);
+  let leaked=false;d.on('field:peer',()=>{leaked=true;});
+  const peer=once(b,'field:peer');
+  a.emit('field:pose',{course:49,x:5,z:4,y:0,angle:0});
+  assert.equal((await peer)[0].id,a.id);
+  const closed=once(b,'crossing:end');a.emit('field:leave');await closed;
+  assert.equal(leaked,false);assert.deepEqual((await send(d,'list')).shops,[]);
+});
+
+test('crew actions respect the visible reach, require grounded cats and end when the last partner leaves',{timeout:8000},async t=>{
+  const {crewReach,crewHeight,chart:[x,z]}=await import('../public/js/crossing-rules.js');
+  const {join}=await game(t),a=(await join()).socket,b=(await join()).socket;
+  const act=(s,op)=>s.timeout(1200).emitWithAck('crossing:act',{op});
+  for(const s of [a,b]){
+    const ready=once(s,'field:state');
+    s.emit('field:join');await ready;
+    await act(s,'crew');
+  }
+  async function sail(dx,y){
+    await wait(140);
+    a.emit('field:pose',{course:48,x:x+dx,z,y,angle:0});
+    return act(a,'sail');
+  }
+  assert.ok((await sail(crewReach+.01,0)).error);
+  assert.ok((await sail(0,crewHeight)).error);
+  assert.ok((await sail(crewReach,0)).ok);
+  const done=once(a,'crossing:end');
+  b.disconnect();
+  assert.equal((await done)[0].won,false);
+  await wait(140);
+  assert.equal((await act(a,'crew')).count,1);
+});

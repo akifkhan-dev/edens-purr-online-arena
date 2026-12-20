@@ -59,13 +59,18 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
     const pic=c.toDataURL('image/jpeg',.7);
     if(pic.length>80000){el('photo-status').textContent='Photo too large · Try Download';return;}
     w.story.pics.push(pic);
-    if(!explore.commit()){w.story.pics.pop();el('photo-status').textContent='Storage full';return;}
+    if(!explore.commit(0,w.owned.includes('frame')&&!w.life.photo)){w.story.pics.pop();el('photo-status').textContent='Storage full';return;}
     shot();
     el('photo-status').textContent='Saved · '+w.story.pics.length+'/6';
   }
   function gallery(){
     close();clear();body.replaceChildren();if(!album.open)album.showModal();
     const title=document.createElement('p');title.textContent='Private album · '+w.story.pics.length+'/6 · Build a Snapshot frame to display a favourite at home.';body.append(title);
+    if(w.owned.includes('frame')&&w.life.photo){
+      const cycle=document.createElement('button');cycle.textContent='Rotate saved photos at home';
+      cycle.onclick=()=>{const old=w.life.photo;w.life.photo='';if(!explore.commit(0,true))w.life.photo=old;gallery();};
+      body.append(cycle);
+    }
     w.story.pics.forEach((pic,i)=>{
       const img=document.createElement('img');img.src=pic;img.alt='Memory '+(i+1);body.append(img);
       const button=(text,fn)=>{const b=document.createElement('button');b.textContent=text;b.onclick=fn;body.append(b);};
@@ -75,7 +80,8 @@ export function photos({explore,renderer,camera,cat,scene,current,clear,announce
         else{album.close();announce('Framed at home');}
       });
       button('Delete',()=>{if(confirm('Delete this album photo?')){
-        w.story.pics.splice(i,1);if(!explore.commit())w.story.pics.splice(i,0,pic);gallery();
+        const old=w.life.photo;if(old===pic)w.life.photo='';
+        w.story.pics.splice(i,1);if(!explore.commit(0,w.owned.includes('frame'))){w.life.photo=old;w.story.pics.splice(i,0,pic);}gallery();
       }});
     });
   }

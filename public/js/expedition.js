@@ -1,3 +1,4 @@
+import {crossing} from './crossing.js';
 import {wilds} from './wilds.js';
 import {mealPosition,stairs,stairHeight,stairLanding,stairPose} from './island-rules.js';
 import {tokenModel} from './world-models.js';
@@ -243,6 +244,8 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
   const wild=wilds({T,cat,world,renderer,explore,show,announce,clear,actions,enter,leave,dispose,audio,outcome,voyages,
     current:()=>course,pose:poseSnapshot,busy:()=>!!(climb||rest||wild.instincts.crossing||fair.busy||actions.busy)});
   const instinct=wild.instincts;
+  const trips=crossing({T,cat,explore,enter,leave,show,clear,announce,socket,audio,outcome,pose:poseSnapshot,current:()=>course,
+    blocked:()=>!!(climb||rest||instinct.crossing||fair.busy||actions.busy||fair.rideHeight)});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -287,12 +290,13 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     if(course)return;
     poses.release();reset();clear();up=false;floor=cat.surface=0;
     course=trip||makeCourse(T,door,land);
+    if(course.shared)clearPeers();
     if(course.r.id===16)course.music=nav.club.music;
 
     course.scene.add(cat.root,actors);
     for(const p of peers.values())p.model.visible=false;
     const r=course.r;
-    warp({...(trip?.spawn||startPoint(r)),heading:Math.PI,yaw:0,pitch:.4});
+    warp({heading:Math.PI,yaw:0,pitch:.4,...(trip?.spawn||startPoint(r))});
     explore.save();
     cat.root.position.copy(pos);
     document.body.classList.add('in-course');
@@ -306,6 +310,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
   function leave(stopping=false){
     if(!course)return;
     reset();clear();
+    if(course.shared)clearPeers();
     scene.add(cat.root);world.add(actors);
     for(const p of peers.values())p.model.visible=false;
     if(course.r.id===13)village.disconnect();
@@ -336,7 +341,13 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     for(const g of [target,float,chest,...kittens])g.visible=false;
   }
   reset();
+  function clearPeers(){
+    for(const {model} of peers.values()){actors.remove(model);dispose(model);}
+    peers.clear();
+  }
   function peer(data){
+    // Regional traffic should never fill the 16 visible slots in a crew or shop.
+    if(course?.shared?data.course!==course.r.id:data.course===48||data.course===49)return;
     let p=peers.get(data.id);
     const coat=Object.hasOwn(catTypes,data.coat)?data.coat:'smokey';
     if(p&&p.coat!==coat){
@@ -732,7 +743,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
         pos.x=e.x+(e.toX-e.x)*f;pos.z=e.z+(e.toZ-e.z)*f;
       }
     }
-    let mood=rest?.id;
+    let mood=course?.seated?'sit':rest?.id;
     if(!mood&&idle>3){
       mood=skills.idleMood(idle,near);
     }
@@ -897,7 +908,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);trips.stop();wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

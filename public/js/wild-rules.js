@@ -48,6 +48,7 @@ export function validWild(s){
  if(!s||!uint(s.found,31)||!uint(s.hatched,31)||(s.hatched&~s.found)||!Number.isInteger(s.pet)||!uint(s.pet+1,5)||
     (s.pet!==-1&&!(s.hatched&1<<s.pet))||!uint(s.won,63)||!Number.isInteger(s.decor)||!uint(s.decor+1,6)||
     (s.decor!==-1&&!(s.won&1<<s.decor))||!uint(s.sleep,1e9)||!validTime(s.gift))return false;
+ if(s.releasedAt!==undefined&&(!Array.isArray(s.releasedAt)||s.releasedAt.length!==5||!s.releasedAt.every(validTime)))return false;
  if(!['eggs','progress','recover','cache'].every(k=>Array.isArray(s[k])&&s[k].length===5))return false;
  return rescues.every(({i,steps})=>validTime(s.eggs[i])&&(!s.eggs[i]||((s.found&~s.hatched)&1<<i))&&
    uint(s.progress[i],steps.length+1)&&validTime(s.recover[i])&&validTime(s.cache[i])&&
@@ -88,7 +89,7 @@ export function advance(s,op,i,now){
    if(step.cache){s.cache[i]=now+day;return 25;}
    const n=++s.progress[i],end=rescues[i].steps.length;
    if(n===end)s.recover[i]=now+30000;
-   if(n>end){s.recover[i]=0;s.cache[i]=now+hour;return 80;}
+   if(n>end){(s.releasedAt??=Array(5).fill(0))[i]=now;s.recover[i]=0;s.cache[i]=now+hour;return 80;}
    return 0;
  }
  case 'dream':
