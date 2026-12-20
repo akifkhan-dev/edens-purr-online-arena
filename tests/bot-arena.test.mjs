@@ -1188,3 +1188,39 @@ test('Escape and browser denial do not cause repeated pointer requests',()=>{
   const touch=lookHarness(true);touch.control.start();
   assert.equal(touch.state().requests,0);
 });
+
+test('stairs connect both cottage floors continuously with level landings and opposite climbing poses',async()=>{
+  const {stairs,STOREY,stairHeight,stairLanding,stairPose}=await import('../public/js/island-rules.js');
+  let previous=0;
+  for(let i=0;i<=120;i++){
+    const z=stairs.landing*(1-i/60),h=stairHeight(z);
+    assert.ok(h>=previous&&h-previous<.1);
+    previous=h;
+    const up=stairPose(z,false),down=stairPose(z,true);
+    assert.equal(up.pitch,-down.pitch);
+    assert.equal(up.lift,down.lift);
+    if(i===60){assert.equal(h,STOREY/2);assert.ok(up.pitch<-.6);}
+  }
+  for(const up of [false,true]){
+    const {x,z,surface}=stairLanding(up);
+    assert.equal(x,stairs.x);
+    assert.equal(surface,up?STOREY:0);
+    assert.equal(stairHeight(z+7),surface);
+    assert.equal(stairPose(z+7,up).lift,0);
+    assert.ok(Math.abs(z+7)-stairs.run/2>.84);
+  }
+});
+
+test('second floor clears old furniture from the steps and reserves both landings without overwriting edits',async()=>{
+  const {stairs,layoutPlan,freeSpot,pack,unpack}=await import('../public/js/island-rules.js');
+  const room={owned:['deck','walls','roof','pole'],layout:{pole:[16,0,0,0]},hidden:[]};
+  assert.deepEqual(layoutPlan(room).pole,[16,0,0,0]);
+  room.owned.push('loft');
+  assert.ok(layoutPlan(room).pole[0]/2+1.45<stairs.x-stairs.width/2);
+  for(const f of [0,1]){
+    for(const z of [-9,0,9])assert.equal(freeSpot(room,'pole',[16,z,0,f]),false);
+    assert.ok(freeSpot(room,'pole',[0,0,0,f]));
+  }
+  assert.deepEqual(layoutPlan(unpack(pack(room,room.owned))),layoutPlan(room));
+  assert.deepEqual(room.layout.pole,[16,0,0,0]);
+});

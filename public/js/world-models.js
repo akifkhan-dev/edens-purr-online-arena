@@ -98,10 +98,10 @@ export function batch(T,parent){
 export function landmarks(T,root,id,course){
   const put=(name,x,z,size,yaw=0,y=.05)=>place(root,name,x,y,z,size,yaw);
   const points=[
-    [['deer',-9,-8,2.2,.3],['hedgehog',6,7,1.1,-.42],['treehouse',-19,-20,13,.6],['fallen-log',12,-17,[6,2,3],.4],['snowy-owl',12,-17,1.65,.4,1.08],['moss-log-bench',-10,4,[4.4,2,2],.8]],
+    [['deer',-9,-8,4.65,.3],['hedgehog',6,7,.83,-.42],['treehouse',-19,-20,13,.6],['fallen-log',12,-17,[6,2,3],.4],['snowy-owl',12,-17,1.65,.4,1.08],['moss-log-bench',-10,4,[4.4,2,2],.8]],
     [['mine-entrance-tunnel',-17,-16,8,.77],['mine-cart-loaded',-13,-11,2.2,.5],['glowing-mushroom-cluster',7,8,2],['glowing-mushroom-cluster',-6,5,1.7]],
     [['potting-bench',10,-12,3.7],['windmill',-11,-19,14,.3],['garden-shed',14,-18,6,-.32],['market-stall',18,9,4,-.74],['apple-tree',-18,12,8]],
-    [['duck',-5,8,1.1],['fishing-hut',-16,15,6.4,.45],['fishing-boat-small',6,9,3.6,-.7],['lighthouse-small',19,-16,15,-.7],['willow-tree',-21,-6,10],['willow-tree',20,6,9],['wooden-fishing-pier',-13,10,[8,3,4],-.48,-1.9]],
+    [['duck',-5,8,1.88,-.26],['fishing-hut',-16,15,6.4,.45],['fishing-boat-small',6,9,3.6,-.7],['lighthouse-small',19,-16,15,-.7],['willow-tree',-21,-6,10],['willow-tree',20,6,9],['wooden-fishing-pier',-13,10,[8,3,4],-.48,-1.9]],
     [['snowy-cabin',-11,-16,8,.54],['iceberg',15,7,5],['snowman',-8,9,3.4],['dome-tent',12,-10,4.5,-1.1],['campfire',8,-7,1.6],['ice-block',-15,4,3,.23],['ice-block',-12,4,1.7,-.15]],
     [['roman-ruins',-17,-16,[15,11,11],.63],['ruin-archway',15,15,8,-.54],['dead-tree',-19,14,9],['boulder-rock-set',19,-15,2.4]]
   ];

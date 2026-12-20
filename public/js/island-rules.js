@@ -30,12 +30,30 @@ export const sizes={
   kitchen:[4.75,3.05,2.1],hearth:[3.9,3.4,1.7],tank:[3.35,2.15,1.72],
   mat:[5.9,.06,4.2],tv:[3.3,2.16,.45],frame:[3.5,2.36,.41]
 };
+// Dimensions in cottage metres. The two landings face opposite directions.
+export const stairs={x:8.3,width:3.96,run:6.2,landing:4.62,count:13};
+export function stairLanding(up){
+  return {x:stairs.x,z:-7+(up?-1:1)*stairs.landing,surface:up?STOREY:0};
+}
+export function stairHeight(z){
+  return STOREY*Math.min(1,Math.max(0,.5-z/stairs.run));
+}
+// Fit the spine to the slope between front and hind paws. Averaging the
+// heights eases over the lip instead of snapping at the first and last steps.
+export function stairPose(z,descending,scale=1){
+  const reach=.86*scale,front=stairHeight(z-reach),rear=stairHeight(z+reach);
+  const pitch=Math.atan2(front-rear,2*reach);
+  return {pitch:descending?pitch:-pitch,lift:(front+rear)/2-stairHeight(z)+.36*Math.sin(pitch)};
+}
 export const restHeight={bed:.14+sizes.bed[1]*.62,sofa:.14+sizes.sofa[1]*.617,mat:.14+sizes.mat[1]};
 export function edgeDistance(p,id,x,z,angle){
   const dx=p.x-x,dz=p.z-z,c=Math.cos(angle),s=Math.sin(angle),[w,,d]=sizes[id];
   return Math.hypot(Math.max(0,Math.abs(dx*c-dz*s)-w/2),Math.max(0,Math.abs(dx*s+dz*c)-d/2));
 }
 export const furniture={bed:[-5.5,-2.5],pole:[8,-3.5],bowls:[7.5,0],mat:[0,3],sofa:[2.5,-3.5],kitchen:[-7,4.5],hearth:[7.5,4.5],tank:[-8,1.5],tv:[-6,-4.5],frame:[4.5,-4.5]};
+// Keep a walkable aisle beside the rug and both ends of the flight clear.
+const loftFurniture={...furniture,sofa:[2,-4],bowls:[0,-.5],pole:[4.5,-.5],
+  hearth:[-4.5,2],tank:[-8.5,1.5],mat:[.5,3.5],frame:[4,-4.5]};
 const extents=Object.fromEntries(Object.entries(sizes).map(([id,[w,,d]])=>[id,[w/2,d/2]]));
 function footprint(id,[x,z,r,f]){
   const [w,d]=extents[id],angle=r*Math.PI/4,c=Math.cos(angle),s=Math.sin(angle);
@@ -81,12 +99,19 @@ export function layoutPlan(w){
   }
   // Reserve unedited items first. Rehome a conflicting legacy edit at the
   // closest clear half-step. Leave the original requested coordinates intact.
+  const defaults=has('loft')?loftFurniture:furniture;
   const ordered=ids.sort((a,b)=>Number(!!w.layout?.[a])-Number(!!w.layout?.[b]));
   for(const id of ordered){
-    const home=[...furniture[id].map(v=>v*2),0,0];
+    const home=[...defaults[id].map(v=>v*2),0,0];
     const requested=placeOK(w,id,w.layout?.[id])?w.layout[id]:home;
     const fits=p=>{
       const a=footprint(id,p);
+      if(has('loft')&&a.z-a.d<6.6){
+        if(a.x+a.w>stairs.x-stairs.width/2-.2)return false;
+        // Leave a route from the landing into the room.
+        const limit=p[2]%2?4.95:4.45; // A diagonal footprint has empty corners.
+        if(!a.wall&&a.id!=='mat'&&a.x+a.w>limit&&(a.f?-a.z:a.z)+a.d>2.5)return false;
+      }
       if(Math.abs(a.x)+a.w>5*HOME_SCALE-.22||Math.abs(a.z)+a.d>3.15*HOME_SCALE-.26){
         if(!has('estate')||a.f||a.wall||a.z<5.9||Math.abs(a.x)+a.w>5*HOME_SCALE-.22||a.z+a.d>12.25)return false;
         if(garden.some(b=>Math.abs(a.x-b.x)<a.w+b.w&&Math.abs(a.z-b.z)<a.d+b.d))return false;
@@ -105,7 +130,11 @@ export function layoutPlan(w){
       if(!Number.isFinite(cost)){
         // A completely packed, user-rotated room may leave no clear cell.
         // Revert its arrangement to the guaranteed disjoint floor plan.
-        for(const k of ids)plan[k]=[...furniture[k].map(v=>2*v),0,w.layout?.[k]?.[3]||0];
+        for(const k of ids){
+          const f=w.layout?.[k]?.[3]||0,[x,z]=defaults[k];
+          // Mirror the packed floor upstairs so its rear landing stays open.
+          plan[k]=[x*2,f?-2*z:2*z,f?4:0,f];
+        }
         break;
       }
     }

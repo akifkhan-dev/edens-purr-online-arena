@@ -1,6 +1,6 @@
 import {place,batch,hasModel} from './world-models.js';
 import {stats} from './explore-rank.js';
-import {pose,fenceLine} from './island-rules.js';
+import {pose,fenceLine,STOREY,stairs} from './island-rules.js';
 import {sites,plots,HOME_SCALE} from './explore.js';
 
 // Build each prop in local coordinates. Repeated shapes share an instanced draw.
@@ -129,12 +129,11 @@ export function cottage(T,state) {
   root.add(upper);
   // Cottage-local dimensions. Furniture groups carry their own rotation and storey.
   const walls=root.userData.barriers=[];
-  const height=has('loft')?10:5;
+  const height=has('loft')?STOREY+5:5;
   if(has('walls')){
     walls.push([0,-3.15,10.4,.37,0,height]);
     for(const side of [-1,1])walls.push([side*5,0,.37,6.5,0,height]);
   }
-  if(has('loft'))walls.push([0,0,10.4,6.45,4.78,.22]);
   if(has('roof'))walls.push([0,0,11,7,height-.1,.5]);
   if(has('wing'))walls.push([9,-3,6.2,.22,0,4.5],[9,0,6.7,6.8,4.43,.34]);
   if(has('pool'))walls.push([-10,-3,6.5,.22,0,4.86],[-10,0,7,7,4.85,.26]);
@@ -150,7 +149,7 @@ export function cottage(T,state) {
     const [x,z,angle,f]=pose(state,id);
     const group=root.userData[id]=new T.Group();
     // Keep existing furniture coordinates and animation anchors in world units.
-    group.position.set(x/HOME_SCALE,f*5,z/HOME_SCALE);
+    group.position.set(x/HOME_SCALE,f*STOREY,z/HOME_SCALE);
     group.scale.set(1/HOME_SCALE,1,1/HOME_SCALE);group.rotation.y=angle;
     (f?upper:root).add(group);
     // Match the saved footprint and the selected floor, so previews, neighbours
@@ -197,20 +196,33 @@ export function cottage(T,state) {
   }
   if(high){
     const kit=studio(T,upper);
-    kit.box(oak,0,5,0,10.4,.21,6.6);
-    for(const x of [-5,5])for(const z of [-3.2,3.2])kit.box(oak,x,7.45,z,.35,5,.34);
-    for(let i=-5;i<=5;i++)kit.box(cream,i,7.4,-3.15,.99,4.72,.28);
+    const x=stairs.x/HOME_SCALE,w=stairs.width/HOME_SCALE,d=stairs.run/HOME_SCALE,edge=x-w/2;
+    const floor=(a,b,width,depth)=>{
+      kit.box(oak,a,STOREY,b,width,.21,depth);
+      walls.push([a,b,width,depth,STOREY-.11,.22]);
+    };
+    floor((edge-5.2)/2,0,edge+5.2,6.6);
+    for(const s of [-1,1])floor((edge+5.2)/2,s*(6.6+d)/4,5.2-edge,(6.6-d)/2);
+    for(let i=0;i<stairs.count;i++){
+      const h=(i+1)*STOREY/stairs.count;
+      box(i%2?oak:0xb6794c,x,.11+h/2,d*(.5-(i+.5)/stairs.count),w,h,d/stairs.count);
+    }
+    kit.box(oak,edge,STOREY+.8,0,.09,1.6,d);
+    kit.box(oak,x,STOREY+.8,d/2,w,1.6,.09);
+    walls.push([x,0,w,d,0,STOREY+1.7]);
+    for(const x of [-5,5])for(const z of [-3.2,3.2])kit.box(oak,x,STOREY+2.45,z,.35,5,.34);
+    for(let i=-5;i<=5;i++)kit.box(cream,i,STOREY+2.4,-3.15,.99,4.72,.28);
     const front=has('balcony')?6.1:3.2;
     if(has('balcony')){
-      for(let j=-5;j<=5;j++)kit.box(j%2?0xc27e51:0xe0ab6f,j,5,4.68,.98,.18,3.02);
+      for(let j=-5;j<=5;j++)kit.box(j%2?0xc27e51:0xe0ab6f,j,STOREY,4.68,.98,.18,3.02);
       for(const x of [-5,5]){
-        kit.box(oak,x,6,4.7,.16,.18,3.1);
-        kit.box(oak,x,3,6,.27,6,.27);
-        kit.ball(gold,x,6.24,6,.25,.28,.25);
+        kit.box(oak,x,STOREY+1,4.7,.16,.18,3.1);
+        kit.box(oak,x,(STOREY+1)/2,6,.27,STOREY+1,.27);
+        kit.ball(gold,x,STOREY+1.24,6,.25,.28,.25);
       }
     }
-    kit.box(oak,0,6,front,10.4,.15,.15);
-    for(let i=-5;i<=5;i++)kit.box(oak,i,5.5,front,.13,1,.13);
+    kit.box(oak,0,STOREY+1,front,10.4,.15,.15);
+    for(let i=-5;i<=5;i++)kit.box(oak,i,STOREY+.5,front,.13,1,.13);
     kit.finish();
   }
   const tiles=has('lagoon')?[0x146078,0x2aa6ac]:has('plum')?[0x623573,0xa85a98]:[rose,0xd84462];
@@ -265,7 +277,7 @@ export function cottage(T,state) {
     }
     if(has('roof')) {
       const roof=new T.Group();
-      roof.position.y=high?5:0;
+      roof.position.y=high?STOREY:0;
       shell.add(roof);
       const {box,ball,disc,ring,finish}=studio(T,roof);
       // A ridge cap, turned finials and a chimney give the modular roof depth.
@@ -606,7 +618,9 @@ export function cottage(T,state) {
     for(let n=0;n<6;n++)ball(0x6655cd,x+.27*Math.sin(n*1.047),1.1,z+.27*Math.cos(n*1.047),.16,.3,.17);
     ball(gold,x,1.36,z,.15,.18,.15);
   }
-  if(has('nest')&&!place(root,'duck',3.7,.1,6.3,1.76)){
+  const duck=has('nest')&&place(root,'duck',3.7,.1,6.3,1.88);
+  if(duck){duck.scale.x/=HOME_SCALE;duck.scale.z/=HOME_SCALE;}
+  else if(has('nest')){
     disc(0xc57d42,3.7,.24,6.3,1.23,.38,1.23);
     for(let i=0;i<12;i++)ball(0xfdd494,3.7+Math.cos(i*.524),.51,6.3+Math.sin(i*.524),.29,.19,.29);
     ball(gold,3.7,.88,6.3,.73,.74,.7);

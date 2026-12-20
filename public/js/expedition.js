@@ -1,4 +1,4 @@
-import {mealPosition} from './island-rules.js';
+import {mealPosition,stairs,stairHeight,stairLanding,stairPose} from './island-rules.js';
 import {tokenModel} from './world-models.js';
 import {place,landmarks} from './world-models.js';
 import {terrainStep,fitPaws} from './relief.js';
@@ -205,12 +205,19 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   world.add(prize,particles,rainbow,...footprints);
   actors.add(target,float,chest,...kittens);
   const peers=new Map();
-  let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
+  let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,climb,rest,act,extra,bonus,net;
   const pos=cat.position;
   // Save a safe dismount point instead of placing the next session in a cushion.
   if(has('loft')&&[5,STOREY].includes(w().player?.surface)&&Math.abs(pos.x)<5.32*HOME_SCALE&&Math.abs(pos.z+7)<6.23*HOME_SCALE){
     up=true;floor=cat.surface=pos.y=STOREY;cat.root.position.copy(pos);
   }
+  // A save from before the staircase may be inside its new footprint.
+  function clearStairwell(){
+    if(climb||!has('loft')||Math.abs(pos.x-stairs.x)>=stairs.width/2+.83||Math.abs(pos.z+7)>=stairs.run/2+.83)return;
+    const landing=stairLanding(up);
+    pos.set(landing.x,landing.surface,landing.z);cat.root.position.copy(pos);
+  }
+  clearStairwell();
   const actions=catActions(T,actors,cat,audio),poses=poseController(cat);
   const secrets=discoveries({T,world,actions,explore,pos,show,enter,clear,kitten,announce,audio});
   const back=el('back-island'),info=el('course-title');
@@ -317,7 +324,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   window.addEventListener('resize',placeTimer);
   function reset(){
     if(play?.online)net?.emit('race:leave');
-    actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
+    climb=null;actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
     for(const g of [target,float,chest,...kittens])g.visible=false;
   }
   reset();
@@ -669,10 +676,35 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     explore.commit(0,true);announce(crop+' planted');
   }
   el('trip-extra').onclick=()=>{if(extra)plantCrop('Flowers');};
-  el('stairs').onclick=()=>{
-    if(!has('loft'))return;
-    up=!up;rest=null;pos.set(0,up?STOREY:0,-6);cat.velocity.set(0,0,0);
-  };
+  function nearStairs(){
+    if(!has('loft')||cat.isPouncing||fair.rideHeight)return false;
+    const landing=stairLanding(up);
+    return Math.abs(pos.y-landing.surface)<.18&&Math.abs(pos.z-landing.z)<1.24&&
+      Math.abs(pos.x-landing.x)<2.65;
+  }
+  function takeStairs(){
+    if(!nearStairs()||climb)return;
+    const start=stairLanding(up);
+    climb={start:t,from:{x:pos.x,z:pos.z,surface:start.surface,heading:cat.rotationY},
+      align:Math.max(.25,dist(pos,start)/5),startPoint:start,end:stairLanding(!up)};
+    clear();cat.velocity.set(0,0,0);cat.targetRotationY=up?0:Math.PI;
+  }
+  function walkStairs(){
+    const {start,from,startPoint,end,align}=climb;
+    const a=Math.min(1,(t-start)/align),u=Math.min(1,Math.max(0,(t-start-align)/2.6));
+    pos.x=from.x+(startPoint.x-from.x)*a;
+    pos.z=from.z+(startPoint.z-from.z)*a+(end.z-startPoint.z)*u;
+    pos.y=stairHeight(pos.z+7);
+    cat.velocity.set(0,0,0);
+    // Pitch into the slope gradually as the front and rear paws meet the steps.
+    const {pitch,lift}=stairPose(pos.z+7,up,cat.breedScale);
+    const v=cat.visualGroup;
+    v.rotation.order='YXZ';v.rotation.x=pitch;
+    v.position.y+=lift;
+    cat.headGroup.rotation.x-=v.rotation.x*.55;
+    if(u>=1){up=!up;climb=null;cat.hopCount=0;}
+    return pos.y;
+  }
   // Use the sofa's seated posture without moving the player or entering
   // a timed furniture interaction. Idle motion never takes control of yaw.
   let sitting=null;
@@ -770,7 +802,8 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(ripe&&!grown)explore.commit(0,true);
     grown=ripe;
     if(up&&(Math.abs(pos.x)>5.32*HOME_SCALE||pos.z< -7-3.35*HOME_SCALE||pos.z> -7+(has('balcony')?6.23:3.35)*HOME_SCALE))up=false;
-    floor=up?STOREY:course?0:terrainStep(cat);
+    if(climb)moving=true;
+    floor=climb?walkStairs():up?STOREY:course?0:terrainStep(cat);
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
       if(d<=7)floor=.37+.68*Math.min(4,Math.floor(7-d));
@@ -801,18 +834,19 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
       p.model.rotation.y=p.angle;
     }
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
-    el('stairs').hidden=!!rest||!has('loft')||Math.abs(pos.x)>5*HOME_SCALE||Math.abs(pos.z+7)>3.22*HOME_SCALE;
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
     animateCast(course?.scene||world,t,dt);
-    if(!course){hills(t,sun);if(!rest&&!up)fitPaws(cat);}
+    if(!course){hills(t,sun);if(!rest&&!up&&!climb)fitPaws(cat);}
     shown=false;act=null;extra=null;
     target.visible=false;
-    if(course?.prompt)course.prompt();
+    if(climb)panel.hidden=true;
+    else if(course?.prompt)course.prompt();
     else if(play){
       game(course.r);
     }else if(actions.busy||fair.busy){
       panel.hidden=true;
     }else if(rest)show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);
+    else if(!course&&nearStairs())show('Cottage stairs',up?'Go downstairs':'Go upstairs',takeStairs);
     else if(!course&&prize.visible&&dist(prize.position,pos)<3){
       show(crystalName(),'Gather',()=>{
         if(w().weatherClaim===stamp)return;
@@ -839,7 +873,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,get resting(){return !!rest;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return course?.returnPose;},get savePoint(){return rest?.entry||pos;},
+  return {tick,clearStairwell,get climbing(){return !!climb;},get resting(){return !!rest||!!climb;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){

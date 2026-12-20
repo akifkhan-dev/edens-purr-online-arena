@@ -776,7 +776,6 @@
         <button id="nav-open" aria-label="Explore menu" title="Explore menu"><svg viewBox="0 0 24 24"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button>
       </div>
       <div class="trail-bar"><button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
-<button id="stairs" hidden>Switch floor</button>
 <strong id="trail-clue"></strong><span id="storage-warning" role="alert" hidden>Unsaved · Open menu</span><button id="sky-note" hidden></button></div>
     </div>
     <dialog id="navigator" class="eden-window">
@@ -1279,7 +1278,7 @@
         import { movement, blocksView, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
         import {expedition} from './js/expedition.js';
         import {arcades} from './js/explore-rank.js';
-        import {regions,regionAt} from './js/island-rules.js';
+        import {regions,regionAt,stairs} from './js/island-rules.js';
         import { EXPLORE_RADIUS, HOME_SCALE, initExplore, plots, trail } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import {venues,arenaDecor,bouncePad} from './js/venues.js';
@@ -3945,7 +3944,8 @@
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
-                const speed = gameStarted ? this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z) : 0;
+                const speed = !gameStarted ? 0 : this.isLocal && journey?.climbing ? 5.3 :
+                    this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z);
                 const moving=speed>.6 && this.position.y<=(this.surface||0)+.1;
                 const pace=Math.min(1,speed/10);
                 const before=this.stride;
@@ -4488,6 +4488,7 @@
                 scene.remove(homeModel);
                 disposeCatVisualGroup(homeModel);
             }
+            if(state===explore.state)journey?.clearStairwell();
             homeModel=cottage(THREE,state);
             homeModel.userData.design=state;
             scene.add(homeModel);
@@ -4538,7 +4539,7 @@
                 if(party) {club.error('Leave the private room before exploring.');return false;}
                 return !gameStarted && !startPending;
             },
-            position:()=>journey?.returnPose||({surface:localPlayer.surface,x:journey?.savePoint.x??localPlayer.position.x,z:journey?.savePoint.z??localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch}),
+            position:()=>({surface:localPlayer.surface,x:journey?.savePoint.x??localPlayer.position.x,z:journey?.savePoint.z??localPlayer.position.z,heading:localPlayer.rotationY,yaw:camYaw,pitch:camPitch,...journey?.returnPose}),
             view:()=>setExplorerPose({x:0,z:7,yaw:0,pitch:.42,heading:Math.PI}),
             enter(state) {
                 audio.init();
@@ -4632,16 +4633,28 @@
             if(explore.building || explore.browsing || journey?.lens.active) return;
             camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
-            if(input.amount && !localPlayer.isPouncing) {
+            const onStairs=journey.climbing;
+            if(!onStairs && input.amount && !localPlayer.isPouncing) {
                 localPlayer.velocity.x+=input.x*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
                 localPlayer.velocity.z+=input.z*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
                 localPlayer.targetRotationY=Math.atan2(input.x,input.z);
             }
-            useMoves(dt,true);
+            useMoves(dt,!onStairs);
             animateArena(dt);
             journey.release();
             localPlayer.update(dt);
             journey.tick(dt,input.amount>.01||localPlayer.isPouncing);
+            if(onStairs&&!journey.climbing){
+                // Keep the player's orbit unless the landing wall would hide the cat.
+                const {x,y,z}=localPlayer.position;
+                const pivot={x,y:y+1.85,z};
+                const end={x:x-4*Math.sin(camYaw),y:y+2.35,z:z+4*Math.cos(camYaw)};
+                if(physical.limit(scene,pivot,end)<.9){
+                    camYaw=Math.PI/2;
+                    camPitch=.45;
+                }
+                snapView=true;
+            }
             if(!journey.stage)explore.tick(dt,localPlayer.position);
             localPlayer.root.position.copy(localPlayer.position);
             audio.ambience(dt,stars.visible);
@@ -6745,6 +6758,15 @@
                         camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-.12:2.05,0);
                     }else camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
+            } else if (explore.active&&journey?.climbing) {
+                // A side cutaway keeps the paws and the next tread in view
+                // through both storeys. Keep the near plane inside the wall.
+                const p=localPlayer.position,distance=Math.max(8.7,7.8/camera.aspect);
+                const z=Math.max(-10.4,Math.min(-3.6,p.z));
+                camera.position.set(stairs.x+distance,p.y+2.37,z);
+                camera.lookAt(stairs.x,p.y+1.65,z);
+                camera.near=distance-1.32;camera.updateProjectionMatrix();
+                snapView=true;localPlayer.root.visible=true;
             } else if (eyes&&explore.active&&journey?.stage) {
                 const p=localPlayer.position;
                 camera.position.set(p.x,p.y+2.32,p.z);
@@ -6796,6 +6818,7 @@
             remotePlayers.forEach(rp => rp.updateVisibility());
             if(journey&&!journey.stage)journey.reflect();
             renderer.render(journey?.stage||scene, camera);
+            if(journey?.climbing){camera.near=.12;camera.updateProjectionMatrix();}
         }
 
         window.bootStep(5,"Cats and artifacts");

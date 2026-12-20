@@ -3,7 +3,7 @@ import {plazaArt} from './square.js';
 import {eventAt,sites,caches,exhibits,relics,shelves,travel,newAlbum,discovery,newRound,snapshot,contribute} from './festival-rules.js';
 import {festivalArt,campArt,gallery,vehicle,styleHat,wildlife,specimen} from './festival-art.js';
 import {studio} from './island-art.js';
-import {dist,STOREY} from './island-rules.js';
+import {dist} from './island-rules.js';
 import {label} from './willow-art.js';
 const el=id=>document.getElementById(id);
 const timer=n=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0');
@@ -165,7 +165,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     add('Collection book · '+a.seen.length+'/'+exhibits.length,book);
     add('Rides · '+(a.ride<0?'Walking':travel[a.ride][0]),rideMenu);
     add('Nearby cats & photos',socialPage);
-    add('Try the box or toy bench near home. Climb the old oak in the woods, or walk to your cottage entrance to perch on the roof.');
+    add('Try the toy bench near home or climb the old oak in the woods. Build a second floor, then press G or tap Go upstairs by the stairs on the right.');
     add('World events and camp progress rotate every 20 minutes. Compete by fishing through the lake tunnel.');
     scores();
   }
@@ -241,8 +241,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     }
     const options=[[tree,'Old oak','Climb','climb',12],
       [{x:-6,z:6},'A wobbly toy','Swat','swat',3]];
-    if(w.owned.includes('roof'))options.push([{x:0,z:1.4},'Cottage','Rooftop','roof',12]);
-    for(const [p,name,label,id,duration] of options)if(dist(pos,p)<(id==='roof'?1.25:2.6)){
+    for(const [p,name,label,id,duration] of options)if(dist(pos,p)<2.6){
       show(name,label,()=>{
         action=id;actionEnd=t+duration;cat.velocity.set(0,0,0);
         if(id==='climb')pos.set(tree.x,0,tree.z+1.36);
@@ -348,10 +347,9 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
         const f=Math.max(0,age-.22);
         toy.position.set(-6+f*1.7,Math.max(.49,1+1.5*f-4*f*f),6-f*1.6);
       }else{
-        const roof=action==='roof',f=Math.min(1,age/1.1,left/1.1);
-        v.position.y=f*(roof?((w.owned.includes('loft')?2:1)*STOREY+4.32):4.6);
-        if(roof)v.position.z=-3.4*f;
-        else{cat.targetRotationY=Math.PI;cat.paws.forEach((p,i)=>p.rotation.x=-.88+.48*Math.sin(10*t+i*Math.PI));}
+        v.position.y=4.6*Math.min(1,age/1.1,left/1.1);
+        cat.targetRotationY=Math.PI;
+        cat.paws.forEach((p,i)=>p.rotation.x=-.88+.48*Math.sin(10*t+i*Math.PI));
       }
     }else if(swim){
       v.scale.y*=.64;v.position.y=.09*Math.sin(t*6);cat.paws.forEach((p,i)=>p.rotation.x=.75*Math.sin(t*9+i*Math.PI));
@@ -367,7 +365,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     weather=sun.weather;
   }
   function indoorWall(p){return Math.abs(p.x)>3.42&&Math.abs(p.x)<4.9&&Math.abs(p.z+7)<2.8;}
-  return {tick,find,interact,museum,book,camp,get perched(){return action==='roof'||action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
+  return {tick,find,interact,museum,book,camp,get perched(){return action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
     get rideHeight(){return elevation[ride]||0;},get speed(){return travel[ride]?.[2]||1;},get snow(){return weather==='Snow';},
     pose:()=>({mount:ride,style,gesture}),stop(){
       if(cat.headGroup.userData.hat)attach(cat.headGroup,0,'hat',false);

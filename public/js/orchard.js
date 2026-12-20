@@ -1,15 +1,17 @@
 // Every visible piece is an imported static model. Assemble in metres so the
 // same plan works for the editor, a visitor, a shared plot and a full-size cat.
 import {place,batch} from './world-models.js';
-import {HOME_SCALE as S,STOREY as H,pose,sizes,fenceLine} from './island-rules.js';
+import {HOME_SCALE as S,STOREY as H,pose,sizes,fenceLine,stairs} from './island-rules.js';
 import {stats} from './explore-rank.js';
 const pi=Math.PI,side=5*S,back=3.15*S;
 const group=(T,parent)=>{const g=new T.Group();parent.add(g);return g;};
 function part(parent,id,x,y,z,w,h,d,yaw=0){
-  const g=place(parent,id,x,y,z,1,yaw);
+  // Fit living models inside their display space without stretching any axis.
+  const animal=['duck','clownfish','fox','butterfly'].includes(id);
+  const g=place(parent,id,x,y,z,animal?[w,h,d]:1,yaw);
   if(!g)return;
   const dim=g.userData.dim;
-  g.scale.set(w/dim[0],h/dim[1],d/dim[2]);
+  if(!animal)g.scale.set(w/dim[0],h/dim[1],d/dim[2]);
   // Furniture and architectural sections own one explicit footprint each.
   g.userData.passable=true;
   return g;
@@ -42,7 +44,38 @@ export function orchardCottage(T,state){
   if(has('deck'))deck(root,0);
   else for(const sign of [-1,1])part(root,'flower-planter',sign*side,0,back,2.25,1.48,1.3);
   if(high){
-    deck(upper,H);
+    // Frame a real stairwell. Keep the floor and ceiling colliders in sync.
+    const {x,width,run,count}=stairs,edge=x-width/2;
+    const slab=(cx,cz,w,d,n,m)=>{
+      deck(upper,H,cx,cz,w,d,n,m);
+      panel(cx,cz,w,d,H-.16,.2);
+    };
+    slab((edge-10.75)/2,0,edge+10.75,13.65,4,3);
+    for(const s of [-1,1])slab((edge+10.75)/2,s*(13.65+run)/4,10.75-edge,(13.65-run)/2,1,1);
+    const flight=group(T,root),rise=H/count,depth=run/count;
+    flight.name='Oak stairs';
+    for(let i=0;i<count;i++){
+      const z=run/2-depth*(i+.5);
+      part(flight,'modular-floor-tile',x,.13+i*rise,z,width,rise,depth);
+      // A recessed timber riser supports each tread.
+      if(i)part(flight,'modular-pillar',x,.13,z,width-.32,i*rise,depth);
+    }
+    const length=Math.hypot(H,run);
+    for(const side of [edge+.13,x+width/2-.13]){
+      const rail=part(flight,'modular-railing',side,H/2+.52,0,length,1.62,.19,pi/2);
+      if(rail){
+        rail.rotation.order='YXZ';rail.rotation.z=Math.atan2(H,run);
+      }
+      for(const s of [-1,1])part(flight,'modular-pillar',side,s===1?.13:H+.13,s*run/2,.25,1.68,.25);
+    }
+    batch(T,flight);
+    part(upper,'modular-railing',edge,H+.13,0,run,1.61,.2,pi/2);
+    part(upper,'modular-railing',x,H+.13,run/2,width,1.61,.2);
+    panel(edge,0,.2,run,H,1.78);
+    panel(x,run/2,width,.2,H,1.78);
+    // The guided walk owns the stair footprint, including while jumping.
+    panel(x,0,width,run,0,H+1.7);
+
     if(has('walls')){
       // Leave a balcony opening flanked by working window bays.
       for(const s of [-1,1]){
@@ -55,7 +88,6 @@ export function orchardCottage(T,state){
       panel(0,back,5.2,.4,H+H*2.2/3,H*.8/3);
       part(shell,'round-window',0,H+5.03,back+.26,1.38,1.38,.3);
     }
-    panel(0,0,21.5,13.65,H-.16,.2);
     const rail=group(T,upper);
     rail.name='Loft railing';
     const end=has('balcony')?11.65:back;
@@ -288,7 +320,7 @@ export function orchardCottage(T,state){
     garden('wind-chime',4.65,11.7,.87,3.41,1.46,0,1.46);
   }
   if(has('nightbloom'))for(let i=-2;i<=2;i++)garden('fairy-lantern-flower',-5.4+i*.68,5.41,1.47,2.11,1.57);
-  if(has('nest'))garden('duck',3.7,6.3,3.23,2.8,3.32);
+  if(has('nest'))garden('duck',3.7,6.3,2,1.88,2.65,.24);
   if(has('moonarch')){
     garden('garden-arbor',0,10.6,10.65,8.22,3.6);
     garden('bell',0,10.6,1.65,1.74,1.6,0,6.26);

@@ -61,6 +61,7 @@ export function showroom(T,dispose){
         if(['paper','window','lodge','fence','solarium'].includes(id)||roof)keep.add('walls');
         if(['window','paper'].includes(id)){elev=.12;yaw=.08;}
         if(['wing','stall','lodge','solarium'].includes(id))elev=.22;
+        if(id==='loft'){yaw=.66;elev=.86;y=4.3;}
         if(id==='balcony')keep.add('loft');
         if(id==='fence'||id==='solarium'){
           keep.add('roof');keep.add('loft');
