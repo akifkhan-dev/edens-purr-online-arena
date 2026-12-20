@@ -191,7 +191,7 @@ export function town(ctx){
      });
    });
    clocks();
-   if(f.alumni?.length)add('Out in the wild · '+f.alumni.map(k=>k.name).join(' · '));
+   if(f.alumni?.length)add('Visit grown kittens · '+f.alumni.length,()=>{ui.close();ctx.openFamily();});
    if(f.kids.length)add('Family portrait',()=>{if(sceneID()!==-1)leave();portrait=true;familyModels(0,0);photo();lens.portrait=true;});
    else add('Meet Bean at Little Paws in Bellflower Square.');
    add('Back',menu);
@@ -339,7 +339,7 @@ export function town(ctx){
  const leaving=[];
  let retryGoodbye=0;
  function familyModels(t,dt){
-   const id=sceneID(),active=id===-1||id>=41;
+   const id=sceneID(),active=id===-1||id>=41&&id<=43;
    const time=now(),yaw=cat.rotationY;
    while(kids.length<f.kids.length){
      const k=f.kids[kids.length],g=kitten(T,k.colour,k);
@@ -371,7 +371,7 @@ export function town(ctx){
    const i=f.kids.findIndex(k=>time>=adulthood(k));
    if(i>=0&&t>=retryGoodbye&&!leaving.length&&!explore.browsing){
      const k=f.kids[i],g=kids[i];
-     if(save(()=>graduate(f,i))){
+     if(save(()=>graduate(f,i,time))){
        kids.splice(i,1);world.add(g);
        const angle=Math.atan2(g.position.x-pos.x,g.position.z-pos.z);
        leaving.push({g,angle,slot:i,age:0,base:g.position.y});

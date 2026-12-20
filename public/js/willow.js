@@ -21,8 +21,12 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   }
   function change(patch,points=0,rebuild=false){
     if(points<0&&w.points< -points){add('You need '+(-points)+' house points.');return false;}
-    const before={...s};Object.assign(s,patch);
+    const before={...s},hatch=explore.state.wild;
+    const active=hatch?.pet;
+    if(hatch&&patch.active>=0)hatch.pet=-1;
+    Object.assign(s,patch);
     if(explore.commit(points,rebuild))return true;
+    if(hatch)hatch.pet=active;
     Object.assign(s,before);announce('Unable to save. Check this slot.');return false;
   }
   function done(text){ui.close();announce(text);}

@@ -161,6 +161,7 @@ export function writeSlot(storage,key,expected,next){
   }
 }
 
+import {validWild} from './wild-rules.js';
 export function readWorld(value) {
   const w=JSON.parse(value);
   if (w?.version!==1 || !Number.isSafeInteger(w.points) || w.points<0 ||
@@ -172,6 +173,7 @@ export function readWorld(value) {
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
   if(!validLegend(w.legend))throw Error('Invalid chapter history');
+  if(!validWild(w.wild))throw Error('Invalid wildlife progress');
   if(!validFamily(w.family))throw Error('Invalid family record');
   if(!validStory(w.story))throw Error('Invalid calendar or album');
   if(!validHaven(w.haven))throw Error('Invalid garden or skills');
@@ -800,7 +802,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('navigator').open||el('orbit').open||el('pocket').open||el('borough').open||el('screening').open||el('circle').open||el('memories').open||el('almanac').open||el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('field-notes').open||el('navigator').open||el('orbit').open||el('pocket').open||el('borough').open||el('screening').open||el('circle').open||el('memories').open||el('almanac').open||el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

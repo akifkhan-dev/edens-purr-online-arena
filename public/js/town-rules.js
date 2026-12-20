@@ -33,9 +33,14 @@ export function validWallet(a){
  Array.isArray(a.done)&&a.done.length===6&&a.done.every(n=>int(n))&&
  (t===null||t&&int(t.job,5)&&int(t.step,jobs[t.job][1].length-1)&&int(t.ready,1e14));
 }
+function validHistory(k){
+ const optional=(key,max)=>k[key]===undefined||Number.isSafeInteger(k[key])&&k[key]>=0&&k[key]<=max;
+ return optional('job',2)&&optional('lastVisit',1e14)&&optional('leftAt',1e14)&&optional('tricks',7)&&optional('bond',20)&&
+   (k.guardian===undefined||typeof k.guardian==='string'&&k.guardian.length<=18);
+}
 export function validFamily(f){
  return f===undefined||!!f&&validWallet(f.practice)&&Array.isArray(f.kids)&&f.kids.length<=4&&
- (f.alumni===undefined||Array.isArray(f.alumni)&&f.alumni.length<=64&&f.alumni.every(a=>a&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=18&&[a.colour,a.patch,a.pattern].every((x,i)=>Number.isInteger(x)&&x>=0&&x<=(i===2?2:16777215))))&&
+ (f.alumni===undefined||Array.isArray(f.alumni)&&f.alumni.length<=64&&f.alumni.every(a=>a&&validHistory(a)&&typeof a.name==='string'&&a.name.length>0&&a.name.length<=18&&[a.colour,a.patch,a.pattern].every((x,i)=>Number.isInteger(x)&&x>=0&&x<=(i===2?2:16777215))))&&
  f.kids.every((k,i)=>k&&(k.guardian===undefined||typeof k.guardian==='string'&&k.guardian.length<=18)&&typeof k.name==='string'&&k.name.length>0&&k.name.length<=18&&
  [k.colour,k.patch,k.pattern,k.parent+1,k.tricks,k.bond,k.born,k.next].every((n,j)=>Number.isSafeInteger(n)&&n>=0&&n<=[16777215,16777215,2,i,7,20,1e14,1e14][j])&&Number.isInteger(k.parent))&&
  Number.isInteger(f.active)&&f.active>=-1&&f.active<f.kids.length;
@@ -85,9 +90,11 @@ export function countdown(k,now){
  const left=Math.max(0,Math.ceil((adulthood(k)-now)/1000));
  return [Math.floor(left/3600),Math.floor(left/60)%60,left%60].map(n=>String(n).padStart(2,'0')).join(':');
 }
-export function graduate(f,i){
+export function graduate(f,i,time=Date.now()){
  const k=f.kids[i];
- f.alumni=[...(f.alumni||[]),{name:k.name,colour:k.colour,patch:k.patch,pattern:k.pattern}].slice(-64);
+ f.alumni=[...(f.alumni||[]),{name:k.name,colour:k.colour,patch:k.patch,pattern:k.pattern,
+   guardian:k.guardian||f.kids[k.parent]?.name||'Your cat',bond:k.bond,tricks:k.tricks,
+   leftAt:Math.floor(time),job:((f.alumni?.at(-1)?.job??-1)+1)%3}].slice(-64);
  f.kids.splice(i,1);
  for(const sibling of f.kids){
    if(sibling.parent===i){sibling.guardian=k.name;sibling.parent=-1;}

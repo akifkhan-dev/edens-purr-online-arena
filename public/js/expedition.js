@@ -1,3 +1,4 @@
+import {wilds} from './wilds.js';
 import {mealPosition,stairs,stairHeight,stairLanding,stairPose} from './island-rules.js';
 import {tokenModel} from './world-models.js';
 import {place,landmarks} from './world-models.js';
@@ -161,7 +162,7 @@ function land(T,r,course=false){
 
 import {mountMaineCoon} from './maine-coon.js';
 import {kitten,animateCast} from './creatures.js';
-export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,restView,mealView,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
+export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,explore,warp,restView,mealView,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
@@ -237,8 +238,11 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
   const extras=afterglow({T,world,actions,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
-  const borough=town({T,dispose,audio,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
+  const borough=town({openFamily:()=>wild.openFamily(),T,dispose,audio,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
   const nav=navigation({T,world,cat,explore,kitten,audio,show,jump,clear,announce,low,peers,socket,current:()=>course,fair,borough,lens:extras.lens});
+  const wild=wilds({T,cat,world,renderer,explore,show,announce,clear,actions,enter,leave,dispose,audio,outcome,voyages,
+    current:()=>course,pose:poseSnapshot,busy:()=>!!(climb||rest||wild.instincts.crossing||fair.busy||actions.busy)});
+  const instinct=wild.instincts;
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -281,7 +285,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   }
   function enter(door,trip){
     if(course)return;
-    reset();clear();up=false;floor=cat.surface=0;
+    poses.release();reset();clear();up=false;floor=cat.surface=0;
     course=trip||makeCourse(T,door,land);
     if(course.r.id===16)course.music=nav.club.music;
 
@@ -294,6 +298,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     document.body.classList.add('in-course');
     el('take-drop').hidden=true;
     view(r.id);
+    back.textContent=course.private?(course.dream?'Wake up':'Go back'):'Back to island';
     info.textContent=trip?r.name:names[r.id]+' · '+r.game;
     el('course-help').textContent=r.hint;
     transition();poseTime=0;
@@ -309,7 +314,10 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     dispose(course.scene);course=null;
     document.body.classList.remove('in-course');
     if(!stopping){
-      floor=cat.surface=0;warp(pose);cat.root.position.copy(pos);
+      warp(pose);
+      up=pose.surface===STOREY&&has('loft');
+      if(up)pos.y=cat.surface=STOREY;
+      floor=cat.surface;cat.root.position.copy(pos);
       transition();poseTime=0;
     }
   }
@@ -324,7 +332,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   window.addEventListener('resize',placeTimer);
   function reset(){
     if(play?.online)net?.emit('race:leave');
-    climb=null;actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
+    instinct.cancel();climb=null;actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
     for(const g of [target,float,chest,...kittens])g.visible=false;
   }
   reset();
@@ -426,6 +434,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   }
   let lastHeading=0,poseSent=0;
   function sendPose(){
+    if(course?.private)return;
     net?.volatile.emit('field:pose',{x:pos.x,z:pos.z,y:pos.y,angle:cat.rotationY,course:course?.r.id??-1,...fair.pose(),dance:nav.club.playing});
   }
   let shown=false;
@@ -802,8 +811,8 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(ripe&&!grown)explore.commit(0,true);
     grown=ripe;
     if(up&&(Math.abs(pos.x)>5.32*HOME_SCALE||pos.z< -7-3.35*HOME_SCALE||pos.z> -7+(has('balcony')?6.23:3.35)*HOME_SCALE))up=false;
-    if(climb)moving=true;
-    floor=climb?walkStairs():up?STOREY:course?0:terrainStep(cat);
+    if(climb||instinct.crossing)moving=true;
+    floor=climb?walkStairs():instinct.crossing?instinct.balance(t):up?STOREY:course?course.surface?.(pos)??0:terrainStep(cat);
     if(area?.id===5){
       const d=Math.max(Math.abs(pos.x-area.x),Math.abs(pos.z-area.z));
       if(d<=7)floor=.37+.68*Math.min(4,Math.floor(7-d));
@@ -835,18 +844,20 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     }
     climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
+    wild.tick(t,dt,moving,!rest&&!up&&!climb&&!instinct.crossing&&!fair.busy&&!actions.busy&&!fair.rideHeight);
     animateCast(course?.scene||world,t,dt);
     if(!course){hills(t,sun);if(!rest&&!up&&!climb)fitPaws(cat);}
     shown=false;act=null;extra=null;
     target.visible=false;
-    if(climb)panel.hidden=true;
+    if(climb||instinct.crossing)panel.hidden=true;
     else if(course?.prompt)course.prompt();
     else if(play){
       game(course.r);
     }else if(actions.busy||fair.busy){
       panel.hidden=true;
-    }else if(rest)show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);
+    }else if(rest){if(!wild.sleeping(rest,t))show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);}
     else if(!course&&nearStairs())show('Cottage stairs',up?'Go downstairs':'Go upstairs',takeStairs);
+    else if(!course&&wild.interact()){ /* Field interaction owns the prompt. */ }
     else if(!course&&prize.visible&&dist(prize.position,pos)<3){
       show(crystalName(),'Gather',()=>{
         if(w().weatherClaim===stamp)return;
@@ -873,7 +884,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,clearStairwell,get climbing(){return !!climb;},get resting(){return !!rest||!!climb;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
+  return {tick,clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -886,7 +897,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

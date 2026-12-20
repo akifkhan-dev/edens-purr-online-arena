@@ -3,6 +3,10 @@ import path from 'node:path';
 
 const REQUIRED_FILES = [
   'public/js/orchard.js',
+  'public/js/wilds.js',
+  'public/js/wild-rules.js',
+  'public/js/reverie.js',
+  'public/js/instincts.js',
   'public/models/cottage.glb',
   'public/js/solids.js',
   'public/js/scenery-physics.js',

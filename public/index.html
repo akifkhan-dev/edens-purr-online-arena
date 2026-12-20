@@ -776,6 +776,7 @@
         <button id="nav-open" aria-label="Explore menu" title="Explore menu"><svg viewBox="0 0 24 24"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button>
       </div>
       <div class="trail-bar"><button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
+<button id="cat-senses" aria-keyshortcuts="Q" aria-pressed="false" title="Follow scents">Senses · Q</button><span id="scent-tip" hidden></span>
 <strong id="trail-clue"></strong><span id="storage-warning" role="alert" hidden>Unsaved · Open menu</span><button id="sky-note" hidden></button></div>
     </div>
     <dialog id="navigator" class="eden-window">
@@ -794,6 +795,7 @@
       </section><h3>Home & friends</h3><section><button id="go-home">Go home</button>
 <button id="open-builder">Cat house</button>
 <button id="pets-open">Companions · Release or swap</button>
+<button id="wild-open">Field notes · Eggs &amp; wildlife</button>
 <button id="kittens-open">My kittens</button>
 <button id="open-neighbors">Neighbors</button>
 <button id="friends-open">Friends</button>
@@ -804,6 +806,12 @@
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
 <button id="leave-world">Save &amp; exit</button></section>
       <small id="save-status" role="status"></small>
+    </dialog>
+    <dialog id="field-notes" class="eden-window extras" aria-labelledby="field-title">
+      <form method="dialog"><button aria-label="Close field notes">×</button></form>
+      <h2 id="field-title">Field notes</h2>
+      <nav aria-label="Field notes"><button>Eggs</button><button>Rescue</button><button>Family</button><button>Dreams</button><button>Senses</button></nav>
+      <output></output><section></section>
     </dialog>
     <dialog id="pocket" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2></h2><section></section></dialog>
     <dialog id="orbit" aria-label="Quick actions"><form method="dialog"><button aria-label="Close actions">×</button></form></dialog>
@@ -3944,7 +3952,7 @@
                 this.visualGroup.position.set(0, 0, 0);
                 this.visualGroup.rotation.z = 0;
                 const superScale = (this.isLocal ? superpowerActiveTimer : this.superpowerTimer) > 0 ? 1.55 : 1;
-                const speed = !gameStarted ? 0 : this.isLocal && journey?.climbing ? 5.3 :
+                const speed = !gameStarted ? 0 : this.isLocal && journey?.guided ? 5.3 :
                     this.networkSpeed ?? Math.hypot(this.velocity.x, this.velocity.z);
                 const moving=speed>.6 && this.position.y<=(this.surface||0)+.1;
                 const pace=Math.min(1,speed/10);
@@ -4562,7 +4570,7 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                journey=expedition({T:THREE,catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,mealView:(x,y,z,yaw,bx,bz)=>{
+                journey=expedition({T:THREE,poseSnapshot:()=>({x:localPlayer.position.x,z:localPlayer.position.z,heading:localPlayer.rotationY,surface:localPlayer.surface,yaw:camYaw,pitch:camPitch}),catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,mealView:(x,y,z,yaw,bx,bz)=>{
                     const pivot={x,y:y+1.53,z};
                     let best;
                     // Pick a side angle with room for both the tail and the dish.
@@ -4634,12 +4642,12 @@
             camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
             const onStairs=journey.climbing;
-            if(!onStairs && input.amount && !localPlayer.isPouncing) {
+            if(!journey.guided && input.amount && !localPlayer.isPouncing) {
                 localPlayer.velocity.x+=input.x*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
                 localPlayer.velocity.z+=input.z*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
                 localPlayer.targetRotationY=Math.atan2(input.x,input.z);
             }
-            useMoves(dt,!onStairs);
+            useMoves(dt,!journey.guided);
             animateArena(dt);
             journey.release();
             localPlayer.update(dt);
@@ -6345,7 +6353,7 @@
             KeyB: () => { if(explore.active)document.getElementById('open-builder').click(); },
             KeyH: () => { if(explore.active)document.getElementById('go-home').click(); },
             KeyT: () => { if(explore.active)document.getElementById('trail').click(); },
-            KeyQ: activateTopScorerSuperpower,
+            KeyQ: () => explore.active ? journey?.senses() : activateTopScorerSuperpower(),
             KeyR: () => { camYaw=Math.PI-localPlayer.targetRotationY;camPitch=.38;eyePitch=.07; }
         };
         window.addEventListener('keydown', e => {

@@ -72,6 +72,7 @@ export function mountMaineCoon(T,cat,cfg,colors){
     });
     uniforms.look.value.set(head.rotation.x,head.rotation.y,head.rotation.z,head.position.y/scale-.521);
     uniforms.cover.value=(head.userData.hat||cat.hatMesh?.visible&&!['crown','beret'].includes(cat.hatKey))?1:0;
+    uniforms.instinct.value.fromArray(cat.instinct||standing);
     uniforms.motion.value.fromArray(cat.motion||standing);
     uniforms.home.value.fromArray(cat.homePose||standing);
     const w=tailMesh.morphTargetInfluences;
@@ -84,7 +85,7 @@ export function mountMaineCoon(T,cat,cfg,colors){
 // neck and tail regions in the original metre coordinates so there are no seams.
 const poseShader=`
 uniform float cover;
-uniform vec4 strideAngle, lift, look, flick, home, motion;
+uniform vec4 strideAngle, lift, look, flick, home, motion, instinct;
 varying vec3 furPos;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec3 poseCat(vec3 p) {
@@ -99,6 +100,12 @@ vec3 poseCat(vec3 p) {
   vec2 shoulder=vec2(.25,mix(-.085,.305,front));
   p.yz=shoulder+turn(arm*leg)*(p.yz-shoulder);
   p.y+=height*leg;
+  // Orient the exposed ear tips independently and fluff the plume on surprise.
+  float tip=(1.-cover)*smoothstep(.574,.64,bind.y)*smoothstep(.26,.34,bind.z);
+  p.x+=tip*instinct.x*.026;
+  p.z+=tip*instinct.x*sign(bind.x-.017)*.018;
+  p.x*=1.+.52*plume*instinct.y;
+  p.y+=plume*instinct.y*(.055+.12*(bind.y-.36));
   // Fold tall tufts under a closed brim before applying the head transform.
   float ear=cover*smoothstep(.551,.594,p.y)*smoothstep(.255,.31,p.z);
   p.y=mix(p.y,min(p.y,.564)+.055*max(0.,p.y-.564),ear);
@@ -200,7 +207,7 @@ export function showcaseMotion(cat,time){
 
 function coatShader(T,material,breed,palette){
  const u={breed:{value:breed},cover:{value:0}};
- for(const id of ['strideAngle','lift','look','flick','home','motion'])u[id]={value:new T.Vector4()};
+ for(const id of ['strideAngle','lift','look','flick','home','motion','instinct'])u[id]={value:new T.Vector4()};
  ['coat','bib','furPatch','accent','iris','otherIris'].forEach((k,i)=>u[k]={value:new T.Color(palette[i])});
  material.customProgramCacheKey=()=>'maine-coon-v1';
  material.onBeforeCompile=s=>{

@@ -1224,3 +1224,97 @@ test('second floor clears old furniture from the steps and reserves both landing
   assert.deepEqual(layoutPlan(unpack(pack(room,room.owned))),layoutPlan(room));
   assert.deepEqual(room.layout.pole,[16,0,0,0]);
 });
+
+test('five nursery clocks continue offline, unlock exactly once and permit swapping or resting',async()=>{
+  const {nests,advance,validWild,freshWild,eggPhase,hour,remaining}=await import('../public/js/wild-rules.js');
+  const time=1800000000000;
+  let s=freshWild();
+  assert.deepEqual(nests.map(e=>e.h),[.5,2,6,12,24]);
+  for(const {i,h} of nests){
+    assert.equal(advance(s,'pet',i,time),null);
+    assert.equal(advance(s,'nest',i,time),null);
+    assert.equal(advance(s,'find',i,time),0);
+    assert.equal(advance(s,'find',i,time),null);
+    assert.equal(eggPhase(s,i,time),'carried');
+    assert.equal(advance(s,'nest',i,time),0);
+    assert.equal(s.eggs[i],time+h*hour);
+  }
+  assert.equal(remaining(s.eggs[4]-time),'24:00:00');
+  s=JSON.parse(JSON.stringify(s));
+  for(const {i,h} of nests){
+    const ready=time+h*hour;
+    assert.equal(eggPhase(s,i,ready-1),'incubating');
+    assert.equal(advance(s,'hatch',i,ready-1),null);
+    assert.equal(eggPhase(s,i,ready),'ready');
+    assert.equal(advance(s,'hatch',i,ready),40);
+    assert.equal(advance(s,'hatch',i,ready),null);
+    assert.equal(s.pet,i);assert.ok(validWild(s));
+  }
+  advance(s,'pet',0,time);assert.equal(s.pet,0);
+  advance(s,'pet',0,time);assert.equal(s.pet,-1);
+  assert.equal(s.hatched,31);
+});
+
+test('wildlife encounters persist through recovery, release and daily gift cooldowns',async()=>{
+  const {rescues,advance,validWild,freshWild,rescueStep,hour,day}=await import('../public/js/wild-rules.js');
+  let s=freshWild();
+  const time=1800000000000;
+  for(const {i,steps} of rescues){
+    for(const step of steps){
+      assert.equal(rescueStep(s,i,time).label,step.label);
+      assert.equal(advance(s,'rescue',i,time),0);
+      assert.ok(validWild(s));
+    }
+    s=JSON.parse(JSON.stringify(s));
+    assert.equal(rescueStep(s,i,time+29999).waiting,true);
+    assert.equal(advance(s,'rescue',i,time+29999),null);
+    const release=time+30000;
+    assert.equal(advance(s,'rescue',i,release),80);
+    assert.equal(advance(s,'rescue',i,release+hour-1),null);
+    assert.equal(advance(s,'rescue',i,release+hour),25);
+    assert.equal(advance(s,'rescue',i,release+hour+day-1),null);
+    assert.equal(advance(s,'rescue',i,release+hour+day),25);
+    assert.ok(validWild(s));
+  }
+});
+
+test('grown kittens remember their guardian, learned tricks, profession and visits across saves',async()=>{
+  const {graduate,wallet,validFamily}=await import('../public/js/town-rules.js');
+  const {grown,day}=await import('../public/js/wild-rules.js');
+  const f={kids:[],practice:wallet(),active:-1};
+  const time=1800000000000;
+  for(let i=0;i<3;i++){
+    f.kids.push({name:'Mochi '+i,colour:12,patch:24,pattern:2,guardian:'Eve',bond:8,tricks:4});
+    graduate(f,0,time);
+    const k=JSON.parse(JSON.stringify(f.alumni[i]));
+    assert.equal(k.job,i);
+    assert.equal(grown(k,i).guardian,'Eve');
+    assert.match(grown(k,i).memory,/bow/);
+    assert.equal(grown(k,i).due,time+day);
+    k.lastVisit=time+day;
+    assert.equal(grown(k,i).due,time+4*day);
+  }
+  assert.ok(validFamily(f));
+  f.alumni[0].job=3;assert.equal(validFamily(f),false);
+});
+
+test('dream keepsakes cannot be equipped early or award points twice and old slots still load',async()=>{
+  const {newWorld,readWorld}=await import('../public/js/explore.js');
+  const {advance,dreams,day,freshWild}=await import('../public/js/wild-rules.js');
+  const w=newWorld('Old cottage');
+  assert.equal(readWorld(JSON.stringify(w)).wild,undefined);
+  const s=w.wild=freshWild();
+  for(const i of dreams.keys()){
+    assert.equal(advance(s,'display',i,day),null);
+    assert.equal(advance(s,'dream',i,day),65);
+    assert.equal(advance(s,'dream',i,day),0);
+    assert.equal(advance(s,'display',i,day),0);
+    assert.equal(s.decor,-1);
+  }
+  assert.equal(advance(s,'gift',0,day),15);
+  assert.equal(advance(s,'gift',0,day+1),null);
+  assert.deepEqual(readWorld(JSON.stringify(w)).wild,s);
+  for(const patch of [{found:32},{hatched:1},{eggs:[0]},{pet:null},{decor:9},{progress:[1,3,5,3,1]},{cache:[1,0,0,0,0]}]){
+    assert.throws(()=>readWorld(JSON.stringify({...w,wild:{...s,...patch}})),/wildlife/);
+  }
+});

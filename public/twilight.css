@@ -68,3 +68,14 @@ body.counting #course-hud{z-index:41}
  #navigator #leave-world{grid-column:span 2}
 }
 #storage-warning{background:#8d3043;color:#fff;padding:7px 12px;border-radius:15px;font-size:12px}
+
+/* Keep the interface in colour when following a scent. */
+#game-canvas.feline-sense {filter:saturate(.47) contrast(1.08)}
+#wander #cat-senses {background:#184b50;color:#bdfdf3}
+#wander #cat-senses[aria-pressed=true] {background:#9ff4e0;color:#103e45}
+#scent-tip {max-width:min(87vw,370px);border-left:4px solid #98ffdb;padding:6px 12px;background:#211c3ae8;color:#fffbea;border-radius:6px 17px 17px 6px;font-size:12px}
+#field-notes nav {display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 14px}
+#field-notes nav button {font-size:12px;background:#f1dfd1;color:#492f42;border-radius:14px;padding:8px 10px;font-weight:800}
+#field-notes nav button[aria-pressed=true]{background:#392d50;color:#ffe69d}
+#field-notes section button:hover{background:#175253}
+#field-notes output {font-weight:bold;color:#874e35}

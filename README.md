@@ -69,6 +69,18 @@ The top bar shows the current region, weather and level. The location opens the 
 - **Hide & seek** needs 2–8 online players on the same regional server. Join at the square. Once the second player joins there are ten seconds to hide and 45 seconds to search. The seeker presses Search within 3.8 metres of each hider. Leaving the square withdraws you. The server checks positions and deadlines using the same reported movement as the other multiplayer activities.
 - Chapter choices, voice settings and star rewards use local save slots. A storage warning means the latest changes have not been saved. Check the status in the menu before closing. Restore in the slot list rolls back to the previous recovery copy.
 
+### Field notes and feline senses
+
+In Explore, open **Home & friends → Field notes**. Select a trail, then follow the coloured paw prints and compass. **Q** or **Senses** toggles the view. Use **G** or tap the action when you arrive. Paw prints point toward a destination, so steer around obstacles along the way.
+
+- **Family** lets you visit grown kittens in their new homes. They remember their guardian and tricks, and become lake fishers, village bakers or treasure hunters. Look for a visitor at your cottage one day after a kitten leaves, then three days after each welcome.
+- **Eggs** tracks five discoveries. Bring them to the cushions on your cottage floor. Once incubation starts, Woodland takes 30 minutes, Ocean 2 hours, Crystal 6 hours, Celestial 12 hours and Dragon 24 hours, including time offline. Hatch them at home and pick one travelling companion.
+- **Rescues** lead to a trapped fox, scattered ducklings, a stranded squirrel, an injured owl and a lost deer. Allow 30 seconds for recovery before release. Return after an hour to hunt for a gift, then once a day.
+- **Dreams** appear eight seconds into every other cat bed nap, starting with the first. Enter with **G**, follow three clues and wake up on the floor where you started. Each of the six dreams unlocks a different decoration. Choose one to display at home.
+- **Instincts** guide your cat's ears, gaze and reactions to wildlife. Try catching a falling leaf, swatting yarn off the table and walking the fence at the Sunflower Fields play garden. After exploring away from home, look for a feather near the cottage.
+
+Field notes progress belongs to the current local Explore save. Family visits and dreams are private. Reloading during a visit or dream returns you to the island.
+
 ### Bellflower Square and family life
 
 In Explore, choose **Town & family → Visit Bellflower Square**. You can also travel from Willow Village. Approach the counter and press **Visit**. Use **Town → Town directory** to mark a shop with a gold ring.

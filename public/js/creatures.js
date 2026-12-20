@@ -42,18 +42,14 @@ function gait(g,animate){
   };
 }
 export const companionModels=['rabbit','low-poly-dragon','fox','bee','penguin','butterfly'];
-function companion(T,id){
-  const g=new T.Group(),body=new T.Group();g.add(body);
-  const height=[1.31,1.26,1.18,.72,1.26,.88][id];
-  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:id===2?-.65:id===3?-1.45:0);
-  if(!model)return null;
-  g.name=companionModels[id];
+// Unrigged models share a foot cycle based on actual distance travelled.
+function limbMotion(model,id){
   const h=id===5?model.userData.dim[0]:model.userData.dim[1];
   const flutter={value:0},step={value:0};
   for(const part of model.children){
     const mat=part.material=part.material.clone();
     mat.userData.worldShared=false;
-    mat.customProgramCacheKey=()=>'companion-'+id;
+    mat.customProgramCacheKey=()=>'companion-'+id+'-'+h;
     mat.onBeforeCompile=s=>{
       Object.assign(s.uniforms,{flutter,stepPhase:step});
       s.vertexShader='uniform float flutter, stepPhase;\n'+s.vertexShader.replace('#include <begin_vertex>',`
@@ -75,6 +71,25 @@ function companion(T,id){
       `);
     };
   }
+  return {step,flutter};
+}
+export function walkingAnimal(model){
+  if(!model?.userData.dim)return;
+  const duck=model.name==='duck';
+  const {step}=limbMotion(model,duck?4:2);
+  gait(model,(t,phase,stride,delay)=>{
+    step.value=Math.sin(phase)*stride;
+    model.rotation.z=(duck?.12:.035)*step.value+.018*Math.sin(2*t+delay);
+    model.rotation.x=.032*Math.cos(phase)*stride;
+  });
+}
+function companion(T,id){
+  const g=new T.Group(),body=new T.Group();g.add(body);
+  const height=[1.31,1.26,1.18,.72,1.26,.88][id];
+  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:id===2?-.65:id===3?-1.45:0);
+  if(!model)return null;
+  g.name=companionModels[id];
+  const {step,flutter}=limbMotion(model,id);
   gait(g,(t,phase,stride,delay)=>{
     const beat=Math.sin(phase),idle=Math.sin(t*2.2+delay);
     step.value=beat*stride;flutter.value=Math.sin(t*(id===3?31:id===1?8:13)+delay);
