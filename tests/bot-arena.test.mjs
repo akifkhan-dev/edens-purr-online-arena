@@ -1407,3 +1407,53 @@ test('each rooftop is landable, missed jumps catch within one metre and never li
    assert.equal(landing({x,y,z},y+.1,2),undefined);
  }
 });
+
+test('Pip rotates stock and can only charge for a find once',async()=>{
+ const {freshTrail,schedule,quote,day}=await import('../public/js/trail-rules.js');
+ const seen=new Set(),places=new Set();
+ for(let n=0;n<120;n++){
+   const ms=(20430+n)*day,a=schedule(ms),i=a.stock[0],s=freshTrail();
+   assert.deepEqual(schedule(ms+day-1).stock,a.stock);
+   assert.equal(new Set(a.stock).size,5);places.add(a.place);
+   a.stock.forEach(id=>seen.add(id));
+   assert.equal(quote(s,ms,i,0),false);
+   assert.equal(quote(s,ms,i,90),true);
+   assert.equal(quote(s,ms,i,90),false);
+   assert.equal(s.sales,1);
+ }
+ assert.equal(places.size,6);assert.equal(seen.size,8);
+});
+test('old Explore slots load and invalid room layouts fail before spawning',async()=>{
+ const {newWorld,readWorld}=await import('../public/js/explore.js');
+ const {freshTrail,validTrail}=await import('../public/js/trail-rules.js');
+ const w=newWorld('Mocha');
+ assert.ok(readWorld(JSON.stringify(w)));
+ w.trails=freshTrail();assert.ok(readWorld(JSON.stringify(w)));
+ for(const item of [[0,99,1,0,0],[3,4,0,0,0],[0,3,0,0,8],[0,1,10,5,1],[0,1,1.4,5,0]]){
+   w.trails.house.items=[item];assert.equal(validTrail(w.trails),false);
+   assert.throws(()=>readWorld(JSON.stringify(w)),/trail/);
+ }
+});
+test('relief rewards expire and titles stay unlocked without duplicate announcements',async()=>{
+ const {freshTrail,rescue,reputation,interval}=await import('../public/js/trail-rules.js');
+ const s=freshTrail();
+ for(let i=0;i<9;i++){
+   assert.equal(rescue(s,i,i*interval),65);assert.equal(rescue(s,i,i*interval),0);
+ }
+ assert.equal(rescue(s,9,10*interval),0);assert.equal(s.help,63);
+ assert.deepEqual(reputation(s),['Nine Lives']);
+ Object.assign(s,{stations:7,story:4,visitor:7,nights:3,sales:4});assert.equal(reputation(s).length,5);
+ assert.equal(s.titles,63);assert.deepEqual(reputation(s),[]);
+});
+test('steering, braking, lift and coast boundaries hold at multiple frame rates',async()=>{
+ const {drive}=await import('../public/js/trail-rules.js');
+ for(const fps of [30,60,120])for(const kind of [0,1,2,3,4,6]){
+   const v={x:0,z:0,yaw:0,y:0,lift:0,speed:0,time:0,kind};
+   for(let i=0;i<fps;i++)drive(v,{x:.25,z:-.95,amount:1},1/fps);
+   assert.ok(v.x>0&&v.z<0&&v.speed>8);if(kind===6)assert.ok(v.y>1);
+   const prev=v.speed;
+   drive(v,{x:0,z:1,amount:1},1/fps);assert.ok(v.speed<prev);
+   for(let i=0;i<fps*5;i++)drive(v,{x:0,z:-1,amount:1},1/fps);
+   assert.ok(Math.hypot(v.x,v.z)<=26.001);
+ }
+});

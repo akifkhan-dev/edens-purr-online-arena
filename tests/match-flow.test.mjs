@@ -827,3 +827,46 @@ test('PawChat and PawGram send only to online friends without broadcasting',{tim
  assert.ok((await msg({text:'No longer friends'})).error);
  assert.equal(leaks,0);
 });
+
+test('outings isolate hosts, limit riders, and release guests on host exit',{timeout:6500},async t=>{
+ const {join}=await game(t);
+ const [a,b,d]=await Promise.all([join(),join(),join()]).then(all=>all.map(i=>i.socket));
+ const send=(s,req)=>s.timeout(1300).emitWithAck('outing',req);
+ assert.ok((await send(a,{op:'camp',biome:0})).error);
+ for(const p of [a,b,d]){p.emit('field:join');await once(p,'field:state');}
+ assert.ok((await send(a,{op:'party',house:{items:[]},room:0})).error);
+ assert.ok((await send(a,{op:'ride',kind:6})).error);
+ const {key}=await send(a,{op:'ride',kind:2}),req={op:'join',code:key};
+ assert.equal((await send(b,req)).host,false);
+ assert.ok((await send(d,req)).error);
+ const sent=once(b,'outing:drive');
+ const pose={x:4,z:9,y:0,yaw:.5,speed:6};
+ a.emit('outing:drive',pose);
+ assert.deepEqual((await sent)[0],{...pose,key});
+ const end=once(b,'outing:end');a.emit('field:leave');
+ assert.equal((await end)[0],key);
+ assert.ok((await send(d,req)).error);
+ const camp=await send(b,{op:'camp',biome:3});
+ assert.equal((await send(d,{op:'join',code:camp.key})).request.biome,3);
+ const campTask=(client,step)=>client.timeout(1200).emitWithAck('outing:camp',{step});
+ const shared=once(d,'outing:fire');
+ assert.equal((await campTask(b,0)).step,1);
+ assert.equal((await shared)[0].step,1);
+ assert.equal((await campTask(d,1)).step,2);
+ assert.equal((await campTask(d,2)).step,3);
+ assert.ok((await campTask(b,3)).error);
+ const closed=once(d,'outing:end');b.disconnect();await closed;
+});
+test('regional rescue stations require nearby participants and advance only once',{timeout:6500},async t=>{
+ const {join}=await game(t),a=(await join()).socket,b=(await join()).socket;
+ for(const p of [a,b]){
+   p.emit('field:join');await once(p,'field:state');
+   assert.equal((await p.timeout(1200).emitWithAck('outing',{op:'help'})).id,53);
+ }
+ const act=()=>a.timeout(1200).emitWithAck('outing:help',{step:0});
+ assert.ok((await act()).error);
+ a.emit('field:pose',{course:53,x:-10,z:7,y:0,angle:0});
+ const helped=once(b,'outing:helped');
+ assert.equal((await act()).step,1);assert.equal((await helped)[0].actor,a.id);
+ assert.equal((await act()).step,1);
+});

@@ -1,3 +1,4 @@
+import {islandTrails} from './trails.js';
 import {phone} from './pawphone.js';
 import {rooftops} from './rooftops.js';
 import {seasonsInPlay} from './seasons.js';
@@ -268,6 +269,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     if(blocked()||course)return announce('Finish your current activity first.');
     enter(null,rooftops({...tools,origin:poseSnapshot()}));
   };
+  const trails=islandTrails({...tools,enter,leave,pose:poseSnapshot,jump,peers});
   const device=phone({...tools,park});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
@@ -370,7 +372,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
   }
   function peer(data){
     // Regional traffic should never fill the 16 visible slots in a crew or shop.
-    if(course?.shared?data.course!==course.r.id:data.course===48||data.course===49)return;
+    if(course?.shared?data.course!==course.r.id||data.outing!==course.outing:data.course>=48)return;
     let p=peers.get(data.id);
     const coat=Object.hasOwn(catTypes,data.coat)?data.coat:'smokey';
     if(p&&p.coat!==coat){
@@ -901,6 +903,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
     wild.tick(t,dt,moving,!rest&&!up&&!climb&&!instinct.crossing&&!fair.busy&&!actions.busy&&!fair.rideHeight);
     animateCast(course?.scene||world,t,dt);
+    trails.tick(t);
     if(!course){hills(t,sun);if(!rest&&!up&&!climb)fitPaws(cat);}
     shown=false;act=null;extra=null;
     target.visible=false;
@@ -912,6 +915,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       panel.hidden=true;
     }else if(rest){if(!wild.sleeping(rest,t))show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);}
     else if(!course&&nearStairs())show('Cottage stairs',up?'Go downstairs':'Go upstairs',takeStairs);
+    else if(!course&&trails.prompt()){}
     else if(!course&&seasons.prompt()){}
     else if(!course&&dist(pos,{x:39,z:-67})<2.8)show('Chimney Lane','Parkour',park);
     else if(!course&&wild.interact()){ /* Field interaction owns the prompt. */ }
@@ -941,7 +945,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing||!!course?.guided;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
+  return {tick,drive:input=>course?.drive?.(input),get camera(){return course?.camera;},clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing||!!course?.guided;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -954,7 +958,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);device.stop();el('park-open').onclick=null;trips.stop();wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);trails.stop();device.stop();el('park-open').onclick=null;trips.stop();wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

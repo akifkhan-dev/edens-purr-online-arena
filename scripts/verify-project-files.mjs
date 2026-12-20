@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'src/outings.js',
+  'public/js/trails.js',
+  'public/js/trail-rules.js',
+  'public/js/trail-stories.js',
+  'public/js/trail-rides.js',
   'public/phone.css',
   'public/js/immersion-rules.js',
   'public/js/pawphone.js',

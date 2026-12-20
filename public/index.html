@@ -791,6 +791,7 @@
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
 <small id="drop-clock"></small>
       <h3>Places & stories</h3><section>
+      <button id="trail-open">Island trails · Travel &amp; home</button>
       <button id="park-open">Chimney Lane · Parkour</button>
       <button id="bag-shortcut">Backpack</button>
       <button id="crossing-open">Island adventures</button>
@@ -828,6 +829,7 @@
       <nav aria-label="Field notes"><button>Eggs</button><button>Rescue</button><button>Family</button><button>Dreams</button><button>Senses</button></nav>
       <output></output><section></section>
     </dialog>
+    <dialog id="trail-book" class="eden-window extras" aria-labelledby="trail-title"><form method="dialog"><button aria-label="Close trails">×</button></form><h2 id="trail-title"></h2><output role="status"></output><section></section></dialog>
     <dialog id="pocket" class="eden-window extras"><form method="dialog"><button aria-label="Close">×</button></form><h2></h2><section></section></dialog>
     <dialog id="orbit" aria-label="Quick actions"><form method="dialog"><button aria-label="Close actions">×</button></form></dialog>
     <div id="square-strip" hidden><span></span><button>Join</button></div>
@@ -4672,6 +4674,7 @@
             if(explore.building || explore.browsing || journey?.lens.active) return;
             camYaw+=dt*2.25*((keys.KeyC?1:0)-(keys.KeyZ?1:0));
             const input=movement(keys,joyVector,camYaw);
+            journey.drive(movement(keys,joyVector,0));
             const onStairs=journey.climbing;
             if(!journey.guided && input.amount && !localPlayer.isPouncing) {
                 localPlayer.velocity.x+=input.x*input.amount*(sprinting()?17.6:13.5)*dt*6*journey.speed;
@@ -6805,6 +6808,8 @@
                 camera.position.set(stairs.x+distance,p.y+2.37,z);
                 camera.lookAt(stairs.x,p.y+1.65,z);
                 camera.near=distance-1.32;camera.updateProjectionMatrix();
+                snapView=true;localPlayer.root.visible=true;
+            } else if (explore.active&&journey?.camera?.(camera,dt)) {
                 snapView=true;localPlayer.root.visible=true;
             } else if (eyes&&explore.active&&journey?.stage) {
                 const p=localPlayer.position;

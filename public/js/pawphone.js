@@ -179,6 +179,7 @@ export function phone(ctx){
      b.style.setProperty('--app',color);
      b.insertAdjacentHTML('afterbegin','<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+path+'"/></svg>');
    });
+   add('Island trails   ·   Travel & home',go('trail-open'));
    add('My personality   ·   '+(traits[dominant(m)]||'Discover your habits'),personality);
    add('Chimney Lane   ·   Rooftop parkour',()=>switchTo(ctx.park),'primary');
    if(unread)status.textContent=unread+' new in PawChat';
