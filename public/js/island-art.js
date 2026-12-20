@@ -279,6 +279,11 @@ export function cottage(T,state) {
       const roof=new T.Group();
       roof.position.y=high?STOREY:0;
       shell.add(roof);
+      const snow=root.userData.snow=new T.Group();roof.add(snow);snow.visible=false;
+      for(const side of [-1,1]){
+        const layer=new T.Mesh(new T.BoxGeometry(6.62,.42,8.22),new T.MeshStandardMaterial({color:0xf3fbff}));
+        layer.position.set(side*3,6.22,0);layer.rotation.z=-side*.42;snow.add(layer);
+      }
       const {box,ball,disc,ring,finish}=studio(T,roof);
       // A ridge cap, turned finials and a chimney give the modular roof depth.
       disc(oak,0,7.42,0,.22,8.6,.22,0,0,Math.PI/2);

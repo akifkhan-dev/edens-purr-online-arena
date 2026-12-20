@@ -148,6 +148,16 @@ export function orchardCottage(T,state){
     // The original cottage roof and gables were separated from its sealed shell.
     const roof=part(shell,'cottage-house',0,top-.42,0,23.55,6.39,15.3);
     if(has('lagoon')||has('plum'))tint(roof,new T.Color(has('lagoon')?0x24e4ff:0xbb71ed),.91);
+    const frost=data.frost={value:0};
+    for(const mesh of roof?.children||[]){
+      const mat=mesh.material=mesh.material.clone();mat.userData.worldShared=false;
+      mat.customProgramCacheKey=()=> 'snow-roof';
+      mat.onBeforeCompile=shader=>{
+        shader.uniforms.depthSnow=frost;
+        shader.vertexShader='varying float skySide;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nskySide=normal.y;');
+        shader.fragmentShader='varying float skySide; uniform float depthSnow;\n'+shader.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb=mix(diffuseColor.rgb,vec3(.83,.92,.99),depthSnow*smoothstep(.2,.7,skySide));');
+      };
+    }
     panel(0,0,23.4,15.1,top-.05,.24);
     for(const s of [-1,1]){
       part(shell,'modular-wall-straight',s*side,top-.12,0,8.4,1.81,.39,pi/2);
@@ -203,11 +213,14 @@ export function orchardCottage(T,state){
           const cartoon=prop(life.tv===1?'butterfly':'fox',0,4.46,-.85,.68,.62,.36);
           if(cartoon)live.push(t=>cartoon.position.x=.53*Math.sin(t)-.27);
         }
-        if(!tv&&life.photo&&display){
-          const map=new T.TextureLoader().load(life.photo);
+        const pics=life.photo?[life.photo]:state.story?.pics||[];
+        if(!tv&&display)pics.forEach((pic,i)=>{
+          const map=new T.TextureLoader().load(pic);
           const photo=new T.Mesh(new T.PlaneGeometry(w*.83,h*.79),new T.MeshBasicMaterial({map}));
           photo.position.set(0,3.69+h/2,-.9);photo.material.userData.ownsMap=true;g.add(photo);
-        }
+          photo.visible=i===0;
+          if(pics.length>1)live.push(t=>photo.visible=Math.floor(t/12)%pics.length===i);
+        });
         break;
       }
     }

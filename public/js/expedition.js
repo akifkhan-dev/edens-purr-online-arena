@@ -1,3 +1,7 @@
+import {phone} from './pawphone.js';
+import {rooftops} from './rooftops.js';
+import {seasonsInPlay} from './seasons.js';
+import {learn as addHabit,traits,freshMind,dominant,forecast} from './immersion-rules.js';
 import {crossing} from './crossing.js';
 import {wilds} from './wilds.js';
 import {mealPosition,stairs,stairHeight,stairLanding,stairPose} from './island-rules.js';
@@ -228,7 +232,18 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       {duration:matchMedia('(prefers-reduced-motion: reduce)').matches?0:650});
   }
   const fair=festival({T,cat,world,actors,peers,explore,socket,renderer,scene,camera,show,enter,leave,current:()=>course,clear,announce,dispose});
-  const village=willow({fair,T,world,actors,cat,explore,enter,leave,current:()=>course,clear,show,kitten,socket,announce,renderer,camera,scene,up:()=>up,
+  const mind=w().mind??=freshMind(),trained=traits.map(()=>-100);
+  let impulse=18,lastArea=-1;
+  function learn(i){
+    if(!explore.state||t-trained[i]<2)return;
+    const old=[...mind.scores],prior=dominant(mind);
+    addHabit(mind,i);
+    if(!explore.commit()){mind.scores=old;return;}
+    trained[i]=t;
+    const next=dominant(mind);
+    if(next!==prior&&next!==-1)announce('New habit · '+traits[next]+' · PawPhone');
+  }
+  const village=willow({learn,fair,T,world,actors,cat,explore,enter,leave,current:()=>course,clear,show,kitten,socket,announce,renderer,camera,scene,up:()=>up,
     soak:()=>{
       pos.set(-10*HOME_SCALE,0,-7);cat.velocity.set(0,0,0);
       rest={id:'pool',start:t,end:t+60,yaw:0,label:'Soak'};
@@ -241,11 +256,19 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
   const extras=afterglow({T,world,actions,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
   const borough=town({openFamily:()=>wild.openFamily(),T,dispose,audio,renderer,scene,camera,cat,world,actors,kitten,explore,current:()=>course,enter,leave,socket,clear,show,announce,low,lens:extras.lens});
   const nav=navigation({T,world,cat,explore,kitten,audio,show,jump,clear,announce,low,peers,socket,current:()=>course,fair,borough,lens:extras.lens});
-  const wild=wilds({T,cat,world,renderer,explore,show,announce,clear,actions,enter,leave,dispose,audio,outcome,voyages,
+  const wild=wilds({learn,T,cat,world,renderer,explore,show,announce,clear,actions,enter,leave,dispose,audio,outcome,voyages,
     current:()=>course,pose:poseSnapshot,busy:()=>!!(climb||rest||wild.instincts.crossing||fair.busy||actions.busy)});
   const instinct=wild.instincts;
   const trips=crossing({T,cat,explore,enter,leave,show,clear,announce,socket,audio,outcome,pose:poseSnapshot,current:()=>course,
     blocked:()=>!!(climb||rest||instinct.crossing||fair.busy||actions.busy||fair.rideHeight)});
+  const blocked=()=>!!(climb||rest||instinct.crossing||fair.busy||actions.busy||fair.rideHeight);
+  const tools={T,cat,world,explore,show,announce,clear,audio,learn,low,outcome,current:()=>course,blocked,skills,borough,trips,socket,lens:extras.lens};
+  const seasons=seasonsInPlay(tools);
+  const park=el('park-open').onclick=()=>{
+    if(blocked()||course)return announce('Finish your current activity first.');
+    enter(null,rooftops({...tools,origin:poseSnapshot()}));
+  };
+  const device=phone({...tools,park});
   el('wander').addEventListener('explore-save',rank.refresh);
   el('arcade-duel').onclick=()=>course?.duel?.();
   const rewards=[11,31,76,100].map((level,i)=>{
@@ -411,6 +434,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     }
     if(amount&&play?.id===2)skills.bonus(6);
     if(amount&&play?.id===3)skills.bonus(5);
+    if(amount)learn(play.id===3?6:play.id===1?3:0);
     if(amount)skills.feel('Proud','★');
     reset();
     if(amount&&!explore.commit(amount)){
@@ -539,23 +563,25 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       if(!g.online&&dist(pos,next)<3.05){audio.playCollect(2);if(++g.i===7)finish('Time trial complete',75);}
     }
   }
-  function climate(){
+  function climate(dt){
     const ms=explore.serverTime;
-    sun=cycle(ms);
+    const next=forecast(ms);
+    if(sun)Object.assign(sun,next);else sun=next;
     if(w().sky==='night'||(!w().sky&&w().dusk)){sun.night=true;sun.phase='Night';}
     if(w().sky==='day'){sun.night=false;sun.phase='Day';}
-    const key=sun.phase+sun.weather;
+    const key=sun.phase+sun.description;
     if(prevSky!==key){
       prevSky=key;light(sun.night);sky(sun);
     }
-    const label=(area?.name||'Cottage Green')+' · '+sun.phase+' · '+sun.weather;
+    const label=(area?.name||'Cottage Green')+' · '+sun.phase+' · '+sun.description;
     if(el('atlas-open').textContent!==label)el('atlas-open').textContent=label;
     rainbow.visible=sun.weather==='Rainbow';
     rainbow.position.set(pos.x,1,pos.z-66);
     const kind=sun.weather;
     const rain=kind==='Rain',snow=kind==='Snow',leaves=kind==='Breeze';
     const indoors=has('roof')&&Math.abs(pos.x)<5*HOME_SCALE&&Math.abs(pos.z+7)<3.24*HOME_SCALE;
-    particles.visible=!indoors&&(rain||snow||leaves||sun.night);
+    seasons.tick(t,dt,sun,indoors);
+    particles.visible=!indoors&&(rain||snow||leaves);
     if(particles.visible){
       particles.material.color.setHex(rain?0x85cbff:snow?0xffffff:leaves?0xffad52:0xffed70);
       particles.material.size=rain?2:snow?4:3;
@@ -669,6 +695,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       const label={bed:'Nap',sofa:'Curl up',pole:'Scratch',bowls:'Eat',mat:'Loaf'}[id];
       show('At home',label,()=>{
         skills.remember(id);
+        if(id==='pole')learn(5);
         const long=['bed','sofa','mat'].includes(id);
         const yaw=angle+(id==='bed'?Math.PI/2:0);
         rest={id,start:t,end:t+(long?63.7:5),yaw,label};
@@ -737,6 +764,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
         if(rest.entry&&Math.hypot(pos.x-rest.entry.toX,pos.z-rest.entry.toZ)<7){
           pos.x=rest.entry.x;pos.z=rest.entry.z;
         }
+        if(t-rest.start>=8&&['bed','mat','sofa'].includes(rest.id))learn(1);
         rest=null;
       }else if(rest.entry){
         const e=rest.entry,a=Math.min(1,(t-rest.start)/e.duration,(rest.end-t)/e.duration),f=a*a*(3-2*a);
@@ -744,11 +772,23 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       }
     }
     let mood=course?.seated?'sit':rest?.id;
+    const habit=dominant(mind);
     if(!mood&&idle>3){
       mood=skills.idleMood(idle,near);
+      if(!course&&habit>=0&&idle%18<8)mood=['sit','sleep','groom','sit',near?'hello':'groom','scratch','sit'][habit];
+      if(!course&&habit>=0&&t>impulse&&!fair.busy&&!actions.busy){
+        impulse=t+35;cat.showEmote(['★','Zzz','♡','?','♥','♪','!'][habit]);
+        if(habit===4&&near)audio.playBreedMeow(cat.breedKey);
+      }
     }
     const h=cat.headGroup,v=cat.visualGroup;
     h.rotation.y=0;
+    if(!course&&idle>3&&!rest){
+      if(habit===3||habit===6){h.rotation.y=.42*Math.sin(t*(habit===6?2.1:.8));h.rotation.z=habit===3?.18:.02;}
+      if(habit===1||habit===2)cat.eyeGroup.scale.y*=habit===1?.16:.72;
+      if(habit===0)h.rotation.x=-.19;
+      if(habit===5)cat.paws[0].rotation.x-=.65*Math.max(0,Math.sin(t*4));
+    }
     if(mood==='hello'&&near){
       h.rotation.x=-.18;
       if(t>(cat.greeted||0)){cat.greeted=t+14;cat.showEmote('♥');}
@@ -804,7 +844,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     }
   }
   function tick(dt,moving){
-    t+=dt;
+    t+=dt;device.tick();
     connect();
     if(course){
       const r=course.r,d=dist(pos,r);
@@ -813,6 +853,10 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       }
     }
     area=course?.r||regionAt(pos);
+    if(!course&&area&&area.id!==lastArea){
+      lastArea=area.id;
+      if([1,4,5].includes(lastArea))learn(0);
+    }
     course?.move?.(t,dt);
     for(const {g,level} of rewards)g.visible=rank.level>=level;
     if(rank.level>=100){rewards[3].g.position.copy(pos);rewards[3].g.rotation.y=t;}
@@ -853,7 +897,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       v.x+=(p.x-v.x)*.24;v.y+=(p.y-v.y)*.24;v.z+=(p.z-v.z)*.24;
       p.model.rotation.y=p.angle;
     }
-    climate();life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
+    climate(dt);life(dt,moving);skills.tick(t,dt,moving,sun);village.tick(t,dt,course);fair.tick(t,moving,sun,rest,idle);course?.after?.();actions.effects(t);extras.tick(t,dt,moving,sun,area);borough.tick(t,dt,sun);if(!course)secrets.update(t,dt,sun,false);
     nav.club.tick();nav.legend.tick(t,sun,rest,course?.r.id??-1,idle);
     wild.tick(t,dt,moving,!rest&&!up&&!climb&&!instinct.crossing&&!fair.busy&&!actions.busy&&!fair.rideHeight);
     animateCast(course?.scene||world,t,dt);
@@ -868,6 +912,8 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       panel.hidden=true;
     }else if(rest){if(!wild.sleeping(rest,t))show(rest.label+' · '+Math.ceil(rest.end-t)+'s','',null,true);}
     else if(!course&&nearStairs())show('Cottage stairs',up?'Go downstairs':'Go upstairs',takeStairs);
+    else if(!course&&seasons.prompt()){}
+    else if(!course&&dist(pos,{x:39,z:-67})<2.8)show('Chimney Lane','Parkour',park);
     else if(!course&&wild.interact()){ /* Field interaction owns the prompt. */ }
     else if(!course&&prize.visible&&dist(prize.position,pos)<3){
       show(crystalName(),'Gather',()=>{
@@ -895,7 +941,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
     if(!shown&&!panel.hidden)panel.hidden=true;
     el('trip-extra').hidden=!extra;
   }
-  return {tick,clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
+  return {tick,clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing||!!course?.guided;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed;},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
     cutAway(lens){
       if(course)return;
       for(const g of [...secrets.entrances,...markers,...arcadeGates]){
@@ -908,7 +954,7 @@ export function expedition({T,poseSnapshot,catTypes,scene,renderer,camera,cat,ex
       cat.surface=0;el('go-home').removeEventListener('click',reset);
       el('wander').removeEventListener('explore-save',rank.refresh);
       el('arcade-duel').onclick=null;rank.stop();
-      leave(true);trips.stop();wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
+      leave(true);device.stop();el('park-open').onclick=null;trips.stop();wild.stop();nav.stop();borough.stop();extras.stop();skills.stop();fair.stop();village.stop();back.onclick=null;
       resize.disconnect();window.removeEventListener('resize',placeTimer);
       panel.classList.remove('rest-timer');poses.release();secrets.stop();reset();detach();atlas.close();panel.hidden=true;
       cat.headGroup.rotation.y=0;

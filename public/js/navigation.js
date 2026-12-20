@@ -33,7 +33,7 @@ export function navigation(ctx){
    if(e.target.closest('section button')&&e.target.id!=='save-world')panel.close();
  };
  el('nav-open').onclick=()=>open(panel);
- el('satchel').onclick=bag;
+ el('bag-shortcut').onclick=el('satchel').onclick=bag;
  el('quick-wheel').onclick=()=>open(wheel);
  el('saga-open').onclick=legend.book;
  el('square-open').onclick=()=>{close();fair.camp();};
@@ -60,6 +60,6 @@ export function navigation(ctx){
  return {legend,club,stop(){
    close();club.stop();panel.onclick=null;wheel.querySelectorAll(':scope > button').forEach(n=>n.remove());
    el('atlas-open').removeEventListener('click',chart);window.removeEventListener('keydown',keys);
-   for(const id of ['nav-open','satchel','quick-wheel','saga-open','square-open','voice-open','sky-note'])el(id).onclick=null;
+   for(const id of ['nav-open','bag-shortcut','satchel','quick-wheel','saga-open','square-open','voice-open','sky-note'])el(id).onclick=null;
  }};
 }

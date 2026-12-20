@@ -1,3 +1,4 @@
+import {dominant,greetings} from './immersion-rules.js';
 import {recordVisit} from './crossing-rules.js';
 import {place} from './world-models.js';
 import {tokenModel} from './world-models.js';
@@ -9,7 +10,7 @@ import {HOME_SCALE,edgeDistance,regions,dist,pack,pose} from './island-rules.js'
 import {visibleLayout} from './explore.js';
 import {buddy,station,gate,town,seventh,gathering,archive} from './willow-art.js';
 const el=id=>document.getElementById(id);
-export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
+export function willow({learn,fair,T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
   const w=explore.state,pos=cat.position,s=w.life??=freshLife();
   const ui=el('life-dialog'),body=el('life-content'),has=id=>w.owned.includes(id)&&!w.hidden.includes(id);
   function page(title){
@@ -37,12 +38,15 @@ export function willow({fair,T,world,actors,cat,explore,enter,leave,current,clea
   }
   function talk(p){
     page(p.name+' · '+p.shop);
+    const greeting=greetings[dominant(w.mind)];
+    if(greeting)add(greeting);
     const history=w.crossing;
     if(history){
       const old=history.seen[p.i];
       if(recordVisit(history,p.i,Math.floor(explore.serverTime))&&!explore.commit()){
         history.seen[p.i]=old;history.visits[p.i]--;
       }
+      if(old!==history.seen[p.i])learn(4);
       const level=history.visits[p.i];
       add('♥'.repeat(level)+'♡'.repeat(5-level)+(level===5?'  ·  Best friends':level>=3?'  ·  Friends':'  ·  Getting acquainted'));
       if(level>=3)add(['I saved a warm biscuit for you.','The fish are biting by the moonlit pier.','Your favourite colour is back in stock.','You always have a seat at my workbench.','There’s a new exhibit I think you’ll love.','Two cups as usual?','I’ll leave the light on at Platform 12.'][p.i]);

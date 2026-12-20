@@ -139,14 +139,14 @@ export function surface(T,parent,{radius,exploring,low,paintArena}){
    uv.setXY(i,.5+x/(2*radius),.5+z/(2*radius));
  }
  geo.computeVertexNormals();
- const wet={value:0},phase={value:0},light={value:1};
+ const snowCover={value:0},seasonTint={value:new T.Color()},wet={value:0},phase={value:0},light={value:1};
  const mat=new T.MeshStandardMaterial({map:tex,color:0x949494,roughness:.79});
  mat.userData.ownsMap=true;
  mat.onBeforeCompile=s=>{
-   Object.assign(s.uniforms,{wet,phase,daylight:light,isField:{value:exploring?1:0}});
+   Object.assign(s.uniforms,{snowCover,seasonTint,wet,phase,daylight:light,isField:{value:exploring?1:0}});
    s.vertexShader='varying vec3 fieldPos;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\nfieldPos=(modelMatrix*vec4(transformed,1.)).xyz;');
    s.fragmentShader=`varying vec3 fieldPos;
-   uniform float wet,phase,daylight,isField;
+   uniform float wet,phase,daylight,isField,snowCover; uniform vec3 seasonTint;
    float fleck(vec2 v){return fract(52.982*fract(dot(v,vec2(.06711056,.00583715))));}
    float grain(vec2 v){
      vec2 i=floor(v),f=smoothstep(0.,1.,fract(v));
@@ -157,6 +157,8 @@ export function surface(T,parent,{radius,exploring,low,paintArena}){
     float patina=grain(st*1.73);
     float grit=grain(st*vec2(11.,18.));
     diffuseColor.rgb*=daylight*(.83+.19*grit+.15*patina);
+    diffuseColor.rgb*=seasonTint;
+    diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.65,.77,.91)*daylight,snowCover*(.43+.39*grain(st*.28)+.07*grit));
     float film=wet*smoothstep(.27,.73,grain(st*.42));
     diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.58,.69,.83),film);
    `).replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.12,max(film,isField*(1.-smoothstep(20.,30.,distance(st,vec2(0.,-94.))))));').replace('gl_FragColor = vec4( outgoingLight, diffuseColor.a );',`vec3 reflection=reflect(-normalize(vViewPosition),normal);
@@ -164,5 +166,8 @@ export function surface(T,parent,{radius,exploring,low,paintArena}){
     gl_FragColor = vec4( outgoingLight, diffuseColor.a );`);
  };
  const mesh=new T.Mesh(geo,mat);mesh.receiveShadow=true;parent.add(mesh);
- return (dt,sun)=>{phase.value+=dt;wet.value+=((sun?.weather==='Rain'?1:0)-wet.value)*Math.min(1,dt*.23);light.value=sun?.night?.62:1;};
+ return (dt,sun)=>{
+   snowCover.value=sun?.snow||0;
+   seasonTint.value.setHex([0xfff4f8,0xfffbdc,0xffc595,0xcbdeff][sun?.season]??0xffffff);
+   phase.value+=dt;wet.value+=((sun?.weather==='Rain'?1:0)-wet.value)*Math.min(1,dt*.23);light.value=sun?.night?.62:1;};
 }

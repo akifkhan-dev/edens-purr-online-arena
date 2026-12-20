@@ -2,6 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/phone.css',
+  'public/js/immersion-rules.js',
+  'public/js/pawphone.js',
+  'public/js/seasons.js',
+  'public/js/rooftops.js',
   'public/js/orchard.js',
   'public/js/crossing.js',
   'public/js/crossing-world.js',

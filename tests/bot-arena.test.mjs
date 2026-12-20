@@ -1369,3 +1369,41 @@ test('the castle swaps its rooms and the final route cycles through four saved m
   assert.equal(names.size,4);assert.deepEqual(lostIsle(s),first);
   assert.equal(validCrossing({...s,isles:-1}),false);
 });
+
+test('forecasts follow regional rain phases, day and night, seasons and snow melt',async()=>{
+ const {forecast,seasonTime}=await import('../public/js/immersion-rules.js');
+ assert.equal(forecast(0).night,true);
+ assert.equal(forecast(344999).storm,false);
+ assert.equal(forecast(345000).storm,true);
+ assert.equal(forecast(345000).until,510000);
+ assert.equal(forecast(510000).storm,false);
+ assert.equal(forecast(600000).weather,'Rainbow');
+ assert.equal(forecast(1545000).snow,.5);
+ assert.equal(forecast(1800000).snow,1);
+ assert.equal(forecast(1860000).snow,0);
+ assert.deepEqual([0,1,2,3,4].map(i=>forecast(i*seasonTime).season),[0,1,2,3,0]);
+});
+test('habits develop independently of chosen personality and malformed slots fail validation',async()=>{
+ const {newWorld,readWorld}=await import('../public/js/explore.js');
+ const {freshMind,dominant,learn}=await import('../public/js/immersion-rules.js');
+ const w=newWorld('Paws');assert.ok(readWorld(JSON.stringify(w)));
+ const m=w.mind=freshMind();
+ for(let i=0;i<7;i++){
+   m.scores.fill(0);learn(m,i);learn(m,i);assert.equal(dominant(m),-1);
+   learn(m,i);assert.equal(dominant(readWorld(JSON.stringify(w)).mind),i);
+ }
+ for(let j=0;j<200;j++)learn(m,1);
+ assert.equal(dominant(m),1);
+ for(const patch of [{scores:[1]},{track:4},{scores:[-1,2,2,2,2,2,2]},{cache:-2},{roofs:1.1}])
+  assert.throws(()=>readWorld(JSON.stringify({...w,mind:{...m,...patch}})),/personality/);
+});
+test('each rooftop is landable, missed jumps catch within one metre and never lift from the street',async()=>{
+ const {roofs,landing}=await import('../public/js/immersion-rules.js');
+ for(const [i,[x,z,w,d,y]] of roofs.entries()){
+   assert.equal(landing({x,y,z},y+.1,-2).i,i);
+   assert.ok(landing({x:x+w/2+.6,y,z},y+.1,-1).pull);
+   assert.equal(landing({x:x+w/2+1.2,y,z},y+.1,-1),undefined);
+   assert.equal(landing({x,y:0,z},0,0),undefined);
+   assert.equal(landing({x,y,z},y+.1,2),undefined);
+ }
+});

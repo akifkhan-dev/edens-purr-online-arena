@@ -78,10 +78,21 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
  #include <encodings_fragment>
  }`});
  const lake=new T.Mesh(new T.CircleGeometry(1,64),mat);lake.rotation.x=-Math.PI/2;lake.scale.set(22.85,20.8,1);lake.position.set(83,.105,45);world.add(lake);
+ // The lake and all nearby puddles share one mirrored view and render budget.
+ const puddles=new T.Group();world.add(puddles);
+ for(const [i,[x,z]] of [[0,15],[-15,7],[16,1],[41,-65],[-49,-29],[37,37],[-34,20],[30,-15],[5,36],[-8,-33]].entries()){
+   const pool=new T.Mesh(new T.CircleGeometry(1,32),mat);
+   pool.rotation.x=-Math.PI/2;pool.rotation.z=i*1.35;pool.position.set(x,.077,z);
+   pool.scale.set(2.7+i%3,1.45,1);puddles.add(pool);
+ }
+ let wet=0;
  const update=(t,sky)=>{
    const near=Math.hypot(cat.position.x-83,cat.position.z-45)<86;
    foam.visible=lake.visible=near;
-   if(!near)return;
+   wet+=((sky.weather==='Rain'?1:0)-wet)*.022;
+   puddles.visible=wet>.05&&puddles.children.some(g=>g.position.distanceTo(cat.position)<27);
+   puddles.children.forEach(g=>g.scale.y=1.45*wet);
+   if(!near&&!puddles.visible)return;
    mat.uniforms.time.value=t;mat.uniforms.sun.value=sky.night?.19:1;
    mat.uniforms.sky.value.setHex(sky.night?0x324180:sky.phase==='Sunset'?0xff9673:0x89e4ff);
    for(let i=0;i<spray.count;i++){
@@ -93,7 +104,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
  };
  let last=-Infinity;
  update.reflect=()=>{
-   if(!rt||!renderer.setRenderTarget||!lake.visible||camera.position.y<.2||Math.hypot(cat.position.x-83,cat.position.z-45)>36){
+   if(!rt||!renderer.setRenderTarget||camera.position.y<.2||(!puddles.visible&&Math.hypot(cat.position.x-83,cat.position.z-45)>36)){
      mat.uniforms.reflected.value=0;return;
    }
    const clock=performance.now();
@@ -111,11 +122,11 @@ export function landscape({T,world,low,cat,scene,camera,renderer}){
    if(Math.abs(clip.dot(q))<.001)return;
    clip.multiplyScalar(2/clip.dot(q));p[2]=clip.x;p[6]=clip.y;p[10]=clip.z+1;p[14]=clip.w;
    matrix.multiplyMatrices(mirror.projectionMatrix,mirror.matrixWorldInverse);
-   const old=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate;
+   const water=lake.visible,wetVisible=puddles.visible,old=renderer.getRenderTarget(),shadows=renderer.shadowMap.autoUpdate;
    try{
-     lake.visible=false;renderer.shadowMap.autoUpdate=false;
+     puddles.visible=lake.visible=false;renderer.shadowMap.autoUpdate=false;
      renderer.setRenderTarget(rt);renderer.clear();renderer.render(scene,mirror);mat.uniforms.reflected.value=1;
-   }finally{renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=shadows;lake.visible=true;}
+   }finally{renderer.setRenderTarget(old);renderer.shadowMap.autoUpdate=shadows;lake.visible=water;puddles.visible=wetVisible;}
  };
  update.dispose=()=>rt?.dispose();
  return update;

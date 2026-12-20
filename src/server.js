@@ -491,6 +491,26 @@ export async function createEdenServer() {
       leaveTea();tea=group;teas.set(code,group);socket.join(group.channel);
       return {code,items:group.items};
     });
+    let lastPaw=-Infinity;
+    const recipient=z.string().regex(/^PURR-[A-F0-9]{10}$/);
+    // Ephemeral, directed messages only. Keep photo previews below the existing 16 KiB socket limit.
+    houseEvent('paw:send',z.union([
+      z.object({code:recipient,text:z.string().trim().min(1).max(160)}).strict(),
+      z.object({code:recipient,photo:z.string().max(12000).regex(/^data:image\/jpeg;base64,\/9j\/[A-Za-z0-9+/]+={0,2}$/)}).strict()
+    ]),async req=>{
+      if(!inField())return {error:'Enter Explore first'};
+      const now=Date.now();
+      if(now-lastPaw<800)return {error:'Please wait a moment'};
+      lastPaw=now;
+      const region=room.region,channel='field:'+region,own=socket.data.contact;
+      const data=await db.exchange(region,userId,club.name(),{kind:'friends',op:'list',own},pose);
+      if(!inField()||room.region!==region||!data.friends?.some(f=>f.code===req.code))
+        return {error:'Choose an accepted friend in your region'};
+      const peer=[...io.sockets.sockets.values()].find(s=>s.data.contact===req.code&&s.rooms.has(channel));
+      if(!peer?.connected)return {error:'Your friend is offline'};
+      peer.emit('paw:message',{name:club.name(),text:req.text,photo:req.photo});
+      return {ok:true};
+    });
     houseEvent('circle',z.object({
       op:z.enum(['list','ask','accept','decline','remove','gift','quest','play']),
       code:z.string().regex(/^PURR-[A-F0-9]{10}$/).optional(),

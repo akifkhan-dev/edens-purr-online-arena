@@ -1,7 +1,7 @@
 import {place,tokenModel} from './world-models.js';
 import {dist} from './island-rules.js';
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
-export function instincts({T,cat,world,announce,audio,clear}){
+export function instincts({learn,T,cat,world,announce,audio,clear}){
   const pos=cat.position,table={x:47,z:-71},rail={x:58,z:-71};
   const bench=place(world,'coffee-table',table.x,0,table.z,[5,1.95,3]);
   const height=bench?bench.scale.y*bench.userData.dim[1]:1.5;
@@ -20,7 +20,7 @@ export function instincts({T,cat,world,announce,audio,clear}){
     if(cross)return true;
     if(bench&&ball&&dist(pos,table)<3.25&&clock-push>9){
       show('Just a little nudge…','Swat yarn',()=>{
-        cat.targetRotationY=Math.atan2(table.x-pos.x,table.z-pos.z);push=clock;audio.playCollect(1);
+        cat.targetRotationY=Math.atan2(table.x-pos.x,table.z-pos.z);push=clock;learn(5);audio.playCollect(1);
       });return true;
     }
     if(fence&&dist(pos,start)<2.6){

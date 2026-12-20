@@ -69,6 +69,16 @@ The top bar shows the current region, weather and level. The location opens the 
 - **Hide & seek** needs 2–8 online players on the same regional server. Join at the square. Once the second player joins there are ten seconds to hide and 45 seconds to search. The seeker presses Search within 3.8 metres of each hider. Leaving the square withdraws you. The server checks positions and deadlines using the same reported movement as the other multiplayer activities.
 - Chapter choices, voice settings and star rewards use local save slots. A storage warning means the latest changes have not been saved. Check the status in the menu before closing. Restore in the slot list rolls back to the previous recovery copy.
 
+### Immersion in Explore
+
+Press **P** on the main island or tap the phone icon to open **PawPhone**. Press **1** to purr in Explore. The phone is available between activities.
+
+- **PawMaps** sets a walking waypoint and opens **Chimney Lane**. In this parkour area, use **G** at the oak or drainpipe to climb. Move toward the next numbered roof and press **E** to hop. Your cat catches close misses on the way down. Balance across the wall, light all seven roofs and ring the bell for 65 points. At street level, try the box, narrow arch, sofa and cookie jar.
+- **PawWeather** shows the next four weather changes and can guide you to shelter or a rainbow treasure. Each rainbow has one chest per save slot. Look for wildlife running for cover in storms, puddles in the rain, snow building up and melting, and fireflies on mild nights. Seasons change every three real days. Reduced motion suppresses lightning flashes.
+- **PawChat** opens friends and invitations. Send messages and **PawGram** photo previews to accepted friends online in your region. The inbox holds the last 30 messages for this Explore session. Only the selected preview is sent, up to 180 pixels on its longest side. Use **PawCam** to take pictures.
+- **PawMart** opens items, trades and shops. **PawBank** shows points, orders and income from hired workers. **PawTunes** remembers your music choice for this slot. Player exchanges need the online server. The rooftop course, weather and personality work in practice.
+- **My personality** tracks Adventurous, Sleepy, Gentle, Curious, Social, Mischievous and Hunter habits. Repeat activities to shape your cat’s idle reactions and greetings. Your chosen **My cat** trait stays in place. Older saves start with empty habit meters.
+
 ### Island adventures
 
 Open **Explore → Places & stories → Island adventures**. Use **G** or tap the action beside a gold ring. **Go back** or **Back to island** returns to your starting point. The island clock continues independently of the lighting setting.
@@ -80,7 +90,7 @@ Open **Explore → Places & stories → Island adventures**. Use **G** or tap th
 - **Shops** has seven businesses and three interior styles. Take a customer’s order, find the labelled item and bring it back for 12 points, or 16 with a worker. Opening a shop online lists it for other players in your region until you leave. Choose **Find open shops** to drop by. Visitors can greet customers and browse displays. Purchases and worker income are personal to the owner.
 - **Memories** tracks Willow friendships and village changes. Talk to residents at least 12 real minutes apart to build up to five hearts. Look for wildlife families an hour after release. A Snapshot frame cycles through saved photos every 12 seconds unless you pin a favourite in Photos.
 
-Personal progress and house points stay in the local Explore slot, including in online play. Reopening a save returns to the island and ends any temporary excursion. The server coordinates crews, room membership, action order and proximity using reported poses. Shop listings include the host’s display name, business type and décor. The album, village save and house points stay private. Offline play supports the train, castle, village and NPC orders. Real visitors and crew voyages require a running server.
+Personal progress and house points stay in the local Explore slot, including in online play. Reopening a save returns to the island and ends any temporary excursion. The server coordinates crews, room membership, action order and proximity using reported poses. Shop listings include the host’s display name, business type and décor. The full album, village save and house points stay private. Offline play supports the train, castle, village and NPC orders. Real visitors and crew voyages require a running server.
 
 ### Field notes and feline senses
 

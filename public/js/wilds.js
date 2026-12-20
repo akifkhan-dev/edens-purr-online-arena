@@ -66,7 +66,10 @@ export function wilds(ctx){
     if(draft.pet>=0&&(op==='pet'||op==='hatch'))w.life.active=-1;
     w.wild=draft;
     if(!explore.commit(points)){w.wild=s;w.life.active=prior;message('Could not save. Check this slot.');return false;}
-    s=draft;audio.playCollect(points?3:1);return true;
+    s=draft;
+    if(op==='rescue')ctx.learn(2);
+    if(op==='find'||op==='dream'&&points)ctx.learn(3);
+    audio.playCollect(points?3:1);return true;
   }
   function obj(id,p,size,y=0,yaw=0){
     const g=place(world,id,p.x,y,p.z,size,yaw)||new T.Group();

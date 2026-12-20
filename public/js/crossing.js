@@ -284,7 +284,7 @@ export function crossing(ctx){
  el('crossing-open').onclick=()=>{if(!ctx.blocked()&&!current())page();else announce('Finish your current activity first.');};
  [...ui.querySelector('nav').children].forEach((b,i)=>b.onclick=()=>page(i));
  ui.onclose=()=>clearInterval(timer);
- return {stop(){
+ return {page,stop(){
    stopped=true;if(joining)net?.emit('crossing:leave');detach();
    ui.close();clearInterval(timer);body.replaceChildren();el('crossing-open').onclick=ui.onclose=null;
    for(const b of ui.querySelectorAll('nav button'))b.onclick=null;

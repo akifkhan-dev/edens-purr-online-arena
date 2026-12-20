@@ -802,3 +802,28 @@ test('crew actions respect the visible reach, require grounded cats and end when
   await wait(140);
   assert.equal((await act(a,'crew')).count,1);
 });
+
+test('PawChat and PawGram send only to online friends without broadcasting',{timeout:11000},async t=>{
+ const {join}=await game(t);
+ const [a,b,c]=await Promise.all([join(),join(),join()]).then(v=>v.map(p=>p.socket));
+ const send=(s,op,code)=>s.timeout(1700).emitWithAck('circle',{op,code});
+ for(const s of [a,b,c]){s.emit('field:join');await once(s,'field:state');}
+ const alice=(await send(a,'list')).code,bob=(await send(b,'list')).code;
+ const msg=payload=>a.timeout(1800).emitWithAck('paw:send',{code:bob,...payload});
+ let leaks=0;c.on('paw:message',()=>leaks++);
+ assert.ok((await msg({text:'Not friends'})).error);
+ await send(a,'ask',bob);await send(b,'accept',alice);
+ await wait(820);
+ assert.ok((await msg({text:' '})).error);assert.ok((await msg({text:'x'.repeat(161)})).error);
+ assert.ok((await msg({photo:'https://example.org/'})).error);
+ let got=once(b,'paw:message');
+ assert.ok((await msg({text:'Hello'})).ok);assert.equal((await got)[0].text,'Hello');
+ assert.ok((await msg({text:'too fast'})).error);
+ await wait(830);
+ got=once(b,'paw:message');
+ const photo='data:image/jpeg;base64,/9j/2Q==';
+ assert.ok((await msg({photo})).ok);assert.equal((await got)[0].photo,photo);
+ await send(a,'remove',bob);await wait(820);
+ assert.ok((await msg({text:'No longer friends'})).error);
+ assert.equal(leaks,0);
+});
