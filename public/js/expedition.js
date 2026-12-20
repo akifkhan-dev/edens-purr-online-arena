@@ -1,3 +1,4 @@
+import {mealPosition} from './island-rules.js';
 import {tokenModel} from './world-models.js';
 import {place,landmarks} from './world-models.js';
 import {terrainStep,fitPaws} from './relief.js';
@@ -160,17 +161,7 @@ function land(T,r,course=false){
 
 import {mountMaineCoon} from './maine-coon.js';
 import {kitten,animateCast} from './creatures.js';
-function butterfly(T){
-  const g=new T.Group(),{ball,finish}=studio(T,g);
-  for(const s of [-1,1]){
-    ball(0xe24c96,s*.55,.23,0,.64,.49,.12,s*.75);
-    ball(0xffb043,s*.38,-.32,0,.47,.31,.1);
-    ball(cream,s*.69,.41,.13,.17,.16,.04);
-  }
-  ball(0x452439,0,0,0,.11,.52,.17);finish();return g;
-}
-
-export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,restView,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
+export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,restView,mealView,dispose,light,sky,socket,announce,clear,audio,low,outcome,view}){
   const world=new T.Group(),props=regions.map(r=>land(T,r));
   const hills=highlands(T,world,cat,explore,low);
   world.add(...props);scene.add(world);
@@ -194,7 +185,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
 
   let seal=0,grown=false;
   const prize=tokenModel(T,world,'energy-crystal',0,0,0,2.12,0xfb8cf7)||mesh(new T.OctahedronGeometry(.8),0xfb8cf7);
-  const bug=tokenModel(T,world,'cute-butterfly',0,0,0,2.38)||butterfly(T),float=mesh(new T.SphereGeometry(.47,12,9),0xff5260);
+  const float=mesh(new T.SphereGeometry(.47,12,9),0xff5260);
   const kittens=[0xff9547,0xfad4a1,0xb79cdb].map(c=>kitten(T,c));
 
   const drops=new Float32Array((low?125:380)*3);
@@ -211,7 +202,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     for(let i=-1;i<=1;i++)ball(0x966553,.13*i,0,.215-.04*Math.abs(i),.066,.016,.071);
     finish();g.visible=false;return g;
   });
-  world.add(bug,prize,particles,rainbow,...footprints);
+  world.add(prize,particles,rainbow,...footprints);
   actors.add(target,float,chest,...kittens);
   const peers=new Map();
   let play,area,t=0,sun,prevSky,stamp=0,foot=0,poseTime=0,idle=0,up=false,floor=0,rest,act,extra,bonus,net;
@@ -327,7 +318,7 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
   function reset(){
     if(play?.online)net?.emit('race:leave');
     actions.clear();hint.textContent='';rest=null;idle=0;play=null;act=null;panel.hidden=true;
-    for(const g of [target,bug,float,chest,...kittens])g.visible=false;
+    for(const g of [target,float,chest,...kittens])g.visible=false;
   }
   reset();
   function peer(data){
@@ -647,13 +638,20 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
       if(!has(id))continue;
       const [x,z,angle,f]=pose(w(),id);
       if(f!==Number(up)||distance(id)>1.95||Math.abs(pos.y-floor)>.35)continue;
+      if(id==='mat'&&(!has('deck')||Math.abs(pos.x)>10.5||Math.abs(pos.z+7)>6.62||Math.abs(z)>6.62))continue;
       const label={bed:'Nap',sofa:'Curl up',pole:'Scratch',bowls:'Eat',mat:'Loaf'}[id];
       show('At home',label,()=>{
         skills.remember(id);
         const long=['bed','sofa','mat'].includes(id);
         const yaw=angle+(id==='bed'?Math.PI/2:0);
         rest={id,start:t,end:t+(long?63.7:5),yaw,label};
-        if(long){
+        if(id==='bowls'){
+          const meal=mealPosition(w(),pos,cat.breedScale,f,mealView);
+          const delta=cat.rotationY-meal.yaw;
+          rest.yaw=cat.targetRotationY=meal.yaw;
+          rest.entry={x:pos.x,z:pos.z,toX:meal.x,toZ:meal.z,turn:Math.atan2(Math.sin(delta),Math.cos(delta)),duration:.52};
+          restView?.(meal.yaw,id,meal.x,f*STOREY,meal.z,meal.view);
+        }else if(long){
           const delta=cat.rotationY-yaw;
           rest.entry={x:pos.x,z:pos.z,toX:x,toZ:z-7,turn:Math.atan2(Math.sin(delta),Math.cos(delta)),duration:id==='mat'?.38:.59};
           cat.targetRotationY=yaw;
@@ -694,20 +692,11 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
     if(!mood&&idle>3){
       mood=skills.idleMood(idle,near);
     }
-    if(!play){
-      bug.visible=mood==='watch';
-      if(bug.visible){
-        bug.position.set(pos.x+2.8*Math.sin(t*2),pos.y+2.8+Math.sin(t*3)*.45,pos.z+2.7);
-        bug.scale.x=.64+.36*Math.sin(t*21);
-      }
-    }
     const h=cat.headGroup,v=cat.visualGroup;
     h.rotation.y=0;
-    if(mood==='hello'||mood==='watch'){
-      const p=mood==='hello'?near.model.position:bug.position;
-      cat.targetRotationY=Math.atan2(p.x-pos.x,p.z-pos.z);
-      h.rotation.x=-.22+.09*Math.sin(t*7);
-      if(mood==='hello'&&t>(cat.greeted||0)){cat.greeted=t+14;cat.showEmote('♥');}
+    if(mood==='hello'&&near){
+      h.rotation.x=-.18;
+      if(t>(cat.greeted||0)){cat.greeted=t+14;cat.showEmote('♥');}
     }
     if(mood==='stretch'){
       const ease=Math.sin(Math.PI*((idle-3)%42<6?(idle-3)%42/6:((idle-3)%42-10)/5));
@@ -715,20 +704,18 @@ export function expedition({T,catTypes,scene,renderer,camera,cat,explore,warp,re
       for(const p of cat.paws.slice(0,2))p.rotation.x=-1.45*ease;
     }
     if(mood==='scratch'){h.rotation.z=.25;cat.paws[2].rotation.x=-1.75+.37*Math.sin(t*18);}
-    if(mood==='chase')cat.targetRotationY=cat.rotationY+.44;
     if(mood==='groom'||mood==='pole'){
       h.rotation.x=.28+.21*Math.sin(t*9);
       h.rotation.y=mood==='groom'?-.42:0;
       cat.paws[0].rotation.x=-1.35+.33*Math.sin(t*9);
       if(mood==='pole')cat.paws[1].rotation.x=-1.35-.33*Math.sin(t*9);
     }
-    if(mood==='bowls')h.rotation.x=.53+.19*Math.sin(t*7);
     if(mood==='pool'){
       v.position.y=1.04;v.scale.y*=.73+.025*Math.sin(t*3);
       cat.eyeGroup.scale.y=.08;
       for(const [i,paw] of cat.paws.entries())paw.rotation.x=.6*Math.sin(3*t+i*Math.PI);
     }
-    if(rest&&['mat','bed','sofa'].includes(mood))poses.pose(rest,t);
+    if(rest&&['mat','bed','sofa','bowls'].includes(mood))poses.pose(rest,t);
     else if(!course&&has('deck')&&Math.abs(pos.x)<5.1*HOME_SCALE&&Math.abs(pos.z+7)<3.22*HOME_SCALE){
       v.position.y+=.115;
       cat.shadowPatch.position.y+=.115;

@@ -191,7 +191,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
           k.ball(cream,.9,.16,s*.42,.064,.062,.063);
         }
       });
-      const insect=place(bee,'cute-bee',0,-.59,0,[1.95,1.51,2.26],Math.PI/2);
+      const insect=place(bee,'bee',0,-.59,0,[1.95,1.51,2.26],Math.PI/2);
       if(insect)for(const part of bee.children)if(part!==insect)part.visible=false;
       bee.userData.wings=insect?[]:[-1,1].map(s=>{
         const wing=new T.Group(),w=studio(T,wing);wing.position.y=.49;bee.add(wing);
@@ -246,7 +246,7 @@ export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audi
       box(oak,x,3,z,6,6,4);box(gold,x,6.69,z,4,1.37,3);
       ball(oak,x,6.92,z+1.46,.53,.38,.18);
     }
-    const runner=place(mouse,'cute-mouse',0,0,0,2.05);
+    const runner=place(mouse,'rat',0,0,0,2.05);
     if(runner)for(const part of mouse.children)if(part!==runner)part.visible=false;
     let angle=0;
     init=()=>mouse.position.set(0,0,6);

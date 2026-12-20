@@ -290,16 +290,16 @@ test('claims and purchases are atomic and clients cannot submit scores', {timeou
   await Promise.all([post('claim','login'),post('claim','login')]);
   assert.equal((await a.profile()).walletPoints,400);
   await Promise.all([post('buy','bow'),post('buy','bow')]);
-  assert.equal((await post('buy','blossom')).status,200);
+  assert.equal((await post('buy','blossom')).status,400);
   const saved=await a.profile();
-  assert.equal(saved.walletPoints,100);
-  assert.equal(saved.career.skin,'blossom');
+  assert.equal(saved.walletPoints,280);
+  assert.equal(saved.career.skin,'none');
   assert.equal(a.p.accessory,'bow');
   await post('remove','accessory');
   assert.equal(a.p.accessory,'none');
   await post('wear','bow');
   assert.equal(a.p.accessory,'bow');
-  assert.equal((await a.profile()).walletPoints,100);
+  assert.equal((await a.profile()).walletPoints,280);
 });
 
 test('private matches require ready friends, preserve levels and allow read-only spectating', {timeout:10000},async t=>{

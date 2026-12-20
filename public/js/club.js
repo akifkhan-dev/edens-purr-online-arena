@@ -1,7 +1,7 @@
 import {today, goals, collection, changeCareer, dayNumber} from './career.js';
 
 const byId=id=>document.getElementById(id);
-const titles={daily:'Daily treats',collection:'Coats & accessories',history:'Match history',rankings:'Global leaderboard',party:'Private room'};
+const titles={daily:'Daily treats',history:'Match history',rankings:'Global leaderboard',party:'Private room'};
 function el(tag,txt,cls='') {
   const node=document.createElement(tag);
   node.className=cls;
@@ -25,7 +25,7 @@ function row(title,subtitle,control,icon) {
   return r;
 }
 
-export function initClub({profile,bridge,apply,sendRoom,preview}) {
+export function initClub({profile,bridge,apply,sendRoom}) {
   const dialog=byId('club'), content=byId('club-items'), notice=byId('club-notice');
   let tab, busy=false, party=null, request=0, offset=0;
   const online=()=>typeof window.io==='function';
@@ -35,12 +35,15 @@ export function initClub({profile,bridge,apply,sendRoom,preview}) {
     const count=goals(c).filter(g=>!g.claimed && g.current===g.target).length;
     byId('daily-ready').textContent=count?'• '+count:'';
     byId('private-label').textContent=party ? party.code : 'Private room';
+    wardrobe(c);
     byId('club-balance').textContent='🪙 '+profile.walletPoints;
   }
   async function action(type,id) {
     if (busy) return;
     busy=true;
     const before=profile.walletPoints;
+    const pin=id==='bow'||(id==='accessory'&&current().accessory==='bow');
+    const status=dialog.open?notice:byId(pin?'hat-charms':'artifact-charms');
     notice.textContent='Saving…';
     try {
       let totals;
@@ -61,7 +64,10 @@ export function initClub({profile,bridge,apply,sendRoom,preview}) {
         type==='remove' ? 'Removed' : type==='buy' ? 'Unlocked and equipped' : 'Equipped';
     } catch (err) {
       notice.textContent=err.message==='NEED_POINTS' ? 'Earn more points to unlock this.' : 'Could not save. Reconnect and try again.';
-    } finally { busy=false; }
+    } finally {
+      if(status!==notice)status.append(el('small',notice.textContent,'club-note'));
+      busy=false;
+    }
   }
   function daily(c) {
     content.append(el('p','Claim your login bonus each day to grow your streak. Resets at midnight UTC.','club-note'));
@@ -82,17 +88,17 @@ export function initClub({profile,bridge,apply,sendRoom,preview}) {
     }
   }
   function wardrobe(c) {
-    content.append(el('p','Add a tint and an accessory to your Maine Coon’s coat, hat and artifact.','club-note'));
+    const hats=byId('hat-charms'),artifacts=byId('artifact-charms');
+    hats.replaceChildren();artifacts.replaceChildren();
     for (const item of collection) {
       const equipped=c[item.slot]===item.id, owned=c.owned.includes(item.id);
       const b=button(equipped?'Remove':owned?'Equip':'Buy · '+item.price,
         ()=>action(equipped?'remove':owned?'wear':'buy',equipped?item.slot:item.id),!owned && profile.walletPoints<item.price);
       b.dataset.item=item.id;
       const sample=el('span',item.icon,'club-icon');
-      if (item.colors) sample.style.background='linear-gradient(135deg,'+item.colors.map(n=>'#'+n.toString(16).padStart(6,'0')).join(',')+')';
-      content.append(row(item.name,(item.slot==='skin'?'Coat':'Accessory')+(equipped?' · Wearing':owned?' · Owned':''),b,sample));
+      const host=item.id==='bow'?hats:artifacts;
+      host.append(row(item.name,'One charm at a time'+(equipped?' · Wearing':owned?' · Owned':''),b,sample));
     }
-    content.append(button('Preview equipped look',()=>{dialog.close(); preview();}));
   }
   function history(c) {
     content.append(el('p','Your last 20 matches on this profile.','club-note'));
@@ -165,7 +171,7 @@ export function initClub({profile,bridge,apply,sendRoom,preview}) {
     byId('club-title').textContent=titles[tab];
     dialog.querySelectorAll('[data-club]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.club===tab)));
     if (tab==='rankings') rankings(request);
-    else ({daily,history,collection:wardrobe,party:rooms})[tab](current());
+    else ({daily,history,party:rooms})[tab](current());
   }
   function open(name) {
     tab=name;

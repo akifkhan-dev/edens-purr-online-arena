@@ -375,12 +375,13 @@ class GameRoom {
     p.y = Number(Math.max(0, Math.min(28, nextY)).toFixed(2));
     p.z = Number(clampedZ.toFixed(2));
     p.rotY = Number(nextRotY.toFixed(3));
-    p.isLoafing = Boolean(payload.isLoafing);
+    p.isLoafing = false;
   }
   handlePlayerAction(userId, action) {
     const p = this.players.get(userId);
     if (!p?.connected || p.watching || p.freezeTimer > 0 || p.unconsciousTimer > 0 || p.napTimer > 0) return;
     const type = action?.type;
+    if(type==='emote' && action.emoteIndex===2)return;
     if (['meow','purr','emote'].includes(type)) {
       if (p.inMatch) this.progressMission(p,'social');
     } else if (!p.inMatch) return;

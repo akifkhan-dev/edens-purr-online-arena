@@ -118,7 +118,7 @@ test('seeded 100-second round has seven active scorers, jumps and social actions
   }
   for (const b of bots) {
     assert.ok(events.some(e=>e.id===b.id && e.type==='pickup'));
-    assert.ok(events.some(e=>e.id===b.id && ['meow','loaf','cheer','purr'].includes(e.type)));
+    assert.ok(events.some(e=>e.id===b.id && ['meow','cheer','purr'].includes(e.type)));
     assert.ok(jumps.has(b.id));
   }
   assert.ok(events.some(e=>e.type==='boop' && e.victim.startsWith('bot_')));
@@ -980,7 +980,15 @@ test('world packs contain the catalogued static models and all six companions',a
     }
   }
   assert.ok(bytes<14*1024*1024);
-  assert.equal(ids.size,271);
+  assert.equal(ids.size,273);
+  const animals=Object.values(packs).flat().filter(x=>x.page.includes('/animals/'));
+  assert.equal(animals.length,16);
+  for(const m of animals){
+    assert.equal(m.tier,'high-detail');
+    assert.ok(!m.source.includes('rigged'));
+    assert.ok(!m.id.startsWith('cute-'));
+  }
+  for(const name of ['European Robin','Snowy Owl','Bald Eagle','Crow'])assert.ok(animals.some(m=>m.name===name));
   assert.equal(friends.length,companionModels.length);
   for(const id of companionModels)assert.ok(ids.has(id),id);
 });
@@ -1079,5 +1087,46 @@ test('Maine Coon rolls onto the cushion and returns to standing after a coat swa
     assert.ok(Math.abs(cat.visualGroup.rotation.z)<1e-8);
     assert.ok(cat.eyeGroup.scale.y>.95);
     rig.release();assert.equal(cat.homePose,null);assert.equal(cat.headGroup.position.y,1);
+    rig.pose({...rest,id:'mat'},3);
+    assert.equal(cat.homePose[1],1);
+    assert.ok(Math.abs(cat.visualGroup.position.y+.178*4.65*scale-restHeight.mat)<.00001);
+    rig.release();
+    rig.pose({...rest,id:'bowls',end:5},1.7);
+    assert.equal(cat.motion[0],1);
+    assert.ok(cat.headGroup.rotation.x>1&&cat.headGroup.position.y<.1);
+    assert.ok(cat.headGroup.position.z>0);
+    rig.release();assert.equal(cat.motion,null);assert.equal(cat.headGroup.position.z,0);
+  }
+});
+
+import {flightAge,flightStart} from '../public/js/flight.js';
+import {mealPosition} from '../public/js/island-rules.js';
+import {collection,changeCareer,today} from '../public/js/career.js';
+
+test('birds have a shared server clock and start 10–15 minutes apart',()=>{
+  for(let i=2000000;i<2000500;i++){
+    const start=flightStart(i),interval=flightStart(i+1)-start;
+    assert.ok(interval>=600&&interval<=900);
+    assert.equal(flightAge(1000*start),0);
+    assert.equal(flightAge(1000*start+19000),19);
+    assert.equal(flightAge(1000*(start+interval)-1000),interval-1);
+  }
+});
+
+test('retired colour purchases do not change the cat or break owned charms',()=>{
+  const c=today({skin:'dusk',owned:['dusk','wings'],accessory:'wings'});
+  assert.equal(c.skin,'none');
+  assert.deepEqual(collection.map(x=>x.id),['bow','wings','orbit']);
+  assert.throws(()=>changeCareer(c,800,{type:'buy',id:'tide'}),/UNKNOWN_ITEM/);
+  assert.equal(changeCareer(c,0,{type:'wear',id:'wings'}).delta,0);
+});
+
+test('the dish stays under the muzzle on both floors at every rotation',()=>{
+  for(const floor of [0,1])for(let r=0;r<8;r++)for(const scale of [.86,1,1.1]){
+    const w={owned:['deck','walls','loft','bowls'],layout:{bowls:[0,0,r,floor]}};
+    const {x,z,yaw,bx,bz}=mealPosition(w,{x:0,z:-5},scale,floor);
+    const c=Math.cos(yaw),s=Math.sin(yaw);
+    assert.ok(Math.abs(bx-x-scale*(2.1*s+.12*c))<.001);
+    assert.ok(Math.abs(bz-z-scale*(2.1*c-.12*s))<.001);
   }
 });

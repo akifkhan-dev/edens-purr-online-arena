@@ -240,8 +240,7 @@ export class BotArena {
       }
     }
     if (!b.target && !b.sidestep && b.social <= 0) {
-      const type = ['purr','meow','loaf','cheer'][Math.floor(this.random() * 4)];
-      if (type === 'loaf') b.loafTimer = 2.8;
+      const type = ['purr','meow','cheer'][Math.floor(this.random() * 3)];
       this.emit({type, id:b.id});
       b.social = 16 + this.random() * 17;
     }

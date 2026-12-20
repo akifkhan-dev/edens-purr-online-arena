@@ -4,60 +4,76 @@
   "packs": {
     "woodland": [
       {
-        "id": "cute-rabbit",
-        "page": "https://grab3d.com/models/animals/cute-rabbit/",
-        "source": "https://grab3d.com/dl/cute-rabbit/cute-rabbit.glb",
-        "origin": "procedural",
-        "sha256": "89f9f9ac2844b1e3e473327a92350e65079e6b4d361ba35b1d0d8f98b5bb2617"
+        "id": "rabbit",
+        "name": "Rabbit",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/rabbit/",
+        "source": "https://grab3d.com/m/rabbit/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "66ef6f05049394dd18c45ca3892501956aae0047533e1a7b1f028a6a32746c64"
       },
       {
-        "id": "cute-fox",
-        "page": "https://grab3d.com/models/animals/cute-fox/",
-        "source": "https://grab3d.com/dl/cute-fox/cute-fox.glb",
-        "origin": "procedural",
-        "sha256": "5ccf4138c33225fa55d6c59efc4dc4e62199709c31c233abdd0ed1c7c84c1c42"
+        "id": "fox",
+        "name": "Red Fox",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/fox/",
+        "source": "https://grab3d.com/m/fox/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "5a364e85f2e4c1b38615b236663c831613e1360cf97134db2029bc8991525f77"
       },
       {
-        "id": "cute-parrot",
-        "page": "https://grab3d.com/models/animals/cute-parrot/",
-        "source": "https://grab3d.com/dl/cute-parrot/cute-parrot.glb",
-        "origin": "procedural",
-        "sha256": "b09c4bdab63257442d1856702692dce8e9bea1ab55a7d950fd3005ebe42f88f3"
+        "id": "parrot",
+        "name": "Parrot",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/parrot/",
+        "source": "https://grab3d.com/dl/parrot/parrot.glb",
+        "origin": "ai-assisted",
+        "sha256": "d9a193cc42ad9b85c690baf6b0421fd4567280497e168595d8d653978b92ac73"
       },
       {
-        "id": "cute-bee",
-        "page": "https://grab3d.com/models/animals/cute-bee/",
-        "source": "https://grab3d.com/dl/cute-bee/cute-bee.glb",
-        "origin": "procedural",
-        "sha256": "f2d95de48f270ecc867ff4f06aa5622c4f2ed4e05baf9c8d316b60efd775422a"
+        "id": "bee",
+        "name": "Honey Bee",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/bee/",
+        "source": "https://grab3d.com/dl/bee/bee.glb",
+        "origin": "ai-assisted",
+        "sha256": "2a7bf55af79e5d9244861eb3046d2b1af42c87859b3e34defe92110cbdc102eb"
       },
       {
-        "id": "cute-penguin",
-        "page": "https://grab3d.com/models/animals/cute-penguin/",
-        "source": "https://grab3d.com/dl/cute-penguin/cute-penguin.glb",
-        "origin": "procedural",
-        "sha256": "3a5ef4058e4418b3525266e52af57c59a21b158f861e43390c2ac03352a7ed32"
+        "id": "penguin",
+        "name": "Penguin",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/penguin/",
+        "source": "https://grab3d.com/dl/penguin/penguin.glb",
+        "origin": "ai-assisted",
+        "sha256": "045dff3e020610932606d9fe94af7d9a4854fccdb4a8a9c15d1defcdc11ec8c2"
       },
       {
-        "id": "cute-owl",
-        "page": "https://grab3d.com/models/animals/cute-owl/",
-        "source": "https://grab3d.com/dl/cute-owl/cute-owl.glb",
-        "origin": "procedural",
-        "sha256": "bef69bbd71dd7d1df7d5abe2f39801e45b442a21262161e27b916f331a2b77d0"
+        "id": "snowy-owl",
+        "name": "Snowy Owl",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/snowy-owl/",
+        "source": "https://grab3d.com/m/snowy-owl/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "f8b94a025234f53588fa317880348ad96634d761eb8426804539ef3dacc459fd"
       },
       {
-        "id": "cute-butterfly",
-        "page": "https://grab3d.com/models/animals/cute-butterfly/",
-        "source": "https://grab3d.com/dl/cute-butterfly/cute-butterfly.glb",
-        "origin": "procedural",
-        "sha256": "e3cba71fb5c2e4e5acc4e2b023f61ad663343f4d06c2706baca18b69060d3a46"
+        "id": "butterfly",
+        "name": "Blue Morpho Butterfly",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/butterfly/",
+        "source": "https://grab3d.com/dl/butterfly/butterfly.glb",
+        "origin": "ai-assisted",
+        "sha256": "9afa2d440d0dd05bd54c52dd27cf295960401973c789f1d74f02aaca5946b27a"
       },
       {
-        "id": "cute-goldfish",
-        "page": "https://grab3d.com/models/animals/cute-goldfish/",
-        "source": "https://grab3d.com/dl/cute-goldfish/cute-goldfish.glb",
-        "origin": "procedural",
-        "sha256": "ea94f34b02070cef2ce169189990722c853c0deea5d1dede923fe9a754817203"
+        "id": "clownfish",
+        "name": "Clownfish",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/clownfish/",
+        "source": "https://grab3d.com/dl/clownfish/clownfish.glb",
+        "origin": "ai-assisted",
+        "sha256": "276a0870343ca8e554ad5042d4aec69094c2a86170a41b19043f1bc63a039255"
       },
       {
         "id": "oak-tree",
@@ -450,6 +466,33 @@
         "source": "https://grab3d.com/dl/dog-bowl/dog-bowl.glb",
         "origin": "procedural",
         "sha256": "ad2a8835f69fbe2c7c1cfe18474bbd3983bf186fbee20975eea913fcb7ee93c5"
+      },
+      {
+        "id": "bird",
+        "name": "European Robin",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/bird/",
+        "source": "https://grab3d.com/m/bird/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "6b14d725941165e770836133a7fce06af4b911642bcc3f114d3cb0259b649c65"
+      },
+      {
+        "id": "crow",
+        "name": "Crow",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/crow/",
+        "source": "https://grab3d.com/m/crow/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "3f2a7e7034759ad6c85f9cf9eff922fefa47d108e1d8ca5f74d64623a4e5b3d2"
+      },
+      {
+        "id": "eagle",
+        "name": "Bald Eagle",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/eagle/",
+        "source": "https://grab3d.com/m/eagle/preview.glb",
+        "origin": "ai-assisted",
+        "sha256": "8beaca3f6965712d21a5e345841ad6024be3d0d30e3f0e46d93e654306200cf7"
       }
     ],
     "journeys": [
@@ -953,39 +996,49 @@
         "sha256": "4ff3f51bba245dc0580b429cc7b1dae7b2714a3a81f6427c80b10e80612ec1a7"
       },
       {
-        "id": "cute-mouse",
-        "page": "https://grab3d.com/models/animals/cute-mouse/",
-        "source": "https://grab3d.com/dl/cute-mouse/cute-mouse.glb",
-        "origin": "procedural",
-        "sha256": "b786185972a7b2dcc1013d7c04ed2861cd1e6956f1b5cd63502fa99b40d4dbc3"
+        "id": "rat",
+        "name": "Rat",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/rat/",
+        "source": "https://grab3d.com/dl/rat/rat.glb",
+        "origin": "ai-assisted",
+        "sha256": "e2842692de0aa30fe3247d1b10d0a03c0eeaca37fe77b0ed7f3bcb7a84730319"
       },
       {
-        "id": "cute-squirrel",
-        "page": "https://grab3d.com/models/animals/cute-squirrel/",
-        "source": "https://grab3d.com/dl/cute-squirrel/cute-squirrel.glb",
-        "origin": "procedural",
-        "sha256": "35b325ba83b095770fd0e6765faf5b422c7928f04dbcd5e3eff914b17a73f704"
+        "id": "squirrel",
+        "name": "Red Squirrel",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/squirrel/",
+        "source": "https://grab3d.com/dl/squirrel/squirrel.glb",
+        "origin": "ai-assisted",
+        "sha256": "e5565905c9aaebdc972bdcf5c5086578f8db81a5ba74b1dd079b531d366b5666"
       },
       {
-        "id": "cute-duck",
-        "page": "https://grab3d.com/models/animals/cute-duck/",
-        "source": "https://grab3d.com/dl/cute-duck/cute-duck.glb",
-        "origin": "procedural",
-        "sha256": "73424fa9854d742a9b0cece59858a32239d23bc91198c09ac40edac8529e5c6a"
+        "id": "duck",
+        "name": "Mallard Duck",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/duck/",
+        "source": "https://grab3d.com/dl/duck/duck.glb",
+        "origin": "ai-assisted",
+        "sha256": "dfeb1db5f3d17996d1ce499db3ee032575b3746e511118cd31e85fdd9169ecfb"
       },
       {
-        "id": "cute-deer",
-        "page": "https://grab3d.com/models/animals/cute-deer/",
-        "source": "https://grab3d.com/dl/cute-deer/cute-deer.glb",
-        "origin": "procedural",
-        "sha256": "d3fd2d9242e1cd0adb2ac0b050d9b79bc1482cccd81a12c95d70a4307cedbf85"
+        "id": "deer",
+        "name": "White-Tailed Deer",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/deer/",
+        "source": "https://grab3d.com/dl/deer/deer.glb",
+        "origin": "ai-assisted",
+        "sha256": "09b893d95df9ab8657879bce4bc18943a49737714c6b93ecd858bdb6a70c26ce"
       },
       {
-        "id": "cute-hedgehog",
-        "page": "https://grab3d.com/models/animals/cute-hedgehog/",
-        "source": "https://grab3d.com/dl/cute-hedgehog/cute-hedgehog.glb",
-        "origin": "procedural",
-        "sha256": "c0f1a4c498dd47f029c648a5a26b89ad67678017a4252a45be4d25c058d30ed5"
+        "id": "hedgehog",
+        "name": "Hedgehog",
+        "tier": "high-detail",
+        "page": "https://grab3d.com/models/animals/hedgehog/",
+        "source": "https://grab3d.com/dl/hedgehog/hedgehog.glb",
+        "origin": "ai-assisted",
+        "sha256": "883d161327a8d8c858b073e3b61e295a1152a5696caaca09c7205ac4698de616"
       },
       {
         "id": "go-kart",
@@ -1513,13 +1566,6 @@
         "source": "https://grab3d.com/dl/fish-crate-catch/fish-crate-catch.glb",
         "origin": "procedural",
         "sha256": "6039d6386fe6e6b1338806b69c02d8ae6ff467f986d51715f4cce6ffcdc6b130"
-      },
-      {
-        "id": "low-poly-clownfish",
-        "page": "https://grab3d.com/models/animals/low-poly-clownfish/",
-        "source": "https://grab3d.com/dl/low-poly-clownfish/low-poly-clownfish.glb",
-        "origin": "ai-assisted",
-        "sha256": "1e0b07d7a03873404d752dc9a91d815b2c55b4b45fd5b6556f8d39bf1896937f"
       },
       {
         "id": "bell",

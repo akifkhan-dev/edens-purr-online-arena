@@ -1,3 +1,4 @@
+import {place} from './world-models.js';
 import {plazaArt} from './square.js';
 import {eventAt,sites,caches,exhibits,relics,shelves,travel,newAlbum,discovery,newRound,snapshot,contribute} from './festival-rules.js';
 import {festivalArt,campArt,gallery,vehicle,styleHat,wildlife,specimen} from './festival-art.js';
@@ -219,8 +220,9 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     specimen(kit,kind,[0x54dcff,0xff789e,0xb47140][kind===2?0:kind===4?1:2]);kit.finish();return g;
   });
   const animals=wildlife(T,world);
-  const boxSpot={x:8,z:6},tree={x:-72,z:-40};
-  animals.box.position.set(boxSpot.x,0,boxSpot.z);
+  const perch=place(world,'tree-stump',13,0,10,2.78);
+  if(!perch)animals.bird.position.y=.92;
+  const tree={x:-72,z:-40};
   const plant=studio(T,world);plant.disc(0x885033,tree.x,3,tree.z,.84,6,.84);
   for(let j=0;j<3;j++)plant.ball(0x389252,tree.x+Math.sin(j*2)*2,7,tree.z+Math.cos(j*2)*2,2.8,2.7,2.8);
   plant.finish();
@@ -237,13 +239,12 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
         });return true;
       }
     }
-    const options=[[boxSpot,'Cardboard box','Hop inside','box',12],[tree,'Old oak','Climb','climb',12],
+    const options=[[tree,'Old oak','Climb','climb',12],
       [{x:-6,z:6},'A wobbly toy','Swat','swat',3]];
-    if(w.owned.includes('roof'))options.push([{x:0,z:-3},'Cottage','Rooftop','roof',12]);
+    if(w.owned.includes('roof'))options.push([{x:0,z:1.4},'Cottage','Rooftop','roof',12]);
     for(const [p,name,label,id,duration] of options)if(dist(pos,p)<(id==='roof'?1.25:2.6)){
       show(name,label,()=>{
         action=id;actionEnd=t+duration;cat.velocity.set(0,0,0);
-        if(id==='box')pos.set(8,0,6);
         if(id==='climb')pos.set(tree.x,0,tree.z+1.36);
         if(id==='swat')cat.targetRotationY=Math.atan2(-6-pos.x,6-pos.z);
       });return true;
@@ -298,7 +299,13 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     const indoors=Math.abs(pos.x)<11&&Math.abs(pos.z+7)<7;
     ride=course||rest||indoors||action||(a.ride===2?!lake:lake&&![4,5,6].includes(a.ride))?-1:a.ride;
     const v=cat.visualGroup,h=cat.headGroup;
-    const height=dress(accessories,ride,rest?0:style,false);
+    const height=dress(accessories,ride,0,false);
+    // Festival hats follow the same head joint as wardrobe headwear.
+    if(style||h.userData.hat){
+      attach(h,rest?0:style,'hat',false);
+      const hat=h.userData.hat;
+      if(hat){hat.position.set(0,cat.maine?.4:.69,-.045);hat.scale.setScalar(cat.maine?1.65:1);}
+    }
     if(cat.hatMesh)cat.hatMesh.visible=!style&&rest?.id!=='bed'&&rest?.id!=='sofa';
     accessories.position.copy(pos);accessories.rotation.y=cat.rotationY;
     if(ride>=0){
@@ -328,7 +335,8 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     const nap=idle%52>=24&&idle%52<37;
     if(priorSleep&&!nap)wake=t+1.6;
     priorSleep=nap;
-    animals.bird.position.set(13+Math.sin(t)*5,4.6+Math.sin(4*t),10+2*Math.cos(t));
+    animals.bird.position.set(13,perch?3.63:.92,10);
+    animals.bird.rotation.y=.45*Math.sin(t*.7);
     animals.squirrel.position.set(-9+Math.sin(t*.7)*4,.15+Math.abs(Math.sin(6*t))*.36,10+Math.cos(t*.7)*3);
     animals.squirrel.rotation.y=t*.7+1.57;
     animals.drops.visible=t<shake;
@@ -339,8 +347,6 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
         cat.paws[0].rotation.x=-1.4*Math.sin(Math.min(1,age*2)*Math.PI);
         const f=Math.max(0,age-.22);
         toy.position.set(-6+f*1.7,Math.max(.49,1+1.5*f-4*f*f),6-f*1.6);
-      }else if(action==='box'){
-        v.position.y=1.84*Math.sin(Math.min(1,age*1.5)*Math.PI);v.scale.y*=.68;
       }else{
         const roof=action==='roof',f=Math.min(1,age/1.1,left/1.1);
         v.position.y=f*(roof?((w.owned.includes('loft')?2:1)*STOREY+4.32):4.6);
@@ -355,9 +361,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
       const f=Math.sin((wake-t)*1.96);h.rotation.x=-.46*f;cat.eyeGroup.scale.y=.12;
       cat.paws[0].rotation.x=cat.paws[1].rotation.x=-1.27*f;
     }else if(!moving&&idle<5){
-      const animal=[animals.bird,animals.squirrel].find(g=>dist(pos,g.position)<7);
-      if(animal){cat.targetRotationY=Math.atan2(animal.position.x-pos.x,animal.position.z-pos.z);h.rotation.x=animal===animals.bird?-.38:.19;}
-      else if(sun.weather==='Rain'&&!indoors){cat.eyeGroup.scale.y*=.58;h.rotation.x=.24;v.scale.y*=.87;}
+      if(sun.weather==='Rain'&&!indoors){cat.eyeGroup.scale.y*=.58;h.rotation.x=.24;v.scale.y*=.87;}
       else if(indoorWall(pos)&&w.owned.includes('walls')){h.rotation.z=.23*Math.sin(t*4);v.position.x=.16*Math.sin(t*4);}
     }
     weather=sun.weather;
@@ -366,6 +370,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
   return {tick,find,interact,museum,book,camp,get perched(){return action==='roof'||action==='climb';},fish:()=>act('fish'),get busy(){return !!action;},
     get rideHeight(){return elevation[ride]||0;},get speed(){return travel[ride]?.[2]||1;},get snow(){return weather==='Snow';},
     pose:()=>({mount:ride,style,gesture}),stop(){
+      if(cat.headGroup.userData.hat)attach(cat.headGroup,0,'hat',false);
       if(cat.hatMesh)cat.hatMesh.visible=true;
       stopped=true;clearInterval(countdown);disconnect();dialog.close();body.replaceChildren();button.onclick=social.onclick=null;
     }};

@@ -73,6 +73,7 @@ const REQUIRED_FILES = [
   'public/js/finishes.js',
   'public/js/relief.js',
   'public/js/afterglow.js',
+  'public/js/flight.js',
   'public/js/circle.js',
   'public/js/night-games.js',
   'public/js/studio.js',

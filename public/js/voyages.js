@@ -92,7 +92,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
   if(id===0){
     disc(0x28c7cd,0,-.5,0,69,.45,69);
     for(let i=0;i<3;i++)disc([0x9bece2,cream,0xf4cb75][i],0,-.19+i*.08,0,33-i*2,.14,33-i*2);
-    place(floor,'cute-parrot',-8,0,-7,3.46,.4);
+    place(floor,'parrot',-8,0,-7,3.46,.4);
     place(floor,'ships-bell',-6,.1,-6,2.86);
     place(floor,'treasure-pile',12,.06,5.5,1.12);
     place(floor,'ship-anchor',13,0,-12,2.8);
@@ -183,7 +183,7 @@ export function buildVoyage(T,v,progress,advance,cat,show,announce){
       for(const y of [.42,8])box(cream,x*.76,y,z*.76,2.4,.76,2.4);
     }
     const fish=Array.from({length:11},(_,i)=>item(0,0,0,({ball,box},body)=>{
-      if(tokenModel(T,body,'low-poly-clownfish',0,0,0,2.66,i%2?gold:pink))return;
+      if(tokenModel(T,body,'clownfish',0,0,0,2.66,i%2?gold:pink))return;
       ball(i%2?gold:pink,0,0,0,1.23,.75,.48);const tail=body.userData.fin=new T.Group(),f=studio(T,tail);
       body.add(tail);tail.position.x=-.91;
       for(const s of [-1,1]){

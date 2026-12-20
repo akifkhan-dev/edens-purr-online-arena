@@ -47,7 +47,7 @@ function plaza(T,room,kitten){
    sign(T,floor,name,x,5.75,z,6.6);
    const npc=kitten(T,[0xff9962,0xffddad,0xc2b5cf,0x76554d,0xffffdd,0x444468][i]);
    npc.position.set(x,0,z);floor.add(npc);staff.push(npc);
-   if(i===4)place(floor,'cute-goldfish',x-.9*s,1.17,z+1.2,1.5);
+   if(i===4)place(floor,'clownfish',x-.9*s,1.17,z+1.2,1.5);
    sign(T,floor,clerk,x,2.76,z,2.8);
    box(c,x-.9*s,.53,z,1,1,3.55);box(oak,x-.9*s,1.08,z,1.17,.15,3.65);
    for(let k=-2;k<=(i===4?0:2);k++)ball([rose,0xd08b45,c,oak,cream,gold][i],x-.9*s,1.35,z+k*.63,.32,.25,.33);

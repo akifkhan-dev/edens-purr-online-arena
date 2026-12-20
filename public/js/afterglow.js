@@ -1,3 +1,4 @@
+import {meadowBirds} from './flight.js';
 import {tokenModel} from './world-models.js';
 import {place} from './world-models.js';
 import {guideWalk} from './friendship.js';
@@ -204,7 +205,7 @@ export function afterglow(ctx){
   return {tick,interact,lens,stop(){lens.stop();social.stop();menu.close();el('calendar-open').onclick=null;body.replaceChildren();}};
 }
 
-function environment({T,cat,world,audio,low,explore}){
+function environment({T,cat,world,audio,low,explore,camera}){
   const pos=cat.position;
   const particles=(n,color,size)=>{
     const g=new T.BufferGeometry();g.setAttribute('position',new T.BufferAttribute(new Float32Array(n*3),3));
@@ -221,16 +222,7 @@ function environment({T,cat,world,audio,low,explore}){
     const p=new T.Mesh(new T.CircleGeometry(1,24),new T.MeshBasicMaterial({color:0x628db6,transparent:true,opacity:.67}));
     p.rotation.x=-Math.PI/2;p.position.set(x,.13,z);p.scale.set(2.8,1.5,1);world.add(p);return p;
   });
-  const birds=Array.from({length:4},(_,j)=>{
-    const b=new T.Group(),kit=studio(T,b);world.add(b);
-    kit.ball(cream,0,0,0,.43,.33,.54);kit.ball(gold,0,.09,.52,.12,.08,.2);kit.finish();
-    const wings=[-1,1].map(s=>{
-      const wing=new T.Mesh(new T.BoxGeometry(.81,.11,.32),new T.MeshLambertMaterial({color:0x56869a}));
-      wing.position.x=s*.52;b.add(wing);return wing;
-    });
-    const home={x:5+j*1.3,z:26+j%2};
-    return {b,wings,home,fly:0};
-  });
+  const birds=meadowBirds({T,world,cat,explore,camera});
   const blades=new T.Group(),grass=studio(T,blades);world.add(blades);
   for(let j=0;j<(low?180:680);j++){
     const a=j*2.4,r=17+j*17%119,x=r*Math.sin(a),z=r*Math.cos(a);
@@ -270,14 +262,7 @@ function environment({T,cat,world,audio,low,explore}){
       }
       points.needsUpdate=true;
     }
-    for(const bird of birds){
-      const {b,wings,home}=bird;
-      if(!bird.fly&&dist(pos,home)<5)bird.fly=1;
-      if(bird.fly)bird.fly=Math.max(0,bird.fly-dt/8);
-      const u=bird.fly*Math.PI*2;
-      b.position.set(home.x+Math.sin(u)*9,.45+6*(1-Math.cos(u)),home.z+6*(1-Math.cos(u)));
-      wings.forEach((w,j)=>w.rotation.z=(j?1:-1)*(u?.86*Math.sin(t*19):-.4));
-    }
+    birds(t,dt);
     air.material.color.setHex(sky.night?0xe0ff74:0xffe8ae);
     for(const g of [air,leaves]){
       g.visible=!roof&&(g===air||area?.id===0||sky.weather==='Breeze');

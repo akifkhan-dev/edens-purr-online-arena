@@ -150,3 +150,31 @@ export function fish(roll,night){
   return ['Silver minnow',30];
 }
 export const week=ms=>Math.floor((ms+3*86400000)/604800000);
+
+// Approach the food well on the left of the double feeder. Score both sides so the same pose
+// works in the loft, against a wall and at every 45-degree placement.
+export function mealPosition(w,pos,scale,floor,viewFor){
+  const [x,z,a]=pose(w,'bowls');
+  let best=null;
+  for(let i=0;i<16;i++){
+    const yaw=a+i*Math.PI/8,dx=Math.sin(yaw),dz=Math.cos(yaw);
+    const bx=x-.80*Math.cos(a),bz=z-7+.80*Math.sin(a);
+    const X=bx-scale*(2.1*dx+.12*dz),Z=bz-scale*(2.1*dz-.12*dx);
+    let cost=Math.hypot(X-pos.x,Z-pos.z)+2*Math.abs(Math.sin(yaw-a));
+    for(const length of [0,1.5*scale]){
+      const p={x:X-length*dx,z:Z-length*dz};
+      if(Math.abs(p.x)>9.48||Math.abs(p.z+7)>6.15)cost+=100;
+      for(const id of ['bed','sofa','pole','tank','hearth','kitchen']){
+        if(!w.owned.includes(id)||w.hidden?.includes(id))continue;
+        const [px,pz,angle,f]=pose(w,id);
+        if(f===floor&&edgeDistance(p,id,px,pz-7,angle)<.82)cost+=30;
+      }
+    }
+    // Don't lean over the second dish to reach the far one.
+    if(Math.sin(yaw-a)<-.55)cost+=8;
+    const view=viewFor?.(X,STOREY*floor,Z,yaw,bx,bz);
+    if(view)cost-=view.score*12;
+    if(!best||cost<best.cost)best={x:X,z:Z,yaw,bx,bz,cost,view};
+  }
+  return best;
+}

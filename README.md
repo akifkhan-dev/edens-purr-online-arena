@@ -17,13 +17,13 @@ The repository and ZIP contain the runnable project. No unpacking script is need
 
 ## Maine Coon cats
 
-Choose a coat in **My cat & settings**. Sterling, Patches, Honey, Cocoa, Snowdrop, Tigerlily, Marmalade and Eclipse share one Maine Coon model. The profile name stays independent of the coat. Existing profile keys and unlocks are preserved.
+Choose a cat in **My cat & settings**. Sterling, Patches, Honey, Cocoa, Snowdrop, Tigerlily, Marmalade and Eclipse share one Maine Coon model. The profile name stays independent of the coat. Existing profile keys and unlocks are preserved.
 
 The [Grab3D Maine Coon](https://grab3d.com/models/animals/maine-coon-cat/) is a static, AI-assisted CC0 asset. The game shares a 31,804-triangle mesh with meshopt compression and a re-encoded 2048 px JPEG atlas. The coat shader handles markings, eye colour, movement and blinks. The built-in cats remain available if loading fails. See [the asset license](public/maine-coon-LICENSE.txt) and [Three.js license](public/vendor/three-LICENSE.txt).
 
 ## World models
 
-The menu, Arena, Explore and tunnel worlds use 271 unrigged assets from Grab3D. The five local GLB packs total about 12.9 MiB. See [the inventory](public/models/sources.json) and [license](public/models/LICENSE.txt). No requests to Grab3D are needed when playing. The game uses Three.js r128 and a local [meshoptimizer decoder](public/vendor/meshopt-LICENSE.md).
+The menu, Arena, Explore and tunnel worlds use 273 unrigged assets from Grab3D. The five local GLB packs total about 11.8 MiB. See [the inventory](public/models/sources.json) and [license](public/models/LICENSE.txt). No requests to Grab3D are needed when playing. The game uses Three.js r128 and a local [meshoptimizer decoder](public/vendor/meshopt-LICENSE.md).
 
 The cats in the village, kitten families, story encounters and mini-games share the player's Maine Coon geometry. Coat, eye colour, size and motion are separate per character. The six companion slots retain their original names, gifts and unlock progress. Pip is a rabbit, Ember a dragon, Sol a fox, Lumi a bee, Pebble a penguin and Wisp a butterfly.
 
@@ -31,12 +31,14 @@ Model dimensions are measured after loading. Static copies share geometry and ma
 
 Solid props use oriented boxes or cylinders. The cat can slide along walls, pass through open gates, hop low barriers and move through grass. The camera also checks overhead cover. Sprint and movement sway respect reduced motion.
 
+The 16 animal models come from Grab3D’s high-detail Animals catalog, optimized locally for the browser. European robins take off when approached, snowy owls perch near the house and woods, and a group of crows followed by bald eagles flies past every 10–15 minutes on the Explore clock. Their flight uses procedural wings on static bodies.
+
 ## Player menu
 
 - **Artifacts** replace outfits. Existing unlock IDs carry over to the 30 floating collectibles. Choose None to clear the slot. Hats are separate.
 
 - **Daily** lets you claim a login bonus of 50 points. Consecutive claims add 10 per day up to 110. Each day brings orb and boop targets and a three-round finish goal. Claim completed rewards before midnight UTC.
-- **Coats & extras** offers three coats and three accessories for earned wallet points. Buying equips the item. You can remove and re-equip owned items for free. Use the spotlight to see the combination with your coat, hat and artifact.
+- **Artifacts** includes Sky Wings and Star Orbit. **Hats** includes Heart Pin. One charm can accompany a regular hat and artifact. Your previous charm purchases still work. Spotlight uses the same lighting as the menu. Drag to inspect the cat and scroll to zoom.
 - **History** shows your last 20 match results, including eliminations. **Global ranks** shows the best positive score from a completed public match for each guest profile across regions. Tied scores share a rank. The board includes the top 50 profiles and your own qualifying result.
 - **Private room** lets you create a six-character code or enter a friend's code. Each friend needs a separate browser profile or device connected to the same server. At least two players must join. Mark yourself ready and the game starts when everyone is ready. The lowest personal level sets the arena. Private matches count for daily goals and regular points. Levels and global rankings stay unchanged, and the level clear bonus is disabled. Choose Leave room to return to public matchmaking.
 - After elimination, choose **Spectate** to follow a remaining cat. Switch with the on-screen arrows or left and right keys. Exit or press Escape to leave. Spectators cannot score. At the end of round three, the podium shows the three highest scoring finalists and stays up until you select **Back to lobby**.
@@ -121,7 +123,7 @@ Open **Explore together** in the Explore HUD. While a world event is active, the
 - **Social** lets you pose, wear temporary hats and download a gameplay picture. Within nine metres on the main island, at camp or in a live event, wave or send one free herb parcel per friend per round. Vote for looks at camp. Each interaction raises both cats’ local friendship score. Four hearts advance a level. Head to the fishing tunnel for the catch leaderboard.
 - **Collection book** has 50 fish, 35 butterflies, 30 gems, 25 artefacts, 20 flowers, 15 creatures and 8 golden relics. The named varieties share category models. Existing fish and butterflies carry over. Try catching, digging, harvests, completing tunnel games and camp clues. Inspect the outcrop in the caves, wild blooms in the fields and the owl in the woods every two minutes. Donate copies for 5 points apiece. Visit the seven displays from the book or talk to Oona.
 - **Rides** unlock at 0, 5, 10, 15, 25, 40, 60 and 80 discoveries. Use normal movement controls. Select the rowboat before entering Moonlight Lake. The airborne rides hover over the island and use the same boundaries. The miniature train is steerable. Rides automatically pause indoors and in separate scenes.
-- Try the cardboard box and toy bench near the cottage, the climbing tree east of the woods path and the entrance of a roofed cottage. Watch for swimming, shaking off water, rain reactions, stretching after naps, tracks in snow and watching animals.
+- Try the toy bench near the cottage, the climbing tree east of the woods path and the entrance of a roofed cottage. Watch for swimming, shaking off water, rain reactions, stretching after naps, and tracks in snow.
 
 The server keeps regional activities in memory. Run a single server process for shared progress. Restarting it clears the current round’s shared state. Collections, donations, ride choice and friendships use local save slots. Player movement and fishing results are client-reported, so these rankings are for casual play.
 
@@ -163,7 +165,7 @@ Open **Map** to travel near a tunnel. Walk into the arch to enter its world, the
 
 - Join the same server region and start Yarn Race within the same ten-second countdown. The server checks reported positions in checkpoint order and announces one winner. Solo runs work as time trials. Online races use one running server process and client-reported movement. They are for casual play.
 - A day lasts twelve minutes and each weather pattern lasts five minutes on the shared island clock. The sky button cycles through night, day and automatic time. Check the map for the current weather collectible.
-- Leave the cat idle to see it watch a butterfly, groom, chase its tail, sit or nap. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact. Nap, Curl up and Loaf each include a minute at rest, plus time to settle and get up. The countdown sits above the movement joystick. Move or use the stop button to get up early.
+- An idle cat can groom, stretch, sit or nap without turning away from the player’s heading. Loaf is only available on a rug inside the home. Nearby players appear as simplified cats. Approach a bed, sofa, mat, bowls or scratching post to interact. Nap, Curl up and Loaf each include a minute at rest, plus time to settle and get up. The countdown sits above the movement joystick. Move or use the stop button to get up early.
 - After adding a roof, try the timber chalet or glasshouse wings. Purchase the second floor and use the stairs button near home. The expanded plot gives you more placement space. Buy seeds and visit the soil behind the house to plant flowers or catnip. Harvest after two minutes. Crop timers stay in your local save.
 - Open **Neighbors** to like a house and choose a preset reaction. Each visitor has one vote per house each week. Voting again changes the reaction. The top ten reset Monday at 00:00 UTC per server region. The database runs migration 004 on startup. In-memory votes and public layouts last until the server restarts.
 
@@ -187,9 +189,9 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 ## Playing
 
 - Arena matches collect on contact with automatic shared cooldowns of 12 seconds for yarn and 18 seconds for orbs. In matches, grab another pickup within four seconds to earn 5 more bonus points per step, capped at 20 per pickup. Omega doubles only the base value. The streak resets each round. Bots follow the same rules.
-- Use WASD, the arrow keys or the joystick to move. Drag to orbit the cat or right-click for continuous mouse look. Escape releases the pointer. Use the mouse wheel or +/− for distance. Adjust distance and sensitivity in Settings. R recentres the view behind the cat. The camera pulls in near walls, then eases back out. Hold Shift or push the joystick to its edge to sprint. The joystick works while another finger controls the camera, hops or boops.
+- Use WASD, the arrow keys or the joystick to move. Click the game canvas for continuous mouse look. Drag on touchscreens or where pointer lock is unavailable. Escape releases the pointer. Use the mouse wheel or +/− for distance. Adjust distance and sensitivity in Settings. R recentres the view behind the cat. The camera pulls in near walls, then eases back out. Hold Shift or push the joystick to its edge to sprint. The joystick works while another finger controls the camera, hops or boops.
 - Press Space to boop in the direction of the pink arrow. Press E to hop. A tap within 150 ms of landing or the end of a cooldown is buffered. The boop button counts down until it is ready.
-- P purrs, M meows, 3 loafs and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
+- P purrs, M meows, and 4 cheers. Press Q to activate Omega when leading. On a small screen, tap Goals for the leaderboard and early finish option.
 - A warning means a bot has committed to a pounce. Move sideways or hop clear. A successful boop earns 35 points. A friendly high-paw gives each cat 15 points.
 - The spawn area and bounce pads are clear of mines and sweepers. Later rounds have at most 24 mines and four sweepers. After a hazard hit, players and bots have 0.95 seconds to recover before another hazard can hit them.
 

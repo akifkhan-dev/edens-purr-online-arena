@@ -213,6 +213,8 @@
             pointer-events: none !important;
         }
 
+        body.spotlight-preview-mode #title-modal {visibility:hidden;pointer-events:none!important}
+        body.spotlight-preview-mode #spotlight-preview-hud {z-index:56}
         /* Minimalist Thin Scrollbar */
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
@@ -547,7 +549,7 @@
 
             <button onclick="window.closeSpotlightPreview()" class="pill-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-extrabold text-xs sm:text-sm border-2 border-white shadow-xl flex items-center gap-2">
                 <i class="ph-fill ph-arrows-in-simple text-lg"></i>
-                <span>Exit Spotlight & Return to Artifacts & hats</span>
+                <span>Exit Spotlight</span>
             </button>
         </div>
 
@@ -555,7 +557,8 @@
         <div class="cozy-glass rounded-[30px] p-4 max-w-xl w-full mx-auto pointer-events-auto border-3 border-white shadow-2xl flex flex-col sm:flex-row items-center justify-between gap-3">
             <div class="text-center sm:text-left">
                 <div id="spotlight-breed-label" class="text-xs font-extrabold text-pink-600">🐈‍⬛ Sterling · Silver Smoke</div>
-                <div id="spotlight-item-desc" class="text-[11px] font-bold text-[#7a5c4f] mt-0.5">Drag to rotate 360° • Click or tap anywhere to exit spotlight!</div>
+                <div id="spotlight-item-desc" class="text-[11px] font-bold text-[#7a5c4f] mt-0.5">Drag to inspect</div>
+                <div id="spotlight-keyboard-hint" class="text-[11px] font-semibold text-[#7a5c4f] hidden">Drag to orbit · Scroll to zoom · Esc to exit</div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
                 <button onclick="window.previewBreedMeow()" class="pill-btn px-3.5 py-2.5 rounded-2xl bg-amber-400 text-amber-950 font-extrabold text-xs flex items-center gap-1.5 shadow">
@@ -567,14 +570,7 @@
         </div>
     </div>
 
-<div id="spotlight-keyboard-hint"
-     class="fixed bottom-2 left-1/2 -translate-x-1/2 z-[60]
-            pointer-events-none text-center text-black
-            font-extrabold text-sm sm:text-base
-            bg-white/90 border border-gray-300
-            rounded-full px-5 py-2 shadow-lg hidden">
-    Press any key to exit Spotlight 3D View
-</div>
+
 
     <!-- ===================================================================== -->
     <!-- MAIN IN-GAME HUD OVERLAY -->
@@ -708,7 +704,7 @@
         <div id="game-controls" class="flex items-end justify-between w-full gap-2 pb-0.5">
             
             <!-- Left: Virtual Joystick -->
-            <div id="joystick-zone" title="Move with WASD or arrow keys. Drag to turn the camera. Press R to reset." class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full cozy-glass border-2 border-pink-200 flex items-center justify-center pointer-events-auto touch-none">
+            <div id="joystick-zone" title="Move with WASD or arrow keys. Click for mouse look. Esc releases the pointer. Press R to reset." class="relative w-24 h-24 sm:w-28 sm:h-28 rounded-full cozy-glass border-2 border-pink-200 flex items-center justify-center pointer-events-auto touch-none">
                 <div class="text-[9px] font-bold text-pink-400 uppercase tracking-wider pointer-events-none">Move</div>
                 <div id="joystick-knob" class="absolute w-11 h-11 rounded-full bg-gradient-to-br from-pink-400 to-rose-400 shadow-md border-2 border-white flex items-center justify-center text-white pointer-events-none">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="2.4"/><circle cx="9" cy="5" r="2.5"/><circle cx="15" cy="5" r="2.5"/><circle cx="20" cy="10" r="2.4"/><path d="M5 18Q5 15 10 11Q12 9 14 11Q19 15 19 18Q19 22 14 20Q12 19 10 20Q5 22 5 18"/></svg>
@@ -729,11 +725,6 @@
                     <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[M]</span>
                 </button>
 
-                <button aria-label="Loaf" onclick="window.triggerPlayerEmote(2)" class="pill-btn bg-purple-100 hover:bg-purple-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
-                    <span>🍞</span>
-                    <span class="hidden md:inline">Loaf</span>
-                    <span class="text-[9px] text-purple-600">[3]</span>
-                </button>
                 <button aria-label="Squad cheer" onclick="window.triggerPlayerEmote(3)" class="pill-btn bg-emerald-100 hover:bg-emerald-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
                     <span>🌸</span>
                     <span class="hidden md:inline">Squad Cheer</span>
@@ -917,7 +908,7 @@
         <section>
             <header><h2 id="club-title"></h2><span id="club-balance"></span><button id="club-close" aria-label="Close">×</button></header>
             <nav class="club-nav" aria-label="Player menu">
-                <button data-club="daily">Daily</button><button data-club="collection">Looks</button>
+                <button data-club="daily">Daily</button>
                 <button data-club="history">History</button><button data-club="rankings">Global</button><button data-club="party">Friends</button>
             </nav>
             <div id="club-items"></div>
@@ -1027,7 +1018,7 @@
                 <button id="manage-cat">My cat &amp; settings</button>
                 <button id="open-worlds">Explore &amp; build</button>
                 <button data-club="daily">Daily <span id="daily-ready"></span></button>
-                <button data-club="collection">Coats &amp; extras</button>
+                
                 <button data-club="history">History</button>
                 <button data-club="rankings">Global ranks</button>
                 <button data-club="party" id="private-label">Private room</button>
@@ -1055,13 +1046,13 @@
                     <div class="flex flex-wrap items-center justify-between gap-2 bg-white/70 p-1.5 rounded-full border border-[#f3e8e4] w-fit">
                         <div class="flex flex-wrap gap-1">
                             <button onclick="window.switchCustomizeSubTab('sub-outfits')" id="btn-sub-outfits" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs">
-                                💎 Artifacts (30)
+                                💎 Artifacts
                             </button>
                             <button onclick="window.switchCustomizeSubTab('sub-hats')" id="btn-sub-hats" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
-                                👑 Hats (12)
+                                👑 Hats
                             </button>
                             <button onclick="window.switchCustomizeSubTab('sub-breeds')" id="btn-sub-breeds" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
-                                🐱 Coats & Eyes
+                                🐱 Cats & Eyes
                             </button>
                             <button onclick="window.switchCustomizeSubTab('sub-settings')" id="btn-sub-settings" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
                                 Settings
@@ -1089,6 +1080,7 @@
                             <span class="text-[11px] font-medium text-[#8a7369]" style="font-family: 'Quicksand', sans-serif;">Tap any card to preview in 3D</span>
                         </div>
 
+                        <div id="artifact-charms" class="space-y-1"></div>
                         <div id="outfits-selector-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-2.5"></div>
                     </div>
 
@@ -1097,6 +1089,7 @@
                         <div class="text-xs font-semibold text-[#8a7369] px-1">
                             Select a headwear accessory for your cat:
                         </div>
+                        <div id="hat-charms" class="space-y-1"></div>
                         <div id="hat-selector-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
 
@@ -1130,7 +1123,7 @@
                         </div>
 
                         <div class="flex items-center justify-between px-1">
-                            <span class="text-xs font-semibold text-[#8a7369]">Choose a Maine Coon coat</span>
+                            <span class="text-xs font-semibold text-[#8a7369]">Choose your Maine Coon</span>
                             <button onclick="window.previewBreedMeow()" class="pill-btn bg-[#fff5f7] text-[#d85c77] border border-[#f8bbd0] px-3 py-1 rounded-full text-xs font-semibold">🔊 Test Meow</button>
                         </div>
                         <div id="breed-selector-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
@@ -1140,7 +1133,7 @@
                     <div id="sub-settings" class="cust-sub-pane hidden space-y-3">
                         <label class="quality-setting">Camera distance <input id="camera-zoom" type="range" min="45" max="165" value="100"></label>
                         <label class="quality-setting">Look sensitivity <input id="look-speed" type="range" min="25" max="200" value="100"></label>
-                        <p class="text-xs px-2">Drag to look or right-click for mouse look. Esc releases the mouse. Scroll or use − / + to zoom. R centres behind your cat. Hold Shift to sprint, E to hop.</p>
+                        <p class="text-xs px-2">Click the game to look around with your mouse. Drag on touchscreens. Esc releases the mouse. Scroll or use − / + to zoom. R centres behind your cat. Hold Shift to sprint, E to hop.</p>
                         <label class="quality-setting">Graphics quality
                           <select id="graphics-quality">
                             <option value="auto">Auto · adaptive</option><option value="low">Low</option>
@@ -1265,6 +1258,7 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
+        import {showcaseMotion} from './js/maine-coon.js';
         import {coats,defaultName} from './js/maine-coats.js';
         import {loadMaineCoon,mountMaineCoon} from './js/maine-coon.js';
         import {scenery} from './js/scenery-physics.js';
@@ -1279,7 +1273,7 @@
             return false;
         });
         import { initClub } from "./js/club.js";
-        import { collection, changeCareer, matchRecord } from "./js/career.js";
+        import { changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
         import { movement, blocksView, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
         import {expedition} from './js/expedition.js';
@@ -2081,13 +2075,14 @@
         let currentOutfitCategoryFilter = 'Common';
         let previewOutfitId = 'none';
         window.currentPreviewOutfitId = 'none';
-        let spotlightPreviewActive = false;
-        let spotlightPointerStart = null;
+        let spotlightPreviewActive = false, inspectYaw=-.39, inspectPitch=.12, inspectZoom=1;
+        let spotlightPointerStart = null, spotlightDragged = false;
         let spotlightOpenedAt = 0;
         let multiplayerBridge = null;
 
         function onSpotlightPointerDown(e) {
             if (!spotlightPreviewActive) return;
+            spotlightDragged = false;
             spotlightPointerStart = { x: e.clientX, y: e.clientY };
         }
 
@@ -2101,8 +2096,8 @@
             const moveDist = Math.hypot(e.clientX - spotlightPointerStart.x, e.clientY - spotlightPointerStart.y);
             spotlightPointerStart = null;
 
-            // If the user dragged to rotate the 3D camera (> 7px movement), do not dismiss the preview
-            if (moveDist > 7) return;
+            // Keep inspection open even if a drag ends back at the start.
+            if (moveDist > 7 || spotlightDragged) return;
 
             // Preserve interactive buttons inside the Spotlight HUD (Meow, Equip, Buy, Unlock, or Exit button)
             const targetEl = e.target;
@@ -2114,7 +2109,7 @@
         }
   
        function onSpotlightKeyDown(e) {
-    if (!spotlightPreviewActive) return;
+    if (!spotlightPreviewActive || e.key!=='Escape') return;
 
     e.preventDefault();
     e.stopPropagation();
@@ -3448,8 +3443,7 @@
                 this.visualGroup.clear();
                 const breedKey = Object.hasOwn(CAT_BREEDS, this.breedKey) ? this.breedKey : 'smokey';
                 const cfg = CAT_BREEDS[breedKey];
-                const [bodyColor,bellyColor,patchColor1,patchColor2]=collection.find(i=>i.id===this.skin)?.colors ||
-                    [cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2];
+                const [bodyColor,bellyColor,patchColor1,patchColor2]=[cfg.bodyColor,cfg.bellyColor,cfg.patchColor1,cfg.patchColor2];
                 this.familyCoat={colour:new THREE.Color(bodyColor).getHex(),patch:new THREE.Color(patchColor1??bellyColor).getHex(),pattern:cfg.siameseMask?2:patchColor1?1:0};
                 const sphere = catGeometry('oval', () => new THREE.SphereGeometry(1, 20, 14));
                 function add(parent, geo, mat, x = 0, y = 0, z = 0) {
@@ -3465,10 +3459,14 @@
                 const head=this.headGroup;
                 if(this.maine)head.scale.setScalar(.55);
                 const hat=CAT_HATS.find(o=>o.id===this.hatKey);
-                this.hatMesh=hat?.model?place(head,hat.model,0,this.maine?.73:.74,-.11,[hat.width,1.9,hat.width]):null;
+                // Fit the brim to the skull between the ears, in the moving head's local frame.
+                const brim={crown:.38,sakura:.42,frog:.36,halo:.41,sprout:.38,tiara:.34,
+                    beret:.42,nightcap:.36,kitsune:.36,unicorn:.26,chef:.37};
+                this.hatMesh=hat?.model?place(head,hat.model,0,this.maine?brim[hat.id]:.69,
+                    this.maine?(hat.id==='frog'?.09:-.045):-.11,[hat.width,1.9,hat.width]):null;
                 const relic=CAT_OUTFITS.find(o=>o.id===this.outfitKey);
                 this.relic=relic?.model?place(this.visualGroup,relic.model,1.08,1.96,-.4,[.69,.81,.69]):null;
-                if(this.accessory==='bow')place(head,'heart-pickup',-.65,.22,.5,[.62,.62,.4]);
+                if(this.accessory==='bow')place(head,'heart-pickup',-.59,.18,.46,[.62,.62,.4]);
                 if(this.accessory==='wings')place(this.visualGroup,'costume-wings',0,1.45,-.32,[3.24,1.54,.97]);
                 if(this.accessory==='orbit')place(this.visualGroup,'ringed-planet',-1.16,2.22,.04,[.86,.67,.7]);
                 this.breedScale = cfg.visualScale ?? 1;
@@ -3622,11 +3620,10 @@
 
             setFullAppearance(breedKey, outfitKey, hatKey, customCfg = null) {
                 const style=customCfg?.career || customCfg || {};
-                const skin=style.skin || 'none', accessory=style.accessory || 'none';
-                if (this.skin===skin && this.accessory===accessory && this.breedKey === breedKey && this.outfitKey === outfitKey && this.hatKey === hatKey &&
+                const accessory=style.accessory || 'none';
+                if (this.accessory===accessory && this.breedKey === breedKey && this.outfitKey === outfitKey && this.hatKey === hatKey &&
                     (!customCfg || (this.useCustomColors === Boolean(customCfg.useCustomColors) &&
                     this.customEyeLeft === customCfg.customEyeLeft && this.customEyeRight === customCfg.customEyeRight))) return;
-                this.skin=skin;
                 this.accessory=accessory;
                 this.breedKey = breedKey;
                 this.outfitKey = outfitKey;
@@ -3891,7 +3888,7 @@
                 } else if (!gameStarted && this.isLocal) {
                     // Pose Local Cat on Center Pedestal during Main Menu & Spotlight Preview!
                     this.position.set(0, 0.82, 0);
-                    this.rotationY += dt * (spotlightPreviewActive ? 0.65 : 0.85);
+                    this.rotationY = -.09;
                     this.targetRotationY = this.rotationY;
                 } else {
                     const lastX=this.position.x,lastZ=this.position.z;
@@ -3964,8 +3961,6 @@
                 } else if (this.purrWaveTimer > 0) {
                     this.visualGroup.position.x = Math.sin(this.animTime * 8) * 0.06;
                     this.visualGroup.scale.setScalar(superScale * 1.06);
-                } else if (this.isLoafing) {
-                    this.visualGroup.scale.set(1.22 * superScale, 0.72 * superScale, 1.15 * superScale);
                 } else if (this.isPouncing) {
                     this.visualGroup.scale.set(0.88 * superScale, 0.92 * superScale, 1.35 * superScale);
                 } else if (speed > 0.6 && this.position.y <= (this.surface||0)+.1) {
@@ -3987,7 +3982,7 @@
                 const relaxed=!moving && (!gameStarted||this.position.y<=(this.surface||0)+.1) && !this.isPouncing &&
                     !this.napTimer && !this.isLoafing && !this.unconsciousTimer && !this.freezeTimer;
                 this.idleTime=relaxed?this.idleTime+dt:0;
-                const stretch=lowMotion.matches?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(this.idleTime%15-6)/2.1)))**2;
+                const stretch=lowMotion.matches||!gameStarted?0:Math.sin(Math.PI*Math.min(1,Math.max(0,(this.idleTime%15-6)/2.1)))**2;
                 this.nextBlink-=dt;
                 if(this.nextBlink<0)this.nextBlink=2.6+Math.random()*3.8;
                 const blink=this.napTimer?1:Math.max(0,1-Math.abs(this.nextBlink-.09)/.09);
@@ -4006,6 +4001,14 @@
                 if(stretch)this.visualGroup.scale.y*=1-stretch*.11;
                 this.headGroup.rotation.x=stretch*.29+(walking?Math.sin(this.stride*2)*.031:0);
                 this.headGroup.rotation.z=walking?-.48*this.visualGroup.rotation.z:relaxed?.042*Math.sin(this.idleTime*1.4):0;
+                if(this.maine) {
+                    this.headGroup.rotation.y=0;
+                    this.headGroup.position.set(.017*4.65,.521*4.65,(.394-.105)*4.65);
+                    this.motion=null;
+                    if(this.tongue)this.tongue.visible=false;
+                    if(!gameStarted&&this.isLocal&&!spotlightPreviewActive&&!lowMotion.matches)
+                        showcaseMotion(this,this.idleTime);
+                }
                 if (this.tailGroup) {
                     this.tailTime=(this.tailTime||0)+dt*(walking ? 2.8+pace*2.8 : 1.5);
                     const sway=Math.sin(this.tailTime)*(.72+.2*Math.sin(this.tailTime*.37));
@@ -4288,7 +4291,6 @@
                 applyAppearanceToLocalCat();
                 renderOutfitsGrid();
             },
-            preview:()=>window.openSpotlightPreview(playerProfile.selectedOutfit),
             async sendRoom(type,code) {
                 if (type==='ready') return document.getElementById('btn-start-game').click();
                 const name=document.getElementById('input-player-name').value.trim();
@@ -4557,7 +4559,22 @@
                 refreshHome(state);
                 landmarks=gates(THREE);
                 scene.add(landmarks);
-                journey=expedition({T:THREE,catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,restView:(angle,id,x,y,z)=>{
+                journey=expedition({T:THREE,catTypes:CAT_BREEDS,scene,renderer,camera,cat:localPlayer,explore,warp:setExplorerPose,mealView:(x,y,z,yaw,bx,bz)=>{
+                    const pivot={x,y:y+1.53,z};
+                    let best;
+                    // Pick a side angle with room for both the tail and the dish.
+                    for(let i=0;i<24;i++){
+                        const a=i*Math.PI/12,side=Math.abs(Math.sin(a+yaw));
+                        if(side<.68)continue;
+                        const end={x:x-6.8*Math.sin(a),y:pivot.y+3.91,z:z+6.8*Math.cos(a)};
+                        const clear=physical.limit(scene,pivot,end);
+                        const sight=physical.limit(scene,{x:bx,y:y+1.06,z:bz},end);
+                        const score=(sight>=clear-.08?.68:0)+Math.min(1,clear/.87)+.22*side+.10*Math.cos(a+yaw);
+                        if(!best||score>best.score)best={score,a};
+                    }
+                    return best;
+                  },restView:(angle,id,x,y,z,meal)=>{
+                    if(meal){camPitch=.79;camYaw=meal.a;return;}
                     // Check the whole orbit once when sitting down. Prefer a
                     // face-on shot, and let the player orbit freely afterwards.
                     camPitch=id==='sofa'?.39:id==='mat'?1.07:.39;
@@ -4567,7 +4584,8 @@
                     for(const delta of [0,.36,-.36,.72,-.72,1.18,-1.18,1.65,-1.65,2.15,-2.15,Math.PI]){
                       const a=desired+delta,dist=id==='bed'?6.85:8.35,k=dist*Math.cos(camPitch*.66);
                       const end={x:x-k*Math.sin(a),y:pivot.y+dist*Math.sin(camPitch*.66),z:z+k*Math.cos(a)};
-                      const score=physical.limit(scene,pivot,end)-Math.abs(delta)*.085;
+                      const clear=physical.limit(scene,pivot,end);
+                      const score=clear-Math.abs(delta)*.085;
                       if(score>best){best=score;camYaw=a;}
                     }
                   },dispose:disposeCatVisualGroup,
@@ -4666,7 +4684,7 @@
                 b.pounceTimer = state.pounceTimer;
                 b.isPouncing = state.isPouncing;
                 b.loafTimer = state.loafTimer;
-                b.isLoafing = state.loafTimer > 0;
+                b.isLoafing = false;
                 b.napTimer = state.napTimer;
                 b.napPropGroup.visible = state.napTimer > 0;
                 b.unconsciousTimer = state.unconsciousTimer;
@@ -4789,7 +4807,6 @@
                 case 'omega': cat.showEmote('⚡ OMEGA!'); break;
                 case 'purr': cat.purrWaveTimer = 1.2; cat.showEmote('💗 Purrrr~'); break;
                 case 'meow': cat.triggerAnimeMeowVisual(); break;
-                case 'loaf': cat.showEmote('🍞 Cozy loaf'); break;
                 case 'cheer': cat.showEmote('🌸 Go squad!'); break;
                 case 'freeze':
                     if (cat.isLocal) {
@@ -4954,7 +4971,7 @@
             }).join('');
         }
 
-        // Slides all UI panels off to the sides, hides background rivals/collectibles, dims ambient light, and shines a 3D Spotlight Cone on the centered cat!
+        // Slides all UI panels off to the sides, hides background rivals/collectibles, and keeps the same lighting on the centered cat.
         window.previewOutfitOnCat = (outfitId) => {
             audio.init();
             previewOutfitId = outfitId;
@@ -4981,12 +4998,11 @@
             hud.classList.remove('hidden');
             hud.classList.add('flex');
 
-            // Activate Dramatic Stage Spotlight & Dim Background
-            hemiLight.intensity = 0.25;
-            dirLight.intensity = 0.20;
-            stageSpotLight.intensity = 2.8;
-            spotlightBeamGroup.visible = true;
-
+            if (!hud.dataset.inspect) {
+                inspectYaw=-.39;inspectPitch=.12;inspectZoom=1;
+                hud.dataset.inspect='yes';
+            }
+            // Preserve the lobby daylight and exposure for every inspection.
             // Hide bots, obstacles & collectibles so ONLY the cat & outfit are in the center spotlight!
             botPlayers.forEach(b => { b.root.visible = false; });
             remotePlayers.forEach(r => { r.root.visible = false; });
@@ -5025,12 +5041,7 @@
             hud.classList.add('hidden');
             hud.classList.remove('flex');
 
-            // Restore Cozy Daylight & World Props
-            hemiLight.intensity = 0.98;
-            dirLight.intensity = 0.88;
-            stageSpotLight.intensity = 0;
-            spotlightBeamGroup.visible = false;
-
+            delete hud.dataset.inspect;
             botPlayers.forEach(b => { b.root.visible = true; });
             remotePlayers.forEach(r => { r.root.visible = true; });
             obstaclesGroup.visible = true;
@@ -5724,7 +5735,7 @@
                             renderFriendsLobbyList();
                         }
     				const appearanceChanged =
-                    rp.skin!==(pData.skin||'none') || rp.accessory!==(pData.accessory||'none') ||
+                    rp.accessory!==(pData.accessory||'none') ||
     				rp.breedKey !== (pData.breed || 'smokey') ||
     				rp.outfitKey !== (pData.outfit || 'none') ||
     				rp.hatKey !== (pData.hat || 'crown') ||
@@ -5809,12 +5820,6 @@
     rp.purrWaveTimer = 1.2;
     rp.showEmote('💖 Gorogoro~ PURRRRRR! 🎶');
 
-} else if (act.type === 'emote' && act.emoteIndex === 2) {
-    // Remote loaf visual.
-    rp.isLoafing = true;
-    rp.loafTimer = 2.8;
-    rp.showEmote('🍞 Cozy Bread Loaf Mode!');
-
 } else if (act.type === 'emote' && act.emoteIndex === 3) {
     // Remote squad-cheer visual.
     rp.showEmote('🌸 Go Squad Team! 💕');
@@ -5880,18 +5885,7 @@
 
     audio.init();
 
-    if (index === 2) {
-        // LOAF: preserve the existing local visual and duration.
-        localPlayer.isLoafing = true;
-        localPlayer.loafTimer = 2.8;
-        localPlayer.showEmote('🍞 Cozy Bread Loaf Mode!');
-        audio.playLoudPurr();
-
-        // Notify other players.
-        if (multiplayerBridge?.connected) {
-            if (!explore.active) multiplayerBridge.sendAction('emote', { emoteIndex: 2 });
-        }
-    } else if (index === 3) {
+    if (index === 3) {
         // SQUAD CHEER: preserve the existing local visual.
         localPlayer.showEmote('🌸 Go Squad Team! 💕');
         audio.playBreedMeow(localPlayer.breedKey);
@@ -6255,17 +6249,32 @@
             joyVector = {x:0, y:0};
             knob.style.transform = '';
         });
-        const controls=cameraSettings(canvas,playable,()=>eyes,rotateView);
         function rotateView(dx,dy){
             const k=controls.sensitivity;
-            camYaw+=dx*k*(spotlightPreviewActive?-.006:.0043);
+            if(spotlightPreviewActive){
+                if(spotlightPointerStart&&Math.abs(dx)+Math.abs(dy)>0)spotlightDragged=true;
+                inspectYaw-=dx*.006;
+                inspectPitch=Math.max(-.16,Math.min(1.32,inspectPitch+dy*.005));
+                return;
+            }
+            camYaw+=dx*k*.0043;
             if(eyes)eyePitch=Math.max(-.9,Math.min(1.2,eyePitch+dy*k*.004));
             else camPitch=Math.max(.045,Math.min(1.15,camPitch+dy*k*.0037));
         }
+        window.addEventListener('wheel',e=>{
+            if(!spotlightPreviewActive||e.ctrlKey)return;
+            e.preventDefault();
+            const delta=e.deltaY*(e.deltaMode===1?16:e.deltaMode===2?innerHeight:1);
+            inspectZoom=Math.max(.55,Math.min(2,inspectZoom*Math.exp(Math.max(-.27,Math.min(.27,delta*.0016)))));
+        },{passive:false});
         const stopCamera=trackDrag(canvas,()=>!document.pointerLockElement&&(playable()||spotlightPreviewActive),(e,first)=>{
             if(!first)rotateView(e.clientX-previousX,e.clientY-previousY);
             previousX=e.clientX;previousY=e.clientY;
         },()=>{});
+        // Establish the drag fallback before requesting mouse lock. Capturing
+        // a pointer after lock begins raises InvalidStateError in Chromium.
+        const controls=cameraSettings(canvas,playable,()=>eyes,rotateView);
+        document.addEventListener('pointerlockchange',stopCamera);
         function sprinting(){
             return !!(keys.ShiftLeft||keys.ShiftRight||Math.hypot(joyVector.x,joyVector.y)>.97);
         }
@@ -6309,7 +6318,7 @@
             Minus:()=>controls.zoom(8),Equal:()=>controls.zoom(-8),
             KeyP: triggerDedicatedPurr, Digit1: triggerDedicatedPurr,
             KeyM: triggerDedicatedMeow, Digit2: triggerDedicatedMeow,
-            Digit3: () => window.triggerPlayerEmote(2), Digit4: () => window.triggerPlayerEmote(3),
+            Digit4: () => window.triggerPlayerEmote(3),
             KeyF: () => { if(explore.active)explore.take(); },
             KeyJ: () => { if(explore.active)document.getElementById('journal-open').click(); },
             KeyG: () => {
@@ -6326,7 +6335,7 @@
             if (!playable() || e.ctrlKey || e.metaKey || e.altKey || e.target.matches?.('input,textarea,select')) return;
             if(journey?.stage){
                 if(e.code==='KeyV'&&!viewButton.hidden){if(!e.repeat)viewButton.click();return;}
-                if(e.code==='Escape'){document.getElementById('back-island').click();return;}
+                if(e.code==='Escape'){if(document.pointerLockElement)controls.release();else document.getElementById('back-island').click();return;}
                 if(['KeyF','KeyB','KeyJ','KeyT','KeyH'].includes(e.code))return;
             }
             if (!actions[e.code] && !/^(Key[WASDZC]|Arrow(Left|Right|Up|Down))$/.test(e.code)) return;
@@ -6695,7 +6704,7 @@
                 if(remaining<=0 || !gameStarted || spectating || explore.active || winnerCutsceneActive) meter.hidden=true;
                 else meter.lastElementChild.style.transform='scaleX('+(remaining/4000)+')';
             }
-            if(!playable())controls.release();
+            if(!playable()||document.querySelector('dialog[open]'))controls.release();
             if (podium) return podium.render(renderer,lowMotion.matches ? 0 : dt,camera.aspect);
             if(explore.building&&homeModel){
                 builderView.render(renderer,homeModel,explore,performance.now()/1000);
@@ -6712,13 +6721,11 @@
             if (!gameStarted) {
                 if (spotlightPreviewActive) {
                     // Frame the pedestal, tall ears and headwear in portrait and landscape.
-                    const spotDist = Math.max(6.35, 4.55 / camera.aspect);
-                    const spotCamPos = new THREE.Vector3(
-                        Math.sin(camYaw) * spotDist,
-                        2.92 + (camPitch - 0.48) * 2.2,
-                        Math.cos(camYaw) * spotDist
-                    );
-                    camera.position.lerp(spotCamPos, dt * 8);
+                    const distance=Math.max(6.35,4.55/camera.aspect)*inspectZoom;
+                    const radius=distance*Math.cos(inspectPitch);
+                    const spotCamPos = new THREE.Vector3(Math.sin(inspectYaw)*radius,
+                        2.36+distance*Math.sin(inspectPitch),Math.cos(inspectYaw)*radius);
+                    camera.position.lerp(spotCamPos, 1-Math.exp(-22*dt));
                     camera.lookAt(0, 2.36, 0);
                     stageFloorGlow.rotation.z += dt * 1.2;
                 } else {

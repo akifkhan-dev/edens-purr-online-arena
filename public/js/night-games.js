@@ -140,7 +140,7 @@ export function nightGame({i,T,room,cat,part,kitten,near,hud,end,elapsed,ping,an
       for(let n=-2;n<=2;n++)ball(j%2?0xf07391:mint,p.x+n*.45,1.4,p.z,.35,1.6+.7*Math.sin(j+n),.45,n*.25);
       if(j%4===0)pearls.push(crystal(polar(j*Math.PI/12,14),cream));
     }
-    const fish=Array.from({length:9},(_,j)=>tokenModel(T,floor,'low-poly-clownfish',0,0,0,2.35,j%2?gold:0x41becd)||part(0,0,0,k=>{
+    const fish=Array.from({length:9},(_,j)=>tokenModel(T,floor,'clownfish',0,0,0,2.35,j%2?gold:0x41becd)||part(0,0,0,k=>{
       k.ball(j%2?gold:0x41becd,0,0,0,1,.54,.43);k.box(rose,-1,0,0,.6,.64,.13,.785);
       k.ball(ink,.48,.11,.4,.11,.11,.1);
     }));

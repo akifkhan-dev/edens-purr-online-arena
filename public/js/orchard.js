@@ -140,7 +140,7 @@ export function orchardCottage(T,state){
       case 'sofa':prop('chesterfield-sofa');break;
       case 'pole':prop('scratching-post');break;
       case 'mat':prop('rug');break;
-      case 'bowls':for(const s of [-1,1])prop('dog-bowl',.83*s,.14,0,1.48,h,d);break;
+      case 'bowls':prop('dog-bowl',0,.14,0,w,h,d,pi);break;
       case 'kitchen':
         prop('kitchen-counter',-1.2,.14,0,2.35,h,d);
         prop('oven',1.2,.14,0,2.35,2.83,d);
@@ -158,7 +158,7 @@ export function orchardCottage(T,state){
         prop('fish-tank',0,1.39,0,w,h,d);
         g.userData.barriers[0][5]+=1.25;
         for(let i=0;i<3;i++)if(life.fish&(1<<i)){
-          const fish=prop('low-poly-clownfish',0,1.85+i*.47,0,.61,.39,.34);
+          const fish=prop('clownfish',0,1.85+i*.47,0,.61,.39,.34);
           if(fish)live.push(t=>{fish.position.x=.99*Math.sin(t+i*2);fish.rotation.y=pi/2*Math.cos(t+i*2);});
         }
         break;
@@ -168,7 +168,7 @@ export function orchardCottage(T,state){
         const display=prop(tv?'retro-tv':'picture-frame',0,3.69,-1.12);
         if(tv)prop('modular-floor-tile',0,3.5,-1.12,3.54,.19,.83);
         if(tv&&life.tv){
-          const cartoon=prop(life.tv===1?'cute-butterfly':'cute-fox',0,4.46,-.85,.68,.62,.36);
+          const cartoon=prop(life.tv===1?'butterfly':'fox',0,4.46,-.85,.68,.62,.36);
           if(cartoon)live.push(t=>cartoon.position.x=.53*Math.sin(t)-.27);
         }
         if(!tv&&life.photo&&display){
@@ -275,7 +275,7 @@ export function orchardCottage(T,state){
     const x=9.89+i*.59;
     garden('lavender-bush',x,-5,1.32,1.37,1.3);
     if(life.wings&(1<<i)){
-      const fly=garden('cute-butterfly',x,-5,1.06,.94,.69);
+      const fly=garden('butterfly',x,-5,1.06,.94,.69);
       if(fly)live.push(t=>{fly.position.y=2.1+.42*Math.sin(t*3+i);fly.position.x=x*S+Math.sin(t+i);fly.rotation.z=.27*Math.sin(9*t+i);});
     }
   }
@@ -288,7 +288,7 @@ export function orchardCottage(T,state){
     garden('wind-chime',4.65,11.7,.87,3.41,1.46,0,1.46);
   }
   if(has('nightbloom'))for(let i=-2;i<=2;i++)garden('fairy-lantern-flower',-5.4+i*.68,5.41,1.47,2.11,1.57);
-  if(has('nest'))garden('cute-duck',3.7,6.3,3.23,2.8,3.32);
+  if(has('nest'))garden('duck',3.7,6.3,3.23,2.8,3.32);
   if(has('moonarch')){
     garden('garden-arbor',0,10.6,10.65,8.22,3.6);
     garden('bell',0,10.6,1.65,1.74,1.6,0,6.26);

@@ -14,8 +14,8 @@ export const species=[
 function butterfly(T,[name,top,bottom,w,h],i){
   const root=new T.Group();
   root.name=name;
-  const wings=tokenModel(T,root,'cute-butterfly',0,0,0,2.6*w,top);
-  if(wings){wings.scale.y=h;return root;}
+  const wings=tokenModel(T,root,'butterfly',0,0,0,2.6*w,top);
+  if(wings){wings.scale.z=h;return root;}
   const {ball,finish}=studio(T,root);
   for(const side of [-1,1]){
     ball(0x382442,side*.6*w,.25,0,.67*w,.53*h,.095,side*.72);
@@ -34,7 +34,7 @@ function butterfly(T,[name,top,bottom,w,h],i){
 }
 function catchModel(T,color){
   const g=new T.Group(),{ball,finish}=studio(T,g);
-  const fish=tokenModel(T,g,'low-poly-clownfish',0,-1.06,0,2.14,color);
+  const fish=tokenModel(T,g,'clownfish',0,-1.06,0,2.14,color);
   if(fish)fish.rotation.x=-Math.PI/2;
   else{
   // The hook sits at the mouth. The tail hangs below it while reeling.
@@ -152,6 +152,7 @@ export function catActions(T,world,cat,audio){
       fly.position.set(r.x+Math.sin(angle)*radius,2.55+.6*Math.sin(t*2.7+i),r.z+Math.cos(angle)*radius);
       fly.scale.x=.64+.36*Math.sin(t*(14+i)+i);
       fly.rotation.z=.27*Math.sin(angle*6);
+      fly.rotation.x=.55+.28*Math.sin(t*5+i);
       fly.rotation.y=.68*Math.sin(angle*2);
       const d=dist(fly.position,cat.position);
       if(d<range){closest=fly;range=d;}
@@ -170,7 +171,8 @@ export function poseController(cat){
   function release(){
     if(!posed)return;
     posed=false;
-    cat.homePose=null;
+    cat.homePose=cat.motion=null;
+    h.rotation.y=h.rotation.z=h.rotation.x=0;
     if(cat.shadowPatch)cat.shadowPatch.scale.setScalar(1);
     for(const g of v.children||[])if(g.userData?.restHidden){g.visible=true;delete g.userData.restHidden;}
     v.position.set(0,0,0);
@@ -188,6 +190,26 @@ export function poseController(cat){
     }
     if(cat.maine){
       posed=true;
+      if(rest.id==='bowls'){
+        const age=t-rest.start,approach=rest.entry?.duration||.48;
+        const step=ease(Math.min(age,rest.end-t)/approach);
+        const eat=ease((age-approach*.55)/.72)*ease((rest.end-t-approach*.55)/.61);
+        const chew=.5+.5*Math.cos(age*10.5),pause=ease((age-2.43)/.34)*ease((3.53-age)/.49);
+        const bend=eat*(1-.22*pause);
+        const scale=cat.breedScale;
+        v.scale.setScalar(scale);v.rotation.y=rest.yaw+(rest.entry?.turn||0)*(1-step);
+        v.position.y=.115;
+        // Offset the pivot by the difference between mouth and bowl height.
+        const reach=.128*bend;
+        cat.motion=[bend,reach,0,0];
+        h.rotation.x=bend*(1.01+.065*chew);
+        h.rotation.y=.051*Math.sin(age*4)*eat;
+        h.position.y=base.y-bend*(.418*4.65-(.715+.054*chew)/scale);
+        h.position.z=base.z+reach*4.65;
+        for(const paw of cat.paws)paw.rotation.x=0;
+        cat.eyeGroup.scale.y*=1-.52*bend;
+        return;
+      }
       // The body keeps its breed scale. Fold the limbs before lowering the
       // ribcage, pivot around the supporting flank and breathe at the shoulder.
       const age=Math.min(t-rest.start,(rest.end??Infinity)-t),nap=rest.id==='bed',sit=rest.id==='sofa';
@@ -201,7 +223,7 @@ export function poseController(cat){
       v.scale.setScalar(scale);v.rotation.order='YXZ';
       v.rotation.y=heading;v.rotation.z=-roll*Math.PI/2;v.rotation.x=0;
       const side=-1.34*scale*roll,forward=nap?.11*scale*roll:sit?.42*fold:.24*tuck;
-      const drop=nap?(.355*roll-.56*fold*(1-roll)):sit?0:-.63*tuck;
+      const drop=nap?(.355*roll-.56*fold*(1-roll)):sit?0:-.178*4.65*tuck;
       const hop=(nap||sit)?.78*Math.sin(land*Math.PI):0;
       v.position.set(side*Math.cos(heading)+forward*Math.sin(heading),
         restHeight[rest.id]*land+scale*drop+hop,forward*Math.cos(heading)-side*Math.sin(heading));
@@ -216,7 +238,7 @@ export function poseController(cat){
       cat.paws.forEach((p,i)=>{
         const s=i%2?1:-1;
         p.rotation.x=nap?(i<2?.46+s*.12:-.64+s*.13)*fold:sit?(i<2?-.07:-.97)*fold:
-          i<2?-1.16*reach+1.08*tuck:-1.14*tuck;
+          i<2?-.93*reach+.31*tuck:-.41*tuck;
         p.position.y=paws[i].y+(nap?.16*fold:sit&&i>=2?-.06*fold:.25*tuck);
       });
       if(cat.shadowPatch){

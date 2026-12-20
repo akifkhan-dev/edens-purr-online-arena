@@ -182,13 +182,12 @@ export function haven({T,cat,world,explore,level,socket,clear,enter,jump,announc
   function idleMood(idle,near){
     if(near&&h.trait===3)return 'sit';
     if(near&&h.trait===5)return 'hello';
-    const order=['watch','chase','sleep','groom','chase','stretch'];
+    const order=['sit','groom','sleep','groom','sit','stretch'];
     const k=(idle-3)%42;
     if(k<6)return order[h.trait];
-    if(h.trait===4&&k<15)return k<10?'watch':'chase';
     if(k<10)return 'scratch';
     if(k<15)return 'stretch';
-    if(k<21)return h.trait===2?'sleep':'chase';
+    if(k<21)return h.trait===2?'sleep':'sit';
     if(k<29)return near?'hello':'groom';
     return k<34?'sit':'sleep';
   }

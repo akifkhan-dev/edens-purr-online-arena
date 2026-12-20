@@ -74,9 +74,9 @@ export function gallery(T,album,open){
     const {category}=exhibits[id];
     const {x,z}=stands[category];
     const choices=[
-      ['low-poly-clownfish'],['cute-butterfly'],['gem','energy-crystal','fantasy-diamond','crystal-cluster-magic','rock-candy','crystal-ball'],
+      ['clownfish'],['butterfly'],['gem','energy-crystal','fantasy-diamond','crystal-cluster-magic','rock-candy','crystal-ball'],
       ['masquerade-mask','scroll','ancient-coin','bell','medal-pickup'],
-      ['fairy-lantern-flower','daisy-patch','sunflower','lavender-bush'],['cute-owl','cute-fox','cute-squirrel'],
+      ['fairy-lantern-flower','daisy-patch','sunflower','lavender-bush'],['snowy-owl','fox','squirrel'],
       ['star-pickup','crown','magic-orb','seashell','game-token-set','energy-crystal','ringed-planet','feather-collectible']
     ][category];
     const index=id-exhibits.findIndex(e=>e.category===category);
@@ -290,21 +290,14 @@ export function styleHat(T,parent,id){
   });
 }
 export function wildlife(T,parent){
-  const bird=tokenModel(T,parent,'cute-owl',0,0,0,1.84)||model(T,parent,0,0,0,k=>specimen(k,5,0x98543a));
-  const box=place(parent,'wooden-crate',0,0,0,[3.58,2.43,3.55])||model(T,parent,0,0,0,k=>{
-    for(const s of [-1,1]){
-      k.box(0xbe8452,1.64*s,.9,0,.17,1.8,3.42);
-      k.box(0xe7ac70,0,.9,s*1.7,3.45,1.8,.17);
-      k.box(0xde9359,s*2.29,1.53,0,1.49,.1,3.3,-s*.4);
-    }
-  });
+  const bird=tokenModel(T,parent,'snowy-owl',0,0,0,1.84)||model(T,parent,0,0,0,k=>specimen(k,5,0x98543a));
   const drops=model(T,parent,0,0,0,k=>{
     for(let j=0;j<16;j++)k.ball(0x8fe7ff,Math.sin(j*2.4)*2,j%4*.61,2*Math.cos(j*2.4),.11,.21,.11);
   });
-  const squirrel=place(parent,'cute-squirrel',0,0,0,1.64)||model(T,parent,0,0,0,k=>{
+  const squirrel=place(parent,'squirrel',0,0,0,1.64)||model(T,parent,0,0,0,k=>{
     k.ball(oak,0,.67,0,.49,.69,.48);k.ball(0xb9612c,0,1.29,.29,.64,.55,.58);
     k.ball(0xb9612c,0,1,-.72,.47,.96,.41);
     for(const s of [-1,1]){k.ball(ink,.31*s,1.36,.77,.085,.12,.08);k.ball(oak,s*.34,1.79,.25,.19,.32,.16);}
   });
-  return {bird,box,drops,squirrel};
+  return {bird,drops,squirrel};
 }

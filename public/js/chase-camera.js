@@ -68,10 +68,11 @@ export function cameraSettings(canvas,playable,first,rotate){
     if(!playable()||first()||e.ctrlKey)return;
     e.preventDefault();zoom(Math.sign(e.deltaY)*6);
   },{passive:false});
-  // Right mouse captures continuous look. Drag remains usable in embeds and on touch.
+  // A click captures continuous look. Drag remains usable in embeds and on touch.
   canvas.addEventListener('contextmenu',e=>{if(playable())e.preventDefault();});
   canvas.addEventListener('pointerdown',e=>{
-    if(e.button===2&&playable()&&canvas.requestPointerLock){
+    if(e.pointerType==='mouse'&&(e.button===0||e.button===2)&&playable()&&
+        !document.pointerLockElement&&canvas.requestPointerLock){
       try{canvas.requestPointerLock()?.catch(()=>{});}catch{}
     }
   });

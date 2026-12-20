@@ -2,9 +2,6 @@
 // same rules against a separate browser save.
 export const dayNumber = (time = Date.now()) => Math.floor(time / 86400000);
 export const collection = [
-  {id:'blossom',slot:'skin',name:'Cherry blossom',price:180,colors:[0xec89aa,0xfff4de,0xa73a60,0xffc6a3]},
-  {id:'tide',slot:'skin',name:'Lagoon',price:300,colors:[0x41b7b2,0xdffff4,0x175577,0x94ffda]},
-  {id:'dusk',slot:'skin',name:'Twilight',price:480,colors:[0x7351ad,0xfbcbe9,0x30265b,0xff9f70]},
   {id:'bow',slot:'accessory',name:'Heart pin',price:120,icon:'💗'},
   {id:'wings',slot:'accessory',name:'Sky wings',price:320,icon:'🪽'},
   {id:'orbit',slot:'accessory',name:'Star orbit',price:520,icon:'🪐'}
@@ -15,7 +12,7 @@ export function today(raw={}, day=dayNumber()) {
   const streak = current ? raw.streak || 0 : raw.day === day-1 && raw.claimed?.includes('login') ? raw.streak : 0;
   return {...raw,day,streak,claimed:current ? [...(raw.claimed||[])] : [],
     counts:current ? {...raw.counts} : {}, owned:[...(raw.owned||[])],
-    skin:raw.skin || 'none',accessory:raw.accessory || 'none',history:raw.history || []};
+    skin:'none',accessory:raw.accessory || 'none',history:raw.history || []};
 }
 
 export function goals(c) {
@@ -52,7 +49,7 @@ export function changeCareer(raw, wallet, event, day=dayNumber()) {
     }
     c[item.slot]=item.id;
   } else if (event.type==='remove') {
-    if (!['skin','accessory'].includes(event.id)) throw Error('UNKNOWN_SLOT');
+    if (event.id!=='accessory') throw Error('UNKNOWN_SLOT');
     c[event.id]='none';
   } else if (event.type==='orb' || event.type==='boop') {
     c.counts[event.type]=(c.counts[event.type]||0)+1;

@@ -606,7 +606,7 @@ export function cottage(T,state) {
     for(let n=0;n<6;n++)ball(0x6655cd,x+.27*Math.sin(n*1.047),1.1,z+.27*Math.cos(n*1.047),.16,.3,.17);
     ball(gold,x,1.36,z,.15,.18,.15);
   }
-  if(has('nest')&&!place(root,'cute-duck',3.7,.1,6.3,1.76)){
+  if(has('nest')&&!place(root,'duck',3.7,.1,6.3,1.76)){
     disc(0xc57d42,3.7,.24,6.3,1.23,.38,1.23);
     for(let i=0;i<12;i++)ball(0xfdd494,3.7+Math.cos(i*.524),.51,6.3+Math.sin(i*.524),.29,.19,.29);
     ball(gold,3.7,.88,6.3,.73,.74,.7);

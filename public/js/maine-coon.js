@@ -37,6 +37,11 @@ export function mountMaineCoon(T,cat,cfg,colors){
     const a=new T.Group();a.position.set(x,y,z);group.add(a);return a;
   };
   const head=cat.headGroup=anchor(.017*scale,.521*scale,(.394-center)*scale);
+  head.rotation.order='ZYX';
+  // The attachment follows the same pitch, yaw and roll as the skinned muzzle.
+  const tongue=cat.tongue=new T.Mesh(new T.SphereGeometry(1,12,8),
+    new T.MeshStandardMaterial({color:0xe87e85,roughness:.53}));
+  tongue.visible=false;head.add(tongue);
   cat.ears=[];
   cat.alertEyes=null;
   cat.eyeGroup=new T.Group();
@@ -66,6 +71,8 @@ export function mountMaineCoon(T,cat,cfg,colors){
       uniforms.lift.value.setComponent(i,(leg.position.y-leg.userData.restY)/scale);
     });
     uniforms.look.value.set(head.rotation.x,head.rotation.y,head.rotation.z,head.position.y/scale-.521);
+    uniforms.cover.value=(head.userData.hat||cat.hatMesh?.visible&&!['crown','beret'].includes(cat.hatKey))?1:0;
+    uniforms.motion.value.fromArray(cat.motion||standing);
     uniforms.home.value.fromArray(cat.homePose||standing);
     const w=tailMesh.morphTargetInfluences;
     uniforms.flick.value.set(w[1]-w[0],tailGroup.rotation.x,1-eyeGroup.scale.y,cat.animeMouthMesh.visible?1:0);
@@ -76,7 +83,8 @@ export function mountMaineCoon(T,cat,cfg,colors){
 // Skinning is procedural. The source mesh has no skeleton. Blend the shoulder,
 // neck and tail regions in the original metre coordinates so there are no seams.
 const poseShader=`
-uniform vec4 strideAngle, lift, look, flick, home;
+uniform float cover;
+uniform vec4 strideAngle, lift, look, flick, home, motion;
 varying vec3 furPos;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 vec3 poseCat(vec3 p) {
@@ -91,6 +99,10 @@ vec3 poseCat(vec3 p) {
   vec2 shoulder=vec2(.25,mix(-.085,.305,front));
   p.yz=shoulder+turn(arm*leg)*(p.yz-shoulder);
   p.y+=height*leg;
+  // Fold tall tufts under a closed brim before applying the head transform.
+  float ear=cover*smoothstep(.551,.594,p.y)*smoothstep(.255,.31,p.z);
+  p.y=mix(p.y,min(p.y,.564)+.055*max(0.,p.y-.564),ear);
+  p.x=mix(p.x,.017,.35*ear);
   vec3 pivot=vec3(.017,.521,.394);
   p-=pivot;
   p.yz=turn(look.x*neck)*p.yz;
@@ -98,6 +110,24 @@ vec3 poseCat(vec3 p) {
   p.xy=turn(look.z*neck)*p.xy;
   p.y+=look.w*neck;
   p+=pivot;
+  // Carry the chest with the chin. The feet stay planted under the shoulders.
+  float bow=motion.x;
+  float fore=smoothstep(.01,.32,bind.z)*smoothstep(.045,.30,bind.y)*(1.-neck);
+  p.z+=motion.y*neck+bow*fore*.071;
+  p.y-=bow*fore*.147;
+  p.z+=bow*leg*front*.052;
+  p.y-=leg*front*max(0.,-arm)*.045*bow;
+  // Bend one foreleg about the elbow and draw the wrist towards the muzzle.
+  float paw=motion.z;
+  if(paw>0.){
+    float armMask=front*(1.-side)*(1.-smoothstep(.14,.285,bind.y));
+    float wrist=1.-smoothstep(.04,.183,bind.y);
+    vec3 raised=vec3(bind.x+.042-.039*motion.w,
+      .334+motion.w*.104+(.036-bind.y)*.66,
+      .461-.059*motion.w+(bind.z-.335)*.65);
+    vec3 elbow=vec3(bind.x-.018,.211+.35*(bind.y-.143),bind.z+.034);
+    p=mix(p,mix(elbow,raised,wrist),armMask*paw);
+  }
   p.z+=.145;p.y-=.31;
   p.xz=turn(.46*flick.x*plume*(1.-max(home.x,max(home.y,home.z))))*p.xz;
   p.yz=turn(.53*flick.y*plume)*p.yz;
@@ -111,7 +141,14 @@ vec3 poseCat(vec3 p) {
     p.y+=.004*resting*chest*sin(home.w*2.07);
     p.y-=.226*hind*home.z*(1.-leg*.22);
     p.z+=.071*hind*home.z*(1.-plume);
-    p.y=max(p.y,.136*home.y);
+    // Fold feet into the chest fur. Compress the lower ruff into a broad
+    // contact patch matching the amount the root descends onto the rug.
+    float tuck=home.y;
+    p.x*=1.-.58*tuck*leg;
+    p.z=mix(p.z,mix(-.012,.229,front),.83*leg*tuck);
+    p.y=mix(p.y,.195+.16*bind.y,tuck*leg);
+    p.y=mix(p.y,max(.178,p.y-.047*(1.-neck)),tuck);
+
     // Bend the plume to lie along the flank instead of entering the backrest.
     float wrap=plume*(home.z+.88*home.y);
     float t=clamp((-.14-bind.z)/.36,0.,1.);
@@ -131,14 +168,39 @@ vec3 poseCat(vec3 p) {
     p.x=mix(p.x,.039,home.x*plume*.45);
     float contact=max(0.,p.x-.063);
     p.x=mix(p.x,min(p.x,.063)+contact/(1.+62.*contact),home.x);
-    p.y=max(p.y,.001);
+    p.y=max(p.y,max(.001,.178*home.y));
   }
   return p;
 }`;
 
+const ease=t=>{const x=Math.max(0,Math.min(1,t));return x*x*(3-2*x);};
+export function showcaseMotion(cat,time){
+  const h=cat.headGroup,t=time%22;
+  const stretch=ease((t-3)/1.15)*ease((7-t)/1.5);
+  const lift=ease((t-10)/.86)*ease((16.8-t)/.93);
+  if(stretch){
+    cat.motion=[stretch,.094*stretch,0,0];
+    cat.paws[0].rotation.x=cat.paws[1].rotation.x=-.75*stretch;
+    h.rotation.x=.36*stretch;
+    h.position.y-=.91*stretch;
+    h.position.z+=.094*scale*stretch;
+  }else if(lift){
+    const stroke=ease((t-13.3)/.45)*(.5+.5*Math.sin(4.85*(t-13.75)));
+    const lick=ease((t-10.9)/.3)*ease((13.55-t)/.37)*(.5+.5*Math.sin(10.1*t));
+    h.rotation.x=lift*(.55+.095*lick-.17*stroke);
+    h.rotation.y=-.50*lift;h.rotation.z=lift*(.09-.24*stroke);
+    h.position.y-=.46*lift;
+    cat.eyeGroup.scale.y*=1-.9*lift;
+    cat.motion=[0,0,lift,stroke];
+    cat.tongue.visible=lick>.08;
+    cat.tongue.position.set(.063,-.35-.055*lick,.815+.044*lick);
+    cat.tongue.scale.set(.073,.032,.105*lick);
+  }
+}
+
 function coatShader(T,material,breed,palette){
- const u={breed:{value:breed}};
- for(const id of ['strideAngle','lift','look','flick','home'])u[id]={value:new T.Vector4()};
+ const u={breed:{value:breed},cover:{value:0}};
+ for(const id of ['strideAngle','lift','look','flick','home','motion'])u[id]={value:new T.Vector4()};
  ['coat','bib','furPatch','accent','iris','otherIris'].forEach((k,i)=>u[k]={value:new T.Color(palette[i])});
  material.customProgramCacheKey=()=>'maine-coon-v1';
  material.onBeforeCompile=s=>{

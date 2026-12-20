@@ -41,14 +41,14 @@ function gait(g,animate){
     animate(t,phase,stride,delay);
   };
 }
-export const companionModels=['cute-rabbit','low-poly-dragon','cute-fox','cute-bee','cute-penguin','cute-butterfly'];
+export const companionModels=['rabbit','low-poly-dragon','fox','bee','penguin','butterfly'];
 function companion(T,id){
   const g=new T.Group(),body=new T.Group();g.add(body);
   const height=[1.31,1.26,1.18,.72,1.26,.88][id];
-  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:0);
+  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:id===2?-.65:id===3?-1.45:0);
   if(!model)return null;
   g.name=companionModels[id];
-  const h=model.userData.dim[1];
+  const h=id===5?model.userData.dim[0]:model.userData.dim[1];
   const flutter={value:0},step={value:0};
   for(const part of model.children){
     const mat=part.material=part.material.clone();
@@ -68,7 +68,7 @@ function companion(T,id){
         }
         if(${id}==1||${id}==3||${id}==5){
           float reach=${id}==1?abs(p.z):abs(p.x);
-          float wing=smoothstep(.1,.46,reach)*smoothstep(.36,.71,p.y);
+          float wing=smoothstep(.05,.46,reach)*(${id}==5?1.:smoothstep(.36,.71,p.y));
           transformed.y+=wing*flutter*.16*${h.toFixed(6)};
           transformed.x*=1.-wing*abs(flutter)*.21;
         }
