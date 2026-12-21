@@ -43,18 +43,37 @@ function unpack(T,node){
   group.userData.dim=[size.x,size.y,size.z];
   models.set(group.name,group);
 }
-export async function loadWorld(T){
-  return Promise.all(modelPacks.map(async pack=>{
+export async function loadWorld(T,small=false){
+  const load=async pack=>{
     try{
       const loader=new T.GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
       const {scene}=await loader.loadAsync(new URL('../models/'+pack+'.glb',import.meta.url).href);
-      for(const node of scene.children)unpack(T,node);
+      let start=performance.now();
+      for(const node of scene.children){
+        unpack(T,node);
+        if(small && performance.now()-start>9){
+          await new Promise(resolve=>setTimeout(resolve,0));
+          start=performance.now();
+        }
+      }
       return scene.children.length;
     }catch(error){
       console.warn('Could not load '+pack+' scenery',error);
       return 0;
     }
-  }));
+  };
+  if(!small)return Promise.all(modelPacks.map(load));
+  // Keep peak memory down while GLTFLoader decodes images and expands geometry.
+  const result=[];
+  let next=0;
+  async function worker(){
+    while(next<modelPacks.length){
+      const index=next++;
+      result[index]=await load(modelPacks[index]);
+    }
+  }
+  await Promise.all([worker(),worker()]);
+  return result;
 }
 // A scalar sets height. An array specifies the maximum footprint and clearance.
 // Always retain proportions, including when the same asset appears at two scales.

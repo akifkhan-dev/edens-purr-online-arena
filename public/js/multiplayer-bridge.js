@@ -25,6 +25,9 @@ export class EdensPurrMultiplayerBridge {
       if (!res.ok) return;
       const data = await res.json();
       if (data.profile) {
+        window.dispatchEvent(new CustomEvent('eden-profile',{detail:{
+          id:data.profile.userId,registered:data.profile.accountType==='registered',google:data.googleEnabled
+        }}));
         this.hooks.applyServerProfile(data.profile, data.regions);
         return true;
       }

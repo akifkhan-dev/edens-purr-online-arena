@@ -444,7 +444,9 @@ test('camera hides only intersecting props between cat and lens',()=>{
 
 test('graphics presets limit render scale and default to adaptive mode',()=>{
   assert.equal(graphicsOptions('unknown',3,true).mode,'auto');
-  assert.equal(graphicsOptions('auto',3,true).ratio,1.35);
+  assert.equal(graphicsOptions('auto',3,true).ratio,1.1);
+  assert.equal(graphicsOptions('auto',3,true).shadows,false);
+  assert.equal(graphicsOptions('high',3,true).shadows,true);
   assert.equal(graphicsOptions('low',2,false).shadows,false);
   assert.equal(graphicsOptions('medium',2,false).ratio,1.25);
   assert.equal(graphicsOptions('high',3,false).ratio,2);

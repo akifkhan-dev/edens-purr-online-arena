@@ -1,3 +1,6 @@
+import {accountRoutes} from './account.js';
+import compression from 'compression';
+import cookie from 'cookie';
 import {gatherings} from './gatherings.js';
 import {vault} from './vault.js';
 import {commonsRequest} from './commons.js';
@@ -23,7 +26,7 @@ import { EXPLORE_RADIUS, newWorld, claimDrop, refreshDrops, catalogue, plots, va
 import { db } from './db/database.js';
 import {
   sessionMiddleware,
-  authenticateSocketHandshake,
+  authenticateSocketHandshake, hashRawToken, verifySignedSessionToken,
   apiLimiter,
   strictMutationLimiter
 } from './middleware/security.js';
@@ -33,7 +36,7 @@ import { RoomManager } from './multiplayer/RoomManager.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '..', 'public');
 
-export async function createEdenServer() {
+export async function createEdenServer({identity}={}) {
   await db.init();
 
   const app = express();
@@ -42,17 +45,19 @@ export async function createEdenServer() {
 
   app.use(
     helmet({
+      crossOriginOpenerPolicy:{policy:'same-origin-allow-popups'},
       contentSecurityPolicy: {
         directives: {
           defaultSrc: ["'self'"],
-          scriptSrc: ["'self'", "'unsafe-inline'", 'https://cdn.tailwindcss.com', 'https://cdnjs.cloudflare.com', 'https://unpkg.com'],
+          scriptSrc: ["'self'", "'unsafe-inline'", 'https://accounts.google.com/gsi/client'],
           scriptSrcAttr: ["'unsafe-inline'"],
-          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://unpkg.com'],
-          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://unpkg.com', 'data:'],
+          styleSrc: ["'self'", "'unsafe-inline'", 'https://fonts.googleapis.com', 'https://accounts.google.com/gsi/style'],
+          fontSrc: ["'self'", 'https://fonts.gstatic.com', 'data:'],
+          frameSrc: ["'self'", 'https://accounts.google.com/gsi/'],
           mediaSrc: ["'self'", 'blob:'],
           imgSrc: ["'self'", 'data:', 'blob:'],
           // Three's ImageBitmapLoader fetches embedded GLB textures via blob URLs.
-          connectSrc: ["'self'", 'blob:', 'ws:', 'wss:']
+          connectSrc: ["'self'", 'blob:', 'ws:', 'wss:', 'https://accounts.google.com/gsi/']
         }
       }
     })
@@ -73,6 +78,7 @@ export async function createEdenServer() {
     maxHttpBufferSize: 16 * 1024
   });
 
+  const googleEnabled=accountRoutes(app,db,io,identity);
   const roomManager = new RoomManager(io);
 
   app.get('/api/health', (_req, res) => {
@@ -86,7 +92,7 @@ export async function createEdenServer() {
         await db.setMatchStatus(req.userId, { pendingDisconnectPenalty: false });
       }
       res.json({
-        profile,
+        profile,googleEnabled,
         regions: roomManager.getRegionCounts(),
         paymentMode: paymentService.providerMode
       });
@@ -211,13 +217,18 @@ export async function createEdenServer() {
     return res.json({ ...result, profile });
   });
 
-  app.use(express.static(PUBLIC_DIR));
+  app.use(compression());
+  app.use(express.static(PUBLIC_DIR,{setHeaders(res,file){
+    if(file.endsWith('.glb')||file.endsWith('three.min.js'))res.set('Cache-Control','public, max-age=86400');
+  }}));
 
   io.use(async (socket, next) => {
     try {
       const userId = await authenticateSocketHandshake(socket.handshake);
       if (!userId) return next(new Error('UNAUTHORIZED_SESSION'));
       socket.userId = userId;
+      const token=verifySignedSessionToken(cookie.parse(socket.handshake.headers.cookie||'').edens_purr_sid);
+      socket.data.sessionRoom='session:'+hashRawToken(token);
       return next();
     } catch (err) {
       return next(new Error('SOCKET_AUTH_ERROR'));
@@ -258,6 +269,7 @@ export async function createEdenServer() {
   const outing=outings(),gather=gatherings();
   io.on('connection', async socket => {
     const userId = socket.userId;
+    socket.join(socket.data.sessionRoom);
     let room;
     const current = () => {
       const p = room?.players.get(userId);

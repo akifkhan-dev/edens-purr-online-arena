@@ -45,6 +45,8 @@ export function vault(app,db){
      return res.sendStatus(403);
    next();
  },express.json({limit:'3mb'}),sessionMiddleware,async(req,res)=>{
+   const expected=req.get('X-Eden-Owner');
+   if(expected&&expected!==req.userId)return res.status(409).json({error:'Account changed. Reload this page.'});
    const parsed=request.safeParse(req.body);
    if(!parsed.success)return res.status(400).json({error:'Check your slot or recovery code.'});
    const {op,code,slot,save,version}=parsed.data;
@@ -73,7 +75,7 @@ export function vault(app,db){
          httpOnly:true,secure:process.env.NODE_ENV==='production',sameSite:'lax',path:'/',maxAge:90*86400}));
        return res.json({ok:true});
      }
-     res.status(reply.error?409:200).json(reply);
+     res.status(reply.error?409:200).json({...reply,owner:req.userId});
    }catch{res.status(503).json({error:'Save service unavailable.'});}
  });
 }

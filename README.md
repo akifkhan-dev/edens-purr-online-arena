@@ -13,7 +13,7 @@ npm start
 
 Open [localhost on port 3000](http://localhost:3000). For a multiplayer check, open a second browser profile or private window. Start both players at the same level in the same region within the first 10 seconds of round one. A later start places the player in another available room.
 
-The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL and access to the external Three.js, style, font and icon resources.
+The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL. The game bundles Three.js, compiled utility styles and inline SVG controls. Google Fonts is optional.
 
 ## Maine Coon cats
 
@@ -76,7 +76,7 @@ Open **Explore & build**, load a slot and choose **P → Beyond the island**. Th
 - Light the lanterns in a new Whisperwood layout each visit. That stamp or the restored star key opens **First Light**, where Adam and Eve unlock a wearable orbiting star.
 - Restart two fairground rides, retrieve the pearls from Pearl Court, carry letters across Canopy Town, or steal a fish in the Giant House. In the kitchen, dodge the vacuum, hide in a box, knock down a cup and climb the curtain to the fridge.
 - **Hollow Ward** requires two cats at opposite switches. Solo rehearsal teaches the escape route. The full co-op escape earns a passport stamp.
-- In **Rainbow Bridge**, add up to six memorials, each with a name, short note and optional square photo. The browser crops JPEG, PNG or WebP images up to 10 MB. The resulting thumbnail is private to the save and included in manual cloud backups. Ring the bell even if you prefer to leave the garden empty.
+- In **Rainbow Bridge**, add up to six memorials, each with a name, short note and optional square photo. The browser crops JPEG, PNG or WebP images up to 10 MB. The resulting thumbnail is private to the save and included in cloud backups. Ring the bell even if you prefer to leave the garden empty.
 - The **Island Festival** stays open. The parade runs alongside the food stalls and fireworks. Complete the timed lap to receive a temporary lantern crown and points once per ten-minute festival window.
 - Walk west from the cottage to see residents commute, shop and visit each other. Look for nesting twigs, ducklings, squirrels, butterflies, seasonal flowers, falling leaves and winter ice. A separate marker at each restored landmark remains after rotating emergencies.
 - **Household** opens the existing family tree. Care and learned tricks change kitten personalities and walking formations.
@@ -84,13 +84,19 @@ Open **Explore & build**, load a slot and choose **P → Beyond the island**. Th
 - **Neighbourhood & co-op shops → Neighbourhood** lets you share a snapshot of your furnished sunroom. Re-share after editing or stop sharing to remove it from future visits. Neighbour Street connects shared rooms on foot. Once the gazebo is built, spend a strawberry or pumpkin crate on a café or shop order. A second neighbour has three minutes to serve it. The cook earns ten regional coins and the server earns six.
 - The opening camera respects reduced motion. On Auto, sustained slow frames reduce the drawing resolution, shorten the foliage range and suspend water reflections. The camera checks both edges of the view near walls.
 
-#### Cloud backups and account recovery
+#### Accounts and cloud saves
 
-On the main menu, choose **Cloud saves**. Browser autosaves still run independently. **Back up slot** sends one complete Explore save to your server, including any pictures in the save. **Restore slot** loads a copy on this device. Backups are manual. Refresh first if another device changed a slot. Each profile has three server slots, up to two million characters per slot.
+Open **Cloud saves** from the main menu. Local Explore saves continue every five seconds. **Automatically sync on this device** is opt-in for each player and browser. All three slots, including memorial pictures, are included. While playing, uploads are grouped over 15 seconds. **Save**, **Save & exit** and **Sync now** also request a sync. Wait for **Cloud synced** before changing devices. Offline changes are retried on reconnect or on your next visit. Server slots have a two-million-character limit.
 
-Create a recovery key while signed in to your guest profile and keep it private. Anyone with the key can access that profile, including its wallet and backups. Creating another key replaces the previous one. Use **Recover account** on another device, then reopen Cloud saves and restore the desired slot. Recovery consumes the key. Make a fresh key after recovering. Recovering switches the current browser profile and leaves local slots in place.
+When a device has an empty slot, sync can restore a cloud world. Deleting a local slot leaves the cloud copy intact and prevents automatic restoration there. Newer cloud progress never replaces a world being played. If two copies diverge, open **Cloud saves** and choose **Back up slot** to replace the server copy or **Restore slot** to use the server copy. The server rejects stale revisions. Switching accounts separates the local Explore slots on that browser.
 
-The server runs migration 006 on startup. Production requires PostgreSQL, a private session secret, HTTPS and the exact public site origin. A single running server hosts the live gatherings. Ongoing activities end at restart. Profile backups, neighbourhoods and trading are persisted separately.
+A recovery key grants access to the profile, wallet and backups. Keep it private. Creating another key replaces the previous one. Recovery consumes the key. Make a fresh one after recovering.
+
+Google sign-in is optional. In [Google Auth Platform](https://console.cloud.google.com/auth/clients), configure a Web application with the exact game origin under **Authorized JavaScript origins**. For this deployment the origin is `https://edens-purr-online-arena.onrender.com`. Set the public ID in Render as `GOOGLE_CLIENT_ID` and redeploy. There is no client secret or redirect handler for this popup flow. Without an ID the button stays hidden. For testing, allow the intended Google test accounts.
+
+Open **Cloud saves → Sign in with Google**. First sign-in links the current guest. An existing Google identity switches to its original cat without merging wallets or worlds. Before switching, keep a recovery key for any guest you want to revisit. **Sign out** revokes this browser's server session. The game stores the provider's account identifier. It does not store Google passwords, email addresses or Google ID tokens.
+
+The server runs migrations through 007 on startup. Production requires PostgreSQL, a private session secret, HTTPS and the exact public site origin. A single running server hosts the live gatherings. Ongoing activities end at restart. Profile backups, neighbourhoods and trading persist separately.
 
 ### Immersion in Explore
 
@@ -265,7 +271,7 @@ Open **Journal** or press **J** in Explore. It tracks nine stories, six hidden e
 
 ## Controls, graphics and recovery
 
-- Open **My cat & settings** to choose **Auto**, **Low**, **Medium** or **High**. Auto adjusts resolution as frame rates change. Low disables shadows and reduces ground detail. The graphics preset and joystick side are remembered on this device.
+- Open **My cat & settings** to choose **Auto**, **Low**, **Medium** or **High**. Auto adjusts resolution as frame rates change. On touch devices and low-memory hardware it also caps pixel density and disables dynamic shadows. The mobile menu targets 30 frames per second. Choose High or Cinema for more detail. Low disables shadows and reduces ground detail. The graphics preset and joystick side are remembered on this device.
 - Switch on **Joystick on the right** to swap the movement and action controls. Sound Effects controls footsteps, collection chimes and ambient calls. The loading percentage tracks seven startup stages through the first rendered frame.
 - Explore keeps one local recovery copy per slot. Select **Restore** to return to it. Deleting a world hides its shared house and leaves a recovery copy until you reuse the slot. Avoid opening the same save in two tabs. If a conflict appears, reopen the slot to read the latest progress.
 - These backups share browser storage with the main save. Clearing site data removes both. The online server still owns match rewards. Practice keeps its own local profile and recovery copy.

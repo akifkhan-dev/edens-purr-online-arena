@@ -1,5 +1,5 @@
 import {validHorizon} from './horizon-rules.js';
-import {vaultPanel} from './vault.js';
+import {vaultPanel,slotKey,pendingKey} from './vault.js';
 import {validTrail} from './trail-rules.js';
 import {validMind} from './immersion-rules.js';
 import {validCrossing} from './crossing-rules.js';
@@ -290,7 +290,7 @@ function neighborhood({socket,render,clear,visit,active}) {
   const dialog=el('neighbors'),list=el('neighbor-list');
   let page=0,homes=[],region='',more=false,epoch=0,timer,refresh,channel,loading=false;
   const queue=new Map();
-  const pending=slot=>'eden.house.pending.'+slot;
+  const pending=pendingKey;
   let sending=false,retry;
   function status() {
     el('house-sync').textContent=!channel?'Offline · Local save only':queue.size?'Sync pending':'Connected';
@@ -542,6 +542,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       const next=JSON.stringify(state);
       writeSlot(localStorage,key,lastWrite,next);
       lastWrite=next;
+      cloud.changed();
       hud.dispatchEvent(new Event('explore-save'));
       const layout=pack(state,visibleLayout(state)).join();
       if(layout!==lastLayout) {
@@ -592,12 +593,12 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     balance();
     save();
   }
-  vaultPanel(showSlots);
+  const cloud=vaultPanel(showSlots,i=>!!state&&(!i||key===slotKey(i)));
   function showSlots() {
     if (!allowed()) return;
     list.replaceChildren();
     for(let i=1;i<=3;i++) {
-      const slot='eden.explore.v1.'+i;
+      const slot=slotKey(i);
       const row=node('div','','world-row');
       list.append(row);
       let raw,world;
@@ -623,6 +624,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
           if (confirm('Remove save '+i+' and hide its house? You can restore it until the slot is reused.') && localStorage.getItem(slot)===raw) {
             try{
               if(world)localStorage.setItem(slot+'.backup',raw);
+              cloud.removed(i);
               localStorage.removeItem(slot);
             }catch{info.append(node('small','Could not back up this slot. Nothing was deleted.'));return;}
             village.publish(i,null);
@@ -772,20 +774,21 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
   };
   el('open-worlds').onclick=showSlots;
   el('open-builder').onclick=build;
-  el('save-world').onclick=save;
+  el('save-world').onclick=()=>{if(save())cloud.flush();};
   el('go-home').onclick=()=>{clear();view();save();};
   el('leave-world').onclick=()=>{
     if (!save() && !confirm('Leave without saving your latest changes?')) return;
     hud.hidden=true;
     stop();
     state=null;
+    cloud.flush();
     exit();
   };
   el('guide').onclick=()=>{
     guide=guide===trailGuide?0:(guide+1)%trailGuide;guideTime=0;updateTrail();
   };
   window.addEventListener('pagehide',save);
-  document.addEventListener('visibilitychange',()=>{if(document.hidden)save();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden&&save())cloud.flush();});
   return {
     save,connect,take,
     get homes(){return village.houses;},get nearest(){return nearestDrop;},
@@ -808,6 +811,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       shop.close();
       hud.hidden=true;
       state=null;
+      cloud.flush();
       exit();
     },
     get active(){return !!state;},

@@ -47,3 +47,23 @@
 #isle-chart[hidden]{display:none!important}
 #horizon-menu section>input[type=file]{font-size:12px}
 #title-modal.home #title-right-panel .club-nav #cloud-shortcut{background:#f8e9db}
+.game-icon{display:inline-block;vertical-align:-.15em;flex-shrink:0;pointer-events:none}
+#sync-options{background:#edf6f2;border:1px solid #c6dfd6;border-radius:18px;padding:14px;color:#184d47;font-size:14px;margin:0 0 12px}
+#sync-options[hidden]{display:none}
+#sync-options label,#account-panel,.sync-line{display:flex;align-items:center;gap:9px;font-weight:700}
+#account-panel,.sync-line{justify-content:space-between;flex-wrap:wrap}
+#account-panel{padding-bottom:10px;border-bottom:1px solid #c8dfd6;margin-bottom:12px}
+#account-panel>div{max-width:100%;overflow:auto}
+#sync-options input{width:20px;height:20px;accent-color:#175e59;flex-shrink:0}
+#sync-options button{background:white;color:#175e59;border:1px solid #aacfc5;border-radius:14px;min-height:40px;padding:8px 12px}
+#sync-options button:disabled{opacity:.5}
+#sync-options p{line-height:1.55;color:#44625c}
+#sync-note{font-size:12px;flex:1}
+#worlds .attention{color:#982e50;font-weight:800}
+#cloud-panel p{margin-bottom:4px}
+@media(max-width:480px){#worlds{padding:14px}#worlds button{min-height:40px}#sync-options{padding:11px}}
+@media(max-width:480px){
+ #title-modal.home .hub-balances{gap:4px;justify-content:center;width:100%}
+ #title-modal.home .hub-balances>span{padding-inline:6px;font-size:11px}
+ #title-modal.home .hub-balances>span:first-child{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}

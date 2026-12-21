@@ -3,6 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <link rel="preload" href="./maine-coon.glb" as="fetch" crossorigin fetchpriority="high">
+    <link rel="preload" href="./vendor/three.min.js" as="script">
     <title>Eden's Purr — Global 3D Anime Cat Arena</title>
     <style>
         :root {
@@ -445,14 +447,13 @@
       },15000);
     </script>
     <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script><script>window.bootStep(1,"Menu styles")</script>
+    <link rel="stylesheet" href="./vendor/utility.css"><script>window.bootStep(1,"Menu styles")</script>
     <!-- Three.js r128 -->
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <script src="./vendor/three.min.js"></script>
     <script src="./vendor/GLTFLoader.js"></script><script>window.bootStep(2,"3D engine")</script>
     <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&family=Quicksand:wght@500;600;700&display=swap" rel="stylesheet">
-    <!-- Phosphor Icons -->
-    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
     <!-- Socket.IO Real-Time Client (Served automatically by the Node.js backend) -->
     <script src="/socket.io/socket.io.js"></script><script>window.bootStep(3,"Game libraries")</script>
 
@@ -514,7 +515,7 @@
             <div class="mt-5 flex flex-col sm:flex-row gap-3 justify-center">
                 <button class="club-action" id="btn-watch">Spectate</button>
                 <button id="btn-gameover-restart" class="pill-btn px-6 py-3 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-500 text-white font-extrabold text-sm flex items-center justify-center gap-2">
-                    <i class="ph-fill ph-arrow-counter-clockwise text-lg"></i>
+                    <svg aria-hidden="true" class="game-icon text-lg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4v6h6 M3 10a9 9 0 1 1 1 7"/></svg>
                     <span>Restart Level Now</span>
                 </button>
                 <button id="btn-gameover-menu" class="pill-btn px-5 py-3 rounded-2xl bg-white text-[#5c4338] border-2 border-pink-200 font-extrabold text-sm">
@@ -550,7 +551,7 @@
             </div>
 
             <button onclick="window.closeSpotlightPreview()" class="pill-btn px-5 py-3 rounded-2xl bg-gradient-to-r from-rose-500 to-pink-500 text-white font-extrabold text-xs sm:text-sm border-2 border-white shadow-xl flex items-center gap-2">
-                <i class="ph-fill ph-arrows-in-simple text-lg"></i>
+                <svg aria-hidden="true" class="game-icon text-lg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M3 3l6 6M9 4v5H4M21 21l-6-6M15 20v-5h5M3 21l6-6M4 15h5v5M21 3l-6 6M20 9h-5V4"/></svg>
                 <span>Exit Spotlight</span>
             </button>
         </div>
@@ -676,7 +677,7 @@
                 <div class="cozy-glass rounded-3xl p-2.5 w-48 sm:w-56 border-2 border-amber-200">
                     <div class="flex items-center justify-between border-b border-amber-200/80 pb-1 mb-1.5">
                         <div class="flex items-center gap-1 text-[11px] font-extrabold text-amber-900">
-                            <i class="ph-fill ph-flag-banner text-amber-500 text-sm"></i>
+                            <svg aria-hidden="true" class="game-icon text-amber-500 text-sm" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M4 22V4c5-5 10 5 16 0v11c-6 5-11-5-16 0"/></svg>
                             <span>ROUND GOALS</span>
                         </div>
                         <span id="missions-done-badge" class="text-[10px] font-extrabold px-1.5 py-0.2 bg-amber-200 text-amber-900 rounded-full">0/3</span>
@@ -690,7 +691,7 @@
                 <div class="cozy-glass rounded-3xl p-2.5 w-44 sm:w-52">
                     <div class="flex items-center justify-between border-b border-pink-200/70 pb-1 mb-1.5">
                         <div class="flex items-center gap-1 text-[11px] font-extrabold text-[#5c4338]">
-                            <i class="ph-fill ph-crown text-amber-500 text-sm"></i>
+                            <svg aria-hidden="true" class="game-icon text-amber-500 text-sm" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M3 6l5 5 4-8 4 8 5-5-2 11H5ZM6 21h12"/></svg>
                             <span>TOP PURR ARENA</span>
                         </div>
                         <span class="flex items-center gap-1 text-[9px] font-extrabold text-emerald-600">
@@ -738,20 +739,20 @@
             <!-- Right: Top Scorer Superpower, Hop & Belly-Boop Buttons -->
             <div id="move-buttons" class="flex items-center gap-2 pointer-events-auto">
                 <button id="btn-superpower" disabled class="pill-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-amber-400 text-white font-extrabold text-[10px] sm:text-xs flex flex-col items-center justify-center border-3 border-white shadow-xl opacity-40 cursor-not-allowed">
-                    <i class="ph-fill ph-lightning text-xl sm:text-2xl"></i>
+                    <svg aria-hidden="true" class="game-icon text-xl sm:text-2xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>
                     <span id="superpower-label">OMEGA</span>
                     <span class="text-[9px]">[Q] 10s</span>
                 </button>
 
                 <button id="btn-hop" aria-label="Hop (E)" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
-                    <i class="ph-fill ph-arrow-fat-lines-up text-lg sm:text-xl"></i>
+                    <svg aria-hidden="true" class="game-icon text-lg sm:text-xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 12h6v4h8v-4h6ZM8 20h8"/></svg>
                     <span>HOP</span>
                     <span class="text-[8px] opacity-75">[E]</span>
                 </button>
 
                 <button id="btn-pounce" aria-label="Boop (Space)" class="pill-btn w-18 h-18 sm:w-22 sm:h-22 px-4 py-4 rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border-4 border-white shadow-xl relative overflow-hidden">
                     <div id="pounce-cooldown-fill" class="absolute bottom-0 left-0 right-0 bg-black/25"></div>
-                    <i class="ph-fill ph-shooting-star text-xl sm:text-2xl"></i>
+                    <svg aria-hidden="true" class="game-icon text-xl sm:text-2xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="m16 2 2 4 4 1-3 3 1 5-4-2-4 2 1-5-3-3 4-1ZM8 10l-6 6m8-2-7 7m11-4-4 4"/></svg>
                     <span id="boop-label">BOOP!</span>
                     <span class="text-[9px] opacity-90">[SPACE]</span>
                 </button>
@@ -772,6 +773,12 @@
       <p>New to the island? Open PawPhone (P) → Beyond the island → First steps for a short tutorial. Each world has its own house points.</p>
       <div id="save-list"></div>
       <button id="cloud-open">Cloud saves &amp; account recovery</button>
+      <section id="sync-options" hidden aria-label="Cloud settings">
+        <div id="account-panel"></div>
+        <label><input type="checkbox" id="sync-enable"> Automatically sync on this device</label>
+        <p>Sync all three Explore slots, including saved photos. Changes upload during play and when you save and exit. If both copies change, choose which to keep below.</p>
+        <div class="sync-line"><output id="sync-note" aria-live="polite"></output><button id="sync-now" disabled>Sync now</button></div>
+      </section>
       <div id="cloud-panel"></div><output id="cloud-note" aria-live="polite"></output>
       <small>Autosaves in this browser every 5 seconds. Clearing site data removes your local progress. Online, your display name, slot number and placed items are shared with your server. Change sharing in Neighbors.</small>
     </dialog>
@@ -825,7 +832,7 @@
 <button id="house-album">Photos</button></section>
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
 <button id="leave-world">Save &amp; exit</button></section>
-      <small id="save-status" role="status"></small>
+      <small id="save-status" role="status"></small><small id="sync-hud"></small>
     </dialog>
     <dialog id="crossing" class="eden-window extras" aria-labelledby="cross-title">
       <form method="dialog"><button aria-label="Close adventures">×</button></form>
@@ -1000,7 +1007,7 @@
                 </div>
 
                 <button onclick="window.openSpotlightPreview(window.currentPreviewOutfitId || 'none')" class="mt-4 w-full pill-btn py-2.5 rounded-full bg-[#f7f1ec] hover:bg-[#fce4ec] text-[#4e3d35] border border-white font-semibold text-xs flex items-center justify-center gap-1.5">
-                    <i class="ph-fill ph-sparkle text-[#f28b9f] text-sm"></i>
+                    <svg aria-hidden="true" class="game-icon text-[#f28b9f] text-sm" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2q1 9 10 10-9 1-10 10-1-9-10-10 9-1 10-10Z"/></svg>
                     <span>3D Spotlight View</span>
                 </button>
             </div>
@@ -1033,7 +1040,7 @@
                     <span class="text-xl">🐾</span>
                     <span class="text-lg font-bold text-[#4e3d35]">Eden's Purr</span>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
+                <div class="hub-balances flex flex-wrap items-center gap-2">
                     <span class="bg-[#fff8e6] border border-[#fde68a] text-[#92400e] px-3 py-1 rounded-full text-xs font-semibold">
                         ⭐ Lv.<b id="hub-stat-level">1</b> · <span id="hub-stat-biome">Sakura Meadows</span>
                     </span>
@@ -1061,11 +1068,11 @@
             </nav>
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">
-                    <i class="ph-fill ph-paint-brush-broad"></i>
+                    <svg aria-hidden="true" class="game-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M3 4h18v9H3ZM7 4v5m4-5v3m4 6v6a3 3 0 0 1-6 0v-6"/></svg>
                     <span>Artifacts & hats</span>
                 </button>
                 <button onclick="window.switchHubTab('tab-servers')" id="btn-tab-servers" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs sm:text-sm flex items-center gap-1.5">
-                    <i class="ph-fill ph-users-three"></i>
+                    <svg aria-hidden="true" class="game-icon" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M15 9a3 3 0 1 1-6 0 3 3 0 0 1 6 0M6 20a6 6 0 0 1 12 0M5 6a3 3 0 0 0 0 6m14-6a3 3 0 0 1 0 6M2 17q0-3 4-3m16 3q0-3-4-3"/></svg>
                     <span>World & Squad</span>
                 </button>
             </div>
@@ -1256,7 +1263,7 @@
                     <span class="bg-[#f7f1ec] px-2.5 py-1 rounded-full">🏆 Finish first after 3 rounds to level up</span>
                 </div>
                 <button id="btn-start-game" disabled class="w-full sm:w-auto flex items-center justify-center gap-2">
-                    <i class="ph-fill ph-play-circle text-xl"></i>
+                    <svg aria-hidden="true" class="game-icon text-xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M10 8l6 4-6 4Z"/></svg>
                     <span id="btn-start-game-label">PLAY LEVEL 1 (SAKURA MEADOWS)</span>
                 </button>
             </div>
@@ -1270,7 +1277,7 @@
         <div class="cozy-glass rounded-[32px] max-w-lg w-full p-5 border-4 border-white shadow-2xl text-center">
             <div class="flex items-center justify-between mb-3">
                 <h3 class="font-extrabold text-lg text-[#5c4338] flex items-center gap-1.5">
-                    <i class="ph-fill ph-camera text-pink-500"></i>
+                    <svg aria-hidden="true" class="game-icon text-pink-500" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M2 7h5l2-3h6l2 3h5v13H2ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0"/></svg>
                     <span>Eden's Purr Souvenir Postcard</span>
                 </h3>
                 <button id="btn-close-postcard" class="w-8 h-8 rounded-full bg-pink-100 text-pink-600 font-bold flex items-center justify-center hover:bg-pink-200">✕</button>
@@ -1280,7 +1287,7 @@
             </div>
             <div class="flex gap-3 justify-center">
                 <a id="btn-download-postcard" download="Edens-Purr-Postcard.png" class="pill-btn px-6 py-2.5 rounded-2xl bg-gradient-to-r from-pink-500 to-rose-400 text-white font-bold text-sm flex items-center gap-2">
-                    <i class="ph-fill ph-download-simple text-lg"></i>
+                    <svg aria-hidden="true" class="game-icon text-lg" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 3v12m-5-5 5 5 5-5M3 16v5h18v-5"/></svg>
                     <span>Save Postcard</span>
                 </a>
                 <button id="btn-resume-from-postcard" class="pill-btn px-5 py-2.5 rounded-2xl bg-amber-100 text-[#5c4338] font-bold text-sm">
@@ -1303,11 +1310,12 @@
         const physical=scenery(THREE),chase=chaseCamera();
         let arenaSolids=[];
         import {loadWorld,place,tokenModel,hasModel,stage,skyline} from './js/world-models.js';
-        const worldReady=loadWorld(THREE);
+        const smallDevice = matchMedia('(pointer:coarse)').matches || navigator.deviceMemory <= 4;
         const modelReady=loadMaineCoon(THREE).then(()=>true).catch(error=>{
             console.warn('Maine Coon unavailable. Using the built-in cats.',error);
             return false;
         });
+        const worldReady=loadWorld(THREE,smallDevice);
         import { initClub } from "./js/club.js";
         import { changeCareer, matchRecord } from "./js/career.js";
         import { createPodium } from "./js/podium.js";
@@ -2385,7 +2393,7 @@
         try {
           renderer = new THREE.WebGLRenderer({
             canvas,
-            antialias: true,
+            antialias: !smallDevice || ['high','cinema'].includes(devicePref('graphics')),
             preserveDrawingBuffer: false
           });
         } catch (error) {
@@ -2402,7 +2410,6 @@
         canvas.addEventListener('webglcontextrestored',()=>document.getElementById('graphics-help').close());
         renderer.setSize(window.innerWidth, window.innerHeight);
         window.bootStep(4,"3D display");
-        const smallDevice = matchMedia('(pointer:coarse)').matches || navigator.deviceMemory <= 4;
         function devicePref(key,value){
             try{
                 if(value===undefined)return localStorage.getItem('eden.device.'+key);
@@ -2417,7 +2424,7 @@
         // sustained slow frames, with a longer recovery window to avoid flicker.
         let sampleTime = 0, samples = 0, fastWindows = 0;
         function adaptResolution(dt) {
-            if (quality.mode!=='auto' || dt <= 0 || dt > .25 || document.hidden) return;
+            if (quality.mode!=='auto' || dt <= 0 || dt > .8 || document.hidden) return;
             sampleTime += dt;
             samples++;
             if (sampleTime < 2) return;
@@ -6811,16 +6818,17 @@
                     camera.lookAt(0, 2.36, 0);
                     stageFloorGlow.rotation.z += dt * 1.2;
                 } else {
-                    const showcaseCamPos = new THREE.Vector3(-2.6, 2.95, Math.max(6.2, 4.55 / camera.aspect));
+                    const phone=lobby.classList.contains('home')&&innerWidth<760&&innerHeight>innerWidth;
+                    const distance=phone?Math.max(12.8,4.55/camera.aspect):Math.max(6.2,4.55/camera.aspect);
+                    const showcaseCamPos = new THREE.Vector3(-2.6, 2.95, distance);
                     camera.position.lerp(showcaseCamPos, dt * 6);
                     if(lobby.classList.contains('home')){
-                        const phone=innerWidth<760 && innerHeight>innerWidth;
                         if(flyIn){
                             const a=Math.min(1,(performance.now()-flyIn)/3000),u=(1-a)**3;
                             camera.position.set(-2.6+12*u,2.95+10*u,showcaseCamPos.z+12*u);
                             if(a>=1)flyIn=0;
                         }
-                        camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-.12:2.05,0);
+                        camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-1.16:2.05,0);
                     }else camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
             } else if (explore.active&&journey?.climbing) {
@@ -6892,9 +6900,12 @@
         const simulateFrame = fixedClock();
         function animateLoop(now) {
             requestAnimationFrame(animateLoop);
+            if(document.hidden){lastTime=now;return;}
+            // Spare battery on the menu. Do not slow match or Explore simulation.
+            if(smallDevice&&!gameStarted&&!explore.active&&now-lastTime<32)return;
             const dt = Math.max(0, (now - lastTime) / 1000);
             lastTime = now;
-            adaptResolution(dt);
+            if(!smallDevice||gameStarted||explore.active)adaptResolution(dt);
             simulateFrame(dt, updateGame);
             renderGame(Math.min(dt,.1));
         }
@@ -6932,12 +6943,14 @@
         };
         async function startGameMenu(){
             // Never leave the splash waiting for an unavailable file.
-            const ready=Promise.all([modelReady,worldReady]).then(([loaded])=>{
+            const ready=modelReady.then(async loaded=>{
+                if(loaded&&!localPlayer.maine)localPlayer.buildCatMesh();
+                await worldReady;
                 if(loaded)for(const actor of [localPlayer,...botPlayers,...remotePlayers.values()]){
                     actor.buildCatMesh();
                 }
             });
-            await Promise.race([Promise.all([ready,worldReady]),new Promise(resolve=>setTimeout(resolve,10000))]);
+            await Promise.race([ready,new Promise(resolve=>setTimeout(resolve,10000))]);
             document.getElementById('input-player-name').value = playerProfile.name;
             const chkEye = document.getElementById('chk-custom-colors');
             const leftEyeInp = document.getElementById('color-eye-left');
