@@ -67,7 +67,7 @@ export function motor(c,kind,group){
  const {T,cat}=c,v={x:0,z:15,y:0,lift:0,yaw:0,kind,time:0,speed:0};
  const water=kind===3||kind===4,air=kind===6;
  const guest=group&&!group.host;
- const r=room(c,wheels[kind]+' · Saltwind Bay','W / S accelerate & brake · A / D steer · Or use the stick',water?8:3,0xffe0b8);
+ const r=room(c,wheels[kind]+' · Saltwind Bay','Up / down arrows accelerate & brake · Left / right steer · Or use the stick',water?8:3,0xffe0b8);
  const vehicle=chassis(T,r,kind);
  if(water){
    const sea=new T.Mesh(new T.CircleGeometry(62,96),new T.MeshStandardMaterial({color:0x188fa9,roughness:.23}));

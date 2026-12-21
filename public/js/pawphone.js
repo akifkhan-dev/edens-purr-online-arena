@@ -1,3 +1,4 @@
+import {actionCode} from './preferences.js';
 import {forecast,seasons,traits,habits,dominant,tracks} from './immersion-rules.js';
 import {regions,dist} from './island-rules.js';
 import {treasure} from './seasons.js';
@@ -35,7 +36,7 @@ export function phone(ctx){
  }
  function switchTo(fn){ui.close();clear();fn();}
  ui.onkeydown=e=>{
-   if(e.code==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.target.matches('input,select,textarea')){
+   if(actionCode(e)==='KeyP'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.target.matches('input,select,textarea')){
      e.preventDefault();e.stopPropagation();ui.close();
    }
  };
@@ -84,7 +85,7 @@ export function phone(ctx){
  }
  function tunes(){
    screen('PawTunes');
-   add(audio.musicEnabled&&audio.musicVolume?'Playing in Explore · Choose a track':'Music is muted in game settings.');
+   add(!audio.muted&&audio.masterVolume&&audio.musicEnabled&&audio.musicVolume?'Playing in Explore · Choose a track':'Music is muted in game settings.');
    tracks.forEach((track,i)=>add((m.track===i?'✓   ':'')+track,()=>{
      const old=m.track;m.track=i;
      if(!explore.commit()){m.track=old;status.textContent='Unable to save';return;}
@@ -223,7 +224,7 @@ export function phone(ctx){
  }
  toggle.onclick=()=>{
    if(ctx.current()||ctx.blocked()||explore.building||ctx.lens.active)return announce('Finish your current activity first.');
-   clear();if(!ui.open)ui.showModal();home();
+   clear();home();if(!ui.open)ui.showModal();
  };
  ui.querySelector('header button').onclick=home;
  ui.onclose=()=>{if(ui.open)return;clearInterval(timer);page++;body.replaceChildren();};

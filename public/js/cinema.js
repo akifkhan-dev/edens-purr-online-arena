@@ -1,3 +1,4 @@
+import {actionCode} from './preferences.js';
 // Keep the light frustum on a stable grid. Individual paw steps should never
 // move the light or change which texels sample a fixed piece of scenery.
 export function lightCell(p,step=8){
@@ -69,7 +70,7 @@ export function cinema(ctx){
  }
  button.onclick=()=>set(true);close.onclick=()=>set(false);
  function input(e){
-   if(film&&['Escape','KeyV','KeyP','KeyN','KeyB','KeyH','Space','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code)){
+   if(film&&['Escape','KeyV','KeyP','KeyN','KeyB','KeyH','Space','KeyW','KeyA','KeyS','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(actionCode(e))){
      set(false);e.preventDefault();e.stopImmediatePropagation();
    }
  }
@@ -97,9 +98,9 @@ export function cinema(ctx){
    ear.copy(source).sub(p).applyQuaternion(camera.quaternion.clone().invert());
    node.panningModel='HRTF';node.refDistance=5;node.setPosition(ear.x,ear.y,ear.z);
    osc.frequency.setValueAtTime(hz,now);osc.frequency.exponentialRampToValueAtTime(fall,now+dur);
-   gain.gain.setValueAtTime(.00001,now);gain.gain.linearRampToValueAtTime(volume*audio.sfxVolume,now+.04);
+   gain.gain.setValueAtTime(.00001,now);gain.gain.linearRampToValueAtTime(volume,now+.04);
    gain.gain.exponentialRampToValueAtTime(.00001,now+dur);
-   osc.connect(gain);gain.connect(node);node.connect(a.destination);
+   osc.connect(gain);gain.connect(node);node.connect(audio.effectsBus);
    osc.onended=()=>{osc.disconnect();gain.disconnect();node.disconnect();};
    osc.start();osc.stop(now+dur+.02);
  }

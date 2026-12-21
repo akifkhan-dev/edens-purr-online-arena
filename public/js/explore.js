@@ -1,3 +1,4 @@
+import {shortcut} from './preferences.js';
 import {validHorizon} from './horizon-rules.js';
 import {vaultPanel,slotKey,pendingKey} from './vault.js';
 import {validTrail} from './trail-rules.js';
@@ -507,8 +508,8 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
       if(distance<=1.8**2 && pos.y<=elevation(pos.x,pos.z)+2.4)near=i;
     }
     collect.hidden=claiming||near<0;
-    if(!collect.hidden)collect.textContent='Collect '+(near%4?'yarn':'orb')+' · F';
-    const label=!field.length?'Syncing pickups…':first===Infinity?'Tap Collect or press F nearby':
+    if(!collect.hidden)collect.textContent='Collect '+(near%4?'yarn':'orb')+' · '+shortcut('KeyF');
+    const label=!field.length?'Syncing pickups…':first===Infinity?'Tap Collect or press '+shortcut('KeyF')+' nearby':
       'Next respawn in '+Math.max(0,Math.ceil((first-now)/1000))+'s';
     if(clock.textContent!==label)clock.textContent=label;
     nearestDrop=closest;return closest;

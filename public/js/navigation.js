@@ -1,3 +1,4 @@
+import {actionCode} from './preferences.js';
 import {reliefMap} from './relief-map.js';
 import {guardians} from './guardians.js';
 import {square} from './square.js';
@@ -62,7 +63,7 @@ export function navigation(ctx){
  el('atlas-open').addEventListener('click',chart);
  function keys(event){
    if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||ctx.current()||document.querySelector('dialog[open]')||ctx.lens.active||explore.building||el('wander').hidden)return;
-   const id={KeyI:'satchel',KeyL:'atlas-open',KeyX:'quick-wheel',KeyN:'nav-open'}[event.code];
+   const id={KeyI:'satchel',KeyL:'atlas-open',KeyX:'quick-wheel',KeyN:'nav-open'}[actionCode(event)];
    if(id){event.preventDefault();el(id).click();}
  }
  window.addEventListener('keydown',keys);

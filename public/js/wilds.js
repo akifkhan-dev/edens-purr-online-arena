@@ -1,3 +1,4 @@
+import {shortcut} from './preferences.js';
 import {dist,pose,sizes,edgeDistance,STOREY} from './island-rules.js';
 import {walkHeight} from './relief.js';
 import {place,tokenModel} from './world-models.js';
@@ -132,7 +133,7 @@ export function wilds(ctx){
     const again=fn=>()=>{fn();if(ui.open){const msg=notice;page(tab);if(msg)ui.querySelector('output').textContent=msg;}};
     ui.querySelector('output').textContent='';
     if(tab===0){
-      add('Find eggs with Q. Bring one to a cottage floor and press G near the cushion. The clock runs while you’re away.');
+      add('Find eggs with '+shortcut('KeyQ')+'. Bring one to a cottage floor and press '+shortcut('KeyG')+' near the cushion. The clock runs while you’re away.');
       nests.forEach(e=>{
         const i=e.i,phase=eggPhase(s,i,now()),title=e.name+' · '+e.h+'h';
         if(phase==='hidden')add(title+'  /  '+e.region+'  →',()=>track('egg'+i));
@@ -164,13 +165,13 @@ export function wilds(ctx){
       }
       if(list.length)add('Track cottage visits',()=>track('family'));
     }else if(tab===3){
-      add('Nap in your cat bed. When a dream appears, press G to enter. Finish its three clues to earn a decoration. Pick one to display at home.');
+      add('Nap in your cat bed. When a dream appears, press '+shortcut('KeyG')+' to enter. Finish its three clues to earn a decoration. Pick one to display at home.');
       dreams.forEach(([name,,reward],i)=>{
         if(s.won&1<<i)add(name+' · '+reward+' / '+(s.decor===i?'Put away':'Display'),again(()=>apply('display',i)));
         else add('☾  '+name);
       });
     }else{
-      add('Q toggles feline senses. Follow glowing paw prints and the compass. Try tracking an egg, animal or familiar visitor from these tabs.');
+      add(shortcut('KeyQ')+' toggles feline senses. Follow glowing paw prints and the compass. Try tracking an egg, animal or familiar visitor from these tabs.');
       add('Investigate the play garden at Sunflower Fields. Catch a falling leaf, swat yarn off the table or balance on the fence.');
       add('Track the play garden',()=>track('play'));
       add('Find a hidden passage',()=>track('passage'));

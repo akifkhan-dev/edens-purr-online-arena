@@ -1,3 +1,4 @@
+import {shortcut} from './preferences.js';
 import {place} from './world-models.js';
 import {plazaArt} from './square.js';
 import {eventAt,sites,caches,exhibits,relics,shelves,travel,newAlbum,discovery,newRound,snapshot,contribute} from './festival-rules.js';
@@ -165,7 +166,7 @@ export function festival({T,cat,world,actors,peers,explore,socket,renderer,scene
     add('Collection book · '+a.seen.length+'/'+exhibits.length,book);
     add('Rides · '+(a.ride<0?'Walking':travel[a.ride][0]),rideMenu);
     add('Nearby cats & photos',socialPage);
-    add('Try the toy bench near home or climb the old oak in the woods. Build a second floor, then press G or tap Go upstairs by the stairs on the right.');
+    add('Try the toy bench near home or climb the old oak in the woods. Build a second floor, then press '+shortcut('KeyG')+' or tap Go upstairs by the stairs on the right.');
     add('World events and camp progress rotate every 20 minutes. Compete by fishing through the lake tunnel.');
     scores();
   }

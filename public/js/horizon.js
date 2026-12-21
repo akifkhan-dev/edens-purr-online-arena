@@ -19,7 +19,7 @@ const stamps=[
  ['#f6e7b7','M2 10 12 2l10 8M5 9v12h14V9m-9 12v-8h4v8m2-16V3h3v4'],
  ['#d5e3fb','M7 4h10M7 18h10M12 1v3m0 14v5M8 4Q0 11 8 18M16 4q8 7 0 14M11 4q-4 7 0 14m2-14q4 7 0 14']
 ];
-const lessons=[['Follow the lights','Walk to the glowing star and use G or tap the prompt.'],['The first leap','Hop inside the gold ring.'],['Bring it home','Carry the spark to the little house.']];
+const lessons=[['Follow the lights','Walk to the glowing star and interact to pick it up.'],['The first leap','Hop inside the gold ring.'],['Bring it home','Carry the spark to the little house.']];
 export function horizon(ctx){
  const {cat,explore,T,now,show,announce,current,peers}=ctx,w=explore.state,p=cat.position;
  w.horizon??=freshHorizon();
@@ -88,7 +88,7 @@ export function horizon(ctx){
      const star=r.item('star-pickup',x,z,1.5,1.4);
      const prev=r.move;r.move=(t,dt)=>{prev?.(t,dt);if(star){star.visible=i===h().guided;star.rotation.y=t*2;}};
      r.action(x,z,lessons[i][1],['Take star','Catch in air','Light porch'][i],()=>{
-       if(i===1&&p.y<.4)return announce('Hop, then use G in the air.');
+       if(i===1&&p.y<.4)return announce('Hop, then interact in the air.');
        if(save(a=>a.guided++,15)){ctx.audio.playCollect(i+1);announce(i===2?'First steps complete · +45 points':lessons[i+1][1]);}
      },()=>h().guided===i);
    });

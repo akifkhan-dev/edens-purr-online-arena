@@ -1,3 +1,4 @@
+import {shortcut} from './preferences.js';
 import {room} from './crossing-world.js';
 import {roofs,landing} from './immersion-rules.js';
 import {batch} from './world-models.js';
@@ -5,7 +6,7 @@ import {label} from './willow-art.js';
 
 export function rooftops(c){
  const {T,cat,learn,clear,announce,audio}=c,p=cat.position;
- const r=room(c,'Chimney Lane','G to climb or balance · E to hop · Light all seven roofs',0,0xffcca6);
+ const r=room(c,'Chimney Lane',shortcut('KeyG')+' to climb or balance · '+shortcut('KeyE')+' to hop · Light all seven roofs',0,0xffcca6);
  r.spawn={x:0,z:18};
  const {put,action}=r;
  const block=(x,y,z,w,h,d,color,solid=false)=>{

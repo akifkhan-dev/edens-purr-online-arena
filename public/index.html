@@ -418,6 +418,7 @@
     <link rel="stylesheet" href="./phone.css">
 <link rel="stylesheet" href="./horizon.css">
     <link rel="stylesheet" href="./support.css">
+    <link rel="stylesheet" href="./islands.css">
 </head>
 <body>
     <section id="welcome" aria-label="Welcome to Eden's Purr Gaming" role="status">
@@ -436,7 +437,7 @@
     </section>
     <script>
       window.welcomeTime=performance.now();
-      const tips=['Open the paw wheel for quick actions.','Find the silent lighthouse in The Guardians.','Hop over a sweeper just before it reaches your paws.','Press F or tap Collect near yarn in Explore.','Follow the Moonbell compass to unlock a garden arch.','Grab another pickup within four seconds to start a streak.'];
+      const tips=['Open the paw wheel for quick actions.','Find the silent lighthouse in The Guardians.','Hop over a sweeper just before it reaches your paws.','Tap Collect near yarn in Explore.','Follow the Moonbell compass to unlock a garden arch.','Grab another pickup within four seconds to start a streak.'];
       let tip=Math.floor(Math.random()*tips.length);
       const showTip=()=>document.getElementById('play-tip').textContent=tips[tip++%tips.length];
       showTip();
@@ -648,6 +649,7 @@
 
                     <!-- Quit to Main Menu (Warns about mid-game quit penalty!) & Postcard -->
                     <div class="flex flex-col sm:flex-row gap-1.5">
+                        <button id="arena-settings" data-settings title="Settings" aria-label="Settings" class="cozy-glass pill-btn rounded-2xl p-2 flex items-center justify-center"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h6m4 0h8M3 12h11m4 0h3M3 18h3m4 0h11"/><circle cx="11" cy="6" r="2"/><circle cx="16" cy="12" r="2"/><circle cx="8" cy="18" r="2"/></svg></button>
                         <button id="btn-quit-midgame" aria-label="Quit match" class="cozy-glass pill-btn rounded-2xl px-3 py-2 text-rose-700 hover:bg-rose-100 flex items-center gap-1 font-extrabold text-xs" title="Quit to Main Menu (Warning: Mid-game quit drops 1 Level!)">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>
                             <span class="hidden lg:inline">Main Menu</span>
@@ -744,25 +746,25 @@
                 </div>
             </div>
 
-            <div id="look-hint" hidden><kbd>Tab</kbd> <span id="look-label">Use cursor</span></div>
+            <div id="look-hint" hidden><kbd>Tab</kbd> <span id="look-label">Use cursor</span> · <kbd data-key="KeyO">O</kbd> Settings</div>
             <!-- Center: Dedicated Loud PURR, Anime Breed MEOW & Emote Buttons -->
             <div id="social-actions" class="cozy-glass rounded-full px-3 py-1.5 flex flex-wrap items-center justify-center gap-1.5 sm:gap-2 pointer-events-auto shadow-lg">
                 <button id="btn-action-purr" aria-label="Purr" class="pill-btn bg-gradient-to-r from-pink-400 to-rose-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
                     <span>💖</span>
                     <span>PURR!</span>
-                    <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[1]</span>
+                    <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[<span data-key="Digit1">1</span>]</span>
                 </button>
 
                 <button id="btn-action-meow" aria-label="Meow" class="pill-btn bg-gradient-to-r from-amber-400 to-orange-400 text-white rounded-full px-3.5 py-2 flex items-center gap-1.5 text-xs sm:text-sm font-extrabold border-2 border-white">
                     <span>😺</span>
                     <span>ANIME MEOW!</span>
-                    <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[M]</span>
+                    <span class="text-[10px] bg-white/25 px-1.5 rounded-full">[<span data-key="KeyM">M</span>]</span>
                 </button>
 
                 <button aria-label="Squad cheer" onclick="window.triggerPlayerEmote(3)" class="pill-btn bg-emerald-100 hover:bg-emerald-200 text-[#5c4338] rounded-full px-2.5 py-1.5 flex items-center gap-1 text-xs font-bold">
                     <span>🌸</span>
                     <span class="hidden md:inline">Squad Cheer</span>
-                    <span class="text-[9px] text-emerald-600">[4]</span>
+                    <span class="text-[9px] text-emerald-600">[<span data-key="Digit4">4</span>]</span>
                 </button>
             </div>
 
@@ -771,20 +773,20 @@
                 <button id="btn-superpower" disabled class="pill-btn w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-gradient-to-br from-purple-600 via-pink-500 to-amber-400 text-white font-extrabold text-[10px] sm:text-xs flex flex-col items-center justify-center border-3 border-white shadow-xl opacity-40 cursor-not-allowed">
                     <svg aria-hidden="true" class="game-icon text-xl sm:text-2xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M14 2 4 14h7l-1 8 10-12h-7Z"/></svg>
                     <span id="superpower-label">OMEGA</span>
-                    <span class="text-[9px]">[Q] 10s</span>
+                    <span class="text-[9px]">[<span data-key="KeyQ">Q</span>] 10s</span>
                 </button>
 
                 <button id="btn-hop" aria-label="Hop (E)" class="pill-btn w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-gradient-to-br from-amber-300 to-amber-400 text-[#5c4338] font-extrabold text-xs flex flex-col items-center justify-center border-2 border-white shadow-lg">
                     <svg aria-hidden="true" class="game-icon text-lg sm:text-xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="M12 2 2 12h6v4h8v-4h6ZM8 20h8"/></svg>
                     <span>HOP</span>
-                    <span class="text-[8px] opacity-75">[E]</span>
+                    <span class="text-[8px] opacity-75">[<span data-key="KeyE">E</span>]</span>
                 </button>
 
                 <button id="btn-pounce" aria-label="Boop (Space)" class="pill-btn w-18 h-18 sm:w-22 sm:h-22 px-4 py-4 rounded-full bg-gradient-to-br from-pink-500 via-rose-500 to-amber-400 text-white font-extrabold text-xs sm:text-sm flex flex-col items-center justify-center border-4 border-white shadow-xl relative overflow-hidden">
                     <div id="pounce-cooldown-fill" class="absolute bottom-0 left-0 right-0 bg-black/25"></div>
                     <svg aria-hidden="true" class="game-icon text-xl sm:text-2xl" viewBox="0 0 24 24" width="1em" height="1em" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round" stroke-linecap="round"><path d="m16 2 2 4 4 1-3 3 1 5-4-2-4 2 1-5-3-3 4-1ZM8 10l-6 6m8-2-7 7m11-4-4 4"/></svg>
                     <span id="boop-label">BOOP!</span>
-                    <span class="text-[9px] opacity-90">[SPACE]</span>
+                    <span class="text-[9px] opacity-90">[<span data-key="Space">SPACE</span>]</span>
                 </button>
             </div>
         </div>
@@ -800,7 +802,7 @@
     <dialog id="worlds" class="eden-window" aria-labelledby="world-title">
       <form method="dialog"><button aria-label="Close saves">×</button></form>
       <h2 id="world-title">Explore · Saved games</h2>
-      <p>New to the island? Open PawPhone (P) → Beyond the island → First steps for a short tutorial. Each world has its own house points.</p>
+      <p>New to the island? Open PawPhone (<span data-key="KeyP">P</span>) → Beyond the island → First steps for a short tutorial. Each world has its own house points.</p>
       <div id="save-list"></div>
       <button id="cloud-open">Cloud saves &amp; account recovery</button>
       <section id="sync-options" hidden aria-label="Cloud settings">
@@ -823,17 +825,59 @@
         <button id="nav-open" aria-label="Explore menu" title="Explore menu"><svg viewBox="0 0 24 24"><path d="M4 6H20M4 12H20M4 18H20"/></svg></button>
       </div>
       <div class="trail-bar"><button id="guide" title="Switch between pickups and discovery gates">Find pickups</button>
-<button id="cat-senses" aria-keyshortcuts="Q" aria-pressed="false" title="Follow scents">Senses · Q</button><button id="paw-pin" aria-label="Clear waypoint" hidden></button><span id="scent-tip" hidden></span>
+<button id="cat-senses" aria-keyshortcuts="Q" aria-pressed="false" title="Follow scents">Senses · <span data-key="KeyQ">Q</span></button><button id="paw-pin" aria-label="Clear waypoint" hidden></button><span id="scent-tip" hidden></span>
 <strong id="trail-clue"></strong><span id="storage-warning" role="alert" hidden>Unsaved · Open menu</span><button id="sky-note" hidden></button></div>
     </div>
     <dialog id="pawphone" aria-labelledby="phone-title">
       <header><button aria-label="Phone home">‹</button><h2 id="phone-title">PawPhone</h2><form method="dialog"><button aria-label="Close PawPhone">×</button></form></header>
       <output role="status"></output><section></section>
     </dialog>
-    <button id="end-cinema" type="button">Exit · V</button>
+    <button id="end-cinema" type="button">Exit · <span data-key="KeyV">V</span></button>
+    <dialog id="game-settings" aria-labelledby="preferences-title">
+      <header><h2 id="preferences-title">Settings</h2><button data-done aria-label="Close settings">×</button></header>
+      <nav aria-label="Settings categories">
+        <button data-pane="sound-pane" aria-pressed="true">Sound</button>
+        <button data-pane="keys-pane" aria-pressed="false">Controls</button>
+        <button data-pane="view-pane" aria-pressed="false">Display</button>
+      </nav>
+      <div id="preferences-body">
+        <section id="sound-pane">
+          <label class="adjust">Master volume<output for="master-vol"></output><input id="master-vol" type="range" min="0" max="100" value="100"></label>
+          <label class="toggle">Mute all audio<input id="mute-all" type="checkbox"></label>
+          <label class="adjust">Music volume<output for="slider-music-vol"></output><input id="slider-music-vol" type="range" min="0" max="100" value="70"></label>
+          <label class="toggle">Background music<input id="chk-music-enabled" type="checkbox"></label>
+          <label class="adjust">Effects volume<output for="slider-sfx-vol"></output><input id="slider-sfx-vol" type="range" min="0" max="100" value="85"></label>
+          <label class="toggle">Sound effects<input id="chk-sfx-enabled" type="checkbox"></label>
+          <button id="try-sound">Test meow</button>
+        </section>
+        <section id="keys-pane" hidden>
+          <details class="touch-controls"><summary>Touch controls &amp; vibration</summary>
+          <label class="toggle">Joystick on the right<input id="left-hand" type="checkbox"></label>
+          <label class="toggle">Vibration<input id="chk-vibe-enabled" type="checkbox"></label>
+          <button onclick="window.testHapticVibration()">Test vibration</button>
+          </details>
+          <div id="mapping-message" role="status"></div>
+          <div id="binding-list"></div>
+          <p>Arrow keys also move your cat. Tab switches between mouse look and cursor. Esc closes menus.</p>
+          <button id="reset-keys">Reset shortcuts</button>
+        </section>
+        <section id="view-pane" hidden>
+          <label class="toggle">Graphics quality <select id="graphics-quality">
+                            <option value="auto">Auto · adaptive</option><option value="low">Low</option>
+                            <option value="medium">Medium</option><option value="high">High</option><option value="cinema">Cinematic · desktop</option>
+                          </select></label>
+          <label class="adjust">Camera distance<output for="camera-zoom"></output><input id="camera-zoom" type="range" min="45" max="165" value="100"></label>
+          <label class="adjust">Look sensitivity<output for="look-speed"></output><input id="look-speed" type="range" min="25" max="200" value="100"></label>
+          <label class="toggle">Invert vertical look<input id="invert-look" type="checkbox"></label>
+          <label class="toggle">Reduce motion<input id="reduce-motion" type="checkbox"></label>
+          <p>Drag or move the mouse to look around. Scroll to zoom. Your device’s reduced motion preference also applies.</p>
+        </section>
+      </div>
+      <footer><small id="settings-note">Changes save automatically</small><button data-done>Done</button></footer>
+    </dialog>
     <dialog id="navigator" class="eden-window">
       <form method="dialog"><button aria-label="Close menu">×</button></form>
-      <h2>Explore</h2>
+      <button id="nav-settings" data-settings>Settings</button><h2>Explore</h2>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
 <small id="drop-clock"></small>
       <button id="horizon-open">Beyond the island · Adventures &amp; friends</button>
@@ -859,7 +903,7 @@
 <button id="friends-open">Friends</button>
 <button id="festival-open">Explore together</button>
 <button id="my-cat">My cat</button>
-<button id="photo-start">Camera</button><button id="cinematic">Cinematic view · V</button>
+<button id="photo-start">Camera</button><button id="cinematic">Cinematic view · <span data-key="KeyV">V</span></button>
 <button id="house-album">Photos</button></section>
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
 <button id="leave-world">Save &amp; exit</button><button data-help-open="report">Report a bug</button></section>
@@ -959,7 +1003,7 @@
       <div id="top-homes" aria-live="polite"></div>
       <div id="neighbor-list" aria-live="polite"></div>
     </dialog>
-    <button id="take-drop" hidden>Collect · F</button>
+    <button id="take-drop" hidden>Collect · <span data-key="KeyF">F</span></button>
     <dialog id="builder" class="eden-window" aria-label="Cat house shop">
       <form method="dialog"><button aria-label="Close builder">×</button></form>
       <h2>Cat house</h2>
@@ -1055,7 +1099,13 @@
         <div id="title-right-panel" class=" flex flex-col pointer-events-auto ml-auto">
             
             <button id="back-home">‹ Main menu</button>
-            <div id="home-logo"><strong>Eden’s Purr</strong><span>✦ &nbsp; THE ISLANDS &nbsp; ✦</span></div>
+            <div id="home-logo">
+                <svg viewBox="0 0 82 80" aria-hidden="true">
+                    <path fill="#ffce76" d="M51 4A36 36 0 1 0 77 50C55 68 14 34 51 4"/>
+                    <path fill="#fff5de" d="M35 60q-1-9 7-17c-5-4-5-9-5-19l8 5q5-2 10 0l9-6-1 14q0 5-6 8l5 13q6-5 8-2c3 5-9 9-15 9q-16 0-20-5"/>
+                    <path d="M42 36q2 3 5 0m6 0q3 3 5 0m-7 4h-1" fill="none" stroke="#152844" stroke-width="2" stroke-linecap="round"/>
+                    <path fill="#7de6d3" d="m66 3 2 7 7 2-7 2-2 7-2-7-7-2 7-2ZM28 28l1 4 4 1-4 1-1 5-1-5-4-1 4-1Z"/>
+                </svg><div><strong>Eden’s Purr</strong><span>✦ &nbsp; THE ISLANDS &nbsp; ✦</span></div></div>
             <!-- Mid-Game Disconnect / Quit Penalty Alert Banner -->
             <div id="disconnect-penalty-banner" class="hidden mb-3 bg-[#fff0f3] border border-[#f8bbd0] text-[#9e2a47] px-4 py-2.5 rounded-2xl text-xs font-semibold items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -1088,7 +1138,7 @@
             </div>
 
             <nav class="club-nav" aria-label="Player menu">
-                <button id="manage-cat">My cat &amp; settings</button>
+                <button id="manage-cat">My cat</button>
                 <button id="open-worlds">Explore &amp; build</button>
                 <button data-club="daily">Daily <span id="daily-ready"></span></button>
                 
@@ -1096,7 +1146,8 @@
                 <button data-club="rankings">Global ranks</button>
                 <button data-club="party" id="private-label">Private room</button>
                 <button id="cloud-shortcut">Cloud saves</button>
-                <button id="help-open" data-help-open="report">Help &amp; install</button>
+                <button id="help-open" data-help-open="report">Help</button>
+                <button id="settings-open" data-settings>Settings</button>
             </nav>
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">
@@ -1129,9 +1180,7 @@
                             <button onclick="window.switchCustomizeSubTab('sub-breeds')" id="btn-sub-breeds" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
                                 🐱 Cats & Eyes
                             </button>
-                            <button onclick="window.switchCustomizeSubTab('sub-settings')" id="btn-sub-settings" class="cust-sub-btn px-3.5 py-1.5 rounded-full bg-white text-[#4e3d35] font-semibold text-xs">
-                                Settings
-                            </button>
+
                         </div>
                     </div>
 
@@ -1204,50 +1253,7 @@
                         <div id="breed-selector-grid" class="grid grid-cols-2 sm:grid-cols-4 gap-2.5"></div>
                     </div>
 
-                    <!-- SUB-PANE D: SOUNDS, MUSIC & VIBRATIONS -->
-                    <div id="sub-settings" class="cust-sub-pane hidden space-y-3">
-                        <label class="quality-setting">Camera distance <input id="camera-zoom" type="range" min="45" max="165" value="100"></label>
-                        <label class="quality-setting">Look sensitivity <input id="look-speed" type="range" min="25" max="200" value="100"></label>
-                        <p class="text-xs px-2">Move the mouse to look around. Press Tab to use the cursor and Tab again to resume. Drag on touchscreens. Press G to interact. Scroll or use − / + to zoom. R centres behind your cat. Hold Shift to sprint, E to hop.</p>
-                        <label class="quality-setting">Graphics quality
-                          <select id="graphics-quality">
-                            <option value="auto">Auto · adaptive</option><option value="low">Low</option>
-                            <option value="medium">Medium</option><option value="high">High</option><option value="cinema">Cinematic · desktop</option>
-                          </select>
-                        </label>
-                        <label class="quality-setting"><input id="left-hand" type="checkbox"> Joystick on the right</label>
-                        <div class="bg-white/80 p-4 rounded-2xl border border-[#f3e8e4] space-y-3">
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                                <div class="p-3.5 rounded-2xl bg-[#fffdfa] border border-[#f3e8e4] space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-semibold text-xs text-[#4e3d35]">🔊 Sound Effects</span>
-                                        <input type="checkbox" id="chk-sfx-enabled" checked class="w-4 h-4 accent-[#f28b9f]" />
-                                    </div>
-                                    <input type="range" id="slider-sfx-vol" min="0" max="100" value="85" class="w-full accent-[#f28b9f]" />
-                                    <div class="text-[11px] text-[#8a7369]">Meows, purrs & boops</div>
-                                </div>
 
-                                <div class="p-3.5 rounded-2xl bg-[#fffdfa] border border-[#f3e8e4] space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-semibold text-xs text-[#4e3d35]">🎵 Cozy Music</span>
-                                        <input type="checkbox" id="chk-music-enabled" checked class="w-4 h-4 accent-[#f28b9f]" />
-                                    </div>
-                                    <input type="range" id="slider-music-vol" min="0" max="100" value="70" class="w-full accent-[#f28b9f]" />
-                                    <div class="text-[11px] text-[#8a7369]">Pastel music-box melody</div>
-                                </div>
-
-                                <div class="p-3.5 rounded-2xl bg-[#fffdfa] border border-[#f3e8e4] space-y-2">
-                                    <div class="flex items-center justify-between">
-                                        <span class="font-semibold text-xs text-[#4e3d35]">📳 Haptics</span>
-                                        <input type="checkbox" id="chk-vibe-enabled" checked class="w-4 h-4 accent-[#f28b9f]" />
-                                    </div>
-                                    <button onclick="window.testHapticVibration()" class="w-full pill-btn py-1.5 rounded-full bg-[#f7f1ec] hover:bg-[#fce4ec] text-[#4e3d35] font-semibold text-xs">
-                                        Test Vibration
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
 
                 </div>
 
@@ -1333,6 +1339,7 @@
     <!-- MAIN GAME ENGINE SCRIPT -->
     <!-- ===================================================================== -->
     <script type="module">
+        import {actionCode,setupPreferences} from './js/preferences.js';
         import {showcaseMotion} from './js/maine-coon.js';
         import {coats,defaultName} from './js/maine-coats.js';
         import {loadMaineCoon,mountMaineCoon} from './js/maine-coon.js';
@@ -1371,6 +1378,9 @@
         class CozyCatAudio {
             constructor() {
                 this.ctx = null;
+                this.masterVolume=Math.max(0,Math.min(100,Number(devicePref('master')??100)))/100;
+                if(!Number.isFinite(this.masterVolume))this.masterVolume=1;
+                this.muted=devicePref('muted')==='true';
                 this.sfxEnabled = true;
                 this.musicEnabled = true;
                 this.vibrationEnabled = true;
@@ -1380,10 +1390,26 @@
                 this.stepIndex = 0;
             }
 
+            syncMixer() {
+                if(!this.ctx)return;
+                const set=(bus,volume)=>bus.gain.setTargetAtTime(volume,this.ctx.currentTime,.012);
+                set(this.masterBus,this.muted?0:this.masterVolume);
+                set(this.effectsBus,this.sfxEnabled?this.sfxVolume:0);
+                set(this.musicBus,this.musicEnabled?this.musicVolume:0);
+            }
+
             init() {
                 if (!this.ctx) {
                     const AudioCtx = window.AudioContext || window.webkitAudioContext;
                     this.ctx = new AudioCtx();
+                    this.masterBus=this.ctx.createGain();
+                    this.masterBus.gain.value=0;
+                    this.masterBus.connect(this.ctx.destination);
+                    this.effectsBus=this.ctx.createGain();
+                    this.musicBus=this.ctx.createGain();
+                    this.effectsBus.connect(this.masterBus);
+                    this.musicBus.connect(this.masterBus);
+                    this.syncMixer();
                 }
                 if (this.ctx && this.ctx.state === 'suspended') {
                     this.ctx.resume();
@@ -1405,7 +1431,7 @@
                 this.vibrate([35, 30, 65]);
                 if (!this.sfxEnabled || !this.ctx) return;
                 const now = this.ctx.currentTime;
-                const vol = this.sfxVolume * 0.42;
+                const vol = 0.42;
 
                 if (breedKey === 'smokey') {
                     // 1. Sterling — "purr-meow" — Deep 26Hz chest purr-trill FM-modulated into a plush baritone "Mrrr-oww~"
@@ -1447,7 +1473,7 @@
                     carrier.connect(filter);
                     sub.connect(filter);
                     filter.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
 
                     carrier.start(now); sub.start(now); purrLfo.start(now);
                     carrier.stop(now + dur); sub.stop(now + dur); purrLfo.stop(now + dur);
@@ -1477,7 +1503,7 @@
 
                         osc.connect(fmt);
                         fmt.connect(g);
-                        g.connect(this.ctx.destination);
+                        g.connect(this.effectsBus);
                         osc.start(start);
                         osc.stop(start + d + 0.02);
                     });
@@ -1500,7 +1526,7 @@
                         g.gain.exponentialRampToValueAtTime(0.001, start + d);
 
                         osc.connect(g);
-                        g.connect(this.ctx.destination);
+                        g.connect(this.effectsBus);
                         osc.start(start);
                         osc.stop(start + d + 0.01);
                     });
@@ -1544,7 +1570,7 @@
                     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
                     osc1.connect(fmt); osc2.connect(fmt);
-                    fmt.connect(g); g.connect(this.ctx.destination);
+                    fmt.connect(g); g.connect(this.effectsBus);
                     osc1.start(now); osc2.start(now); vib.start(now);
                     osc1.stop(now + dur); osc2.stop(now + dur); vib.stop(now + dur);
 
@@ -1579,7 +1605,7 @@
                     noise.connect(noiseFilter);
                     noiseFilter.connect(g);
                     cooOsc.connect(g);
-                    g.connect(this.ctx.destination);
+                    g.connect(this.effectsBus);
 
                     noise.start(now);
                     cooOsc.start(now);
@@ -1612,7 +1638,7 @@
                         g.gain.exponentialRampToValueAtTime(0.001, start + d);
 
                         osc.connect(g);
-                        g.connect(this.ctx.destination);
+                        g.connect(this.effectsBus);
                         osc.start(start); mod.start(start);
                         osc.stop(start + d); mod.stop(start + d);
                     });
@@ -1641,7 +1667,7 @@
                     g.gain.exponentialRampToValueAtTime(0.001, now + dur);
 
                     osc.connect(g); bell.connect(g);
-                    g.connect(this.ctx.destination);
+                    g.connect(this.effectsBus);
                     osc.start(now); bell.start(now);
                     osc.stop(now + dur); bell.stop(now + dur);
 
@@ -1663,7 +1689,7 @@
                         g.gain.exponentialRampToValueAtTime(0.0008, now + dur);
 
                         osc.connect(g);
-                        g.connect(this.ctx.destination);
+                        g.connect(this.effectsBus);
                         osc.start(now);
                         osc.stop(now + dur + 0.02);
                     });
@@ -1675,7 +1701,7 @@
                 if (!this.sfxEnabled || !this.ctx) return;
                 const now = this.ctx.currentTime;
                 const dur = 1.35;
-                const vol = this.sfxVolume * 0.36;
+                const vol = 0.36;
 
                 const osc1 = this.ctx.createOscillator();
                 const osc2 = this.ctx.createOscillator();
@@ -1706,7 +1732,7 @@
                 osc1.connect(filter);
                 osc2.connect(filter);
                 filter.connect(mainGain);
-                mainGain.connect(this.ctx.destination);
+                mainGain.connect(this.effectsBus);
 
                 osc1.start(now);
                 osc2.start(now);
@@ -1723,9 +1749,9 @@
                 source.frequency.setValueAtTime(from,t);
                 source.frequency.exponentialRampToValueAtTime(to,t+length);
                 amp.gain.setValueAtTime(.0001,t);
-                amp.gain.linearRampToValueAtTime(gain*this.sfxVolume,t+.012);
+                amp.gain.linearRampToValueAtTime(gain,t+.012);
                 amp.gain.exponentialRampToValueAtTime(.0001,t+length);
-                source.connect(amp);amp.connect(this.ctx.destination);
+                source.connect(amp);amp.connect(this.effectsBus);
                 source.start(t);source.stop(t+length+.01);
             }
             step(running){
@@ -1750,10 +1776,10 @@
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(baseFreq * mult, now + idx * 0.05);
                     gain.gain.setValueAtTime(0.001, now + idx * 0.05);
-                    gain.gain.linearRampToValueAtTime(this.sfxVolume * 0.14, now + idx * 0.05 + 0.02);
+                    gain.gain.linearRampToValueAtTime(0.14, now + idx * 0.05 + 0.02);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.05 + 0.26);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
                     osc.start(now + idx * 0.05);
                     osc.stop(now + idx * 0.05 + 0.28);
                 });
@@ -1766,9 +1792,9 @@
                 const gain = this.ctx.createGain();
                 osc.frequency.setValueAtTime(360,at);
                 osc.frequency.exponentialRampToValueAtTime(120,at+.1);
-                gain.gain.setValueAtTime(.085*this.sfxVolume,at);
+                gain.gain.setValueAtTime(.085,at);
                 gain.gain.exponentialRampToValueAtTime(.001,at+.1);
-                osc.connect(gain).connect(this.ctx.destination);
+                osc.connect(gain).connect(this.effectsBus);
                 osc.start(at);
                 osc.stop(at+.11);
             }
@@ -1783,10 +1809,10 @@
                 osc.frequency.setValueAtTime(190, now);
                 osc.frequency.exponentialRampToValueAtTime(received ? 130 : 660, now + 0.11);
                 osc.frequency.exponentialRampToValueAtTime(received ? 75 : 260, now + 0.24);
-                gain.gain.setValueAtTime(this.sfxVolume * 0.26, now);
+                gain.gain.setValueAtTime(0.26, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
                 osc.connect(gain);
-                gain.connect(this.ctx.destination);
+                gain.connect(this.effectsBus);
                 osc.start(now);
                 osc.stop(now + 0.27);
             }
@@ -1800,10 +1826,10 @@
                     const gain = this.ctx.createGain();
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + i * 0.06);
-                    gain.gain.setValueAtTime(this.sfxVolume * 0.16, now + i * 0.06);
+                    gain.gain.setValueAtTime(0.16, now + i * 0.06);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.3);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
                     osc.start(now + i * 0.06);
                     osc.stop(now + i * 0.06 + 0.32);
                 });
@@ -1818,10 +1844,10 @@
                     const gain = this.ctx.createGain();
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(freq, now + i * 0.08);
-                    gain.gain.setValueAtTime(this.sfxVolume * 0.18, now + i * 0.08);
+                    gain.gain.setValueAtTime(0.18, now + i * 0.08);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.08 + 0.25);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
                     osc.start(now + i * 0.08);
                     osc.stop(now + i * 0.08 + 0.26);
                 });
@@ -1836,10 +1862,10 @@
                 osc.type = 'sawtooth';
                 osc.frequency.setValueAtTime(150, now);
                 osc.frequency.exponentialRampToValueAtTime(38, now + 0.35);
-                gain.gain.setValueAtTime(this.sfxVolume * 0.25, now);
+                gain.gain.setValueAtTime(0.25, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
                 osc.connect(gain);
-                gain.connect(this.ctx.destination);
+                gain.connect(this.effectsBus);
                 osc.start(now);
                 osc.stop(now + 0.4);
             }
@@ -1852,10 +1878,10 @@
                     const gain = this.ctx.createGain();
                     osc.type = 'sine';
                     osc.frequency.setValueAtTime(freq, now + i * 0.14);
-                    gain.gain.setValueAtTime(this.sfxVolume * 0.12, now + i * 0.14);
+                    gain.gain.setValueAtTime(0.12, now + i * 0.14);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + i * 0.14 + 0.35);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
                     osc.start(now + i * 0.14);
                     osc.stop(now + i * 0.14 + 0.36);
                 });
@@ -1870,10 +1896,10 @@
                 osc.type = 'triangle';
                 osc.frequency.setValueAtTime(180, now);
                 osc.frequency.exponentialRampToValueAtTime(590, now + 0.22);
-                gain.gain.setValueAtTime(this.sfxVolume * 0.17, now);
+                gain.gain.setValueAtTime(0.17, now);
                 gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
                 osc.connect(gain);
-                gain.connect(this.ctx.destination);
+                gain.connect(this.effectsBus);
                 osc.start(now);
                 osc.stop(now + 0.25);
             }
@@ -1888,10 +1914,10 @@
                     const gain = this.ctx.createGain();
                     osc.type = 'triangle';
                     osc.frequency.setValueAtTime(f, now + idx * 0.14);
-                    gain.gain.setValueAtTime(this.sfxVolume * 0.2, now + idx * 0.14);
+                    gain.gain.setValueAtTime(0.2, now + idx * 0.14);
                     gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.14 + 0.35);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.effectsBus);
                     osc.start(now + idx * 0.14);
                     osc.stop(now + idx * 0.14 + 0.38);
                 });
@@ -1914,10 +1940,10 @@
                     osc.type = track===2?'triangle':'sine';
                     osc.frequency.setValueAtTime(freq, now);
                     gain.gain.setValueAtTime(0.001, now);
-                    gain.gain.linearRampToValueAtTime(this.musicVolume * 0.038, now + 0.04);
+                    gain.gain.linearRampToValueAtTime(0.038, now + 0.04);
                     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.45);
                     osc.connect(gain);
-                    gain.connect(this.ctx.destination);
+                    gain.connect(this.musicBus);
                     osc.start(now);
                     osc.stop(now + 0.48);
                 }, 380);
@@ -2506,7 +2532,7 @@
             dirLight.shadow.map=null;
             dirLight.shadow.mapSize.set(quality.size,quality.size);
             scene.traverse(o=>{if(o.material)o.material.needsUpdate=true;});
-            rebuildArenaObstacles();
+            if(!gameStarted)rebuildArenaObstacles();
         };
         const hand=document.getElementById('left-hand');
         hand.checked=devicePref('hand')==='right';
@@ -4242,7 +4268,8 @@
             if (n) sparks.instanceMatrix.needsUpdate = sparks.instanceColor.needsUpdate = true;
         }
 
-        const lowMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const systemMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+        const lowMotion = {get matches(){return systemMotion.matches||document.body.classList.contains('reduce-motion');}};
         const feedback = document.getElementById('boop-feedback');
         let feedbackTimer, flashTime = 0;
         function announce(text,kind,ms=890) {
@@ -5375,45 +5402,30 @@
         });
 
         // Customize Sounds, Music & Haptic Vibration Event Listeners
+        function updateOutputs(){
+            for(const output of preferences.querySelectorAll('output')){
+                output.value=document.getElementById(output.htmlFor[0]).value+'%';
+            }
+        }
         function bindAudioVibrationSettings(bind = true) {
-            const sfxChk = document.getElementById('chk-sfx-enabled');
-            const musChk = document.getElementById('chk-music-enabled');
-            const vibChk = document.getElementById('chk-vibe-enabled');
-            const sfxSl = document.getElementById('slider-sfx-vol');
-            const musSl = document.getElementById('slider-music-vol');
-
-            if (sfxChk) sfxChk.checked = playerProfile.sfxEnabled;
-            if (musChk) musChk.checked = playerProfile.musicEnabled;
-            if (vibChk) vibChk.checked = playerProfile.vibrationEnabled;
-            if (sfxSl) sfxSl.value = playerProfile.sfxVolume ?? 85;
-            if (musSl) musSl.value = playerProfile.musicVolume ?? 70;
-
-            if (!bind) return;
-            sfxChk?.addEventListener('change', (e) => {
-                playerProfile.sfxEnabled = e.target.checked;
-                audio.sfxEnabled = e.target.checked;
-                saveLocalProfile();
-            });
-            musChk?.addEventListener('change', (e) => {
-                playerProfile.musicEnabled = e.target.checked;
-                audio.musicEnabled = e.target.checked;
-                saveLocalProfile();
-            });
-            vibChk?.addEventListener('change', (e) => {
-                playerProfile.vibrationEnabled = e.target.checked;
-                audio.vibrationEnabled = e.target.checked;
-                saveLocalProfile();
-            });
-            sfxSl?.addEventListener('input', (e) => {
-                playerProfile.sfxVolume = Number(e.target.value);
-                audio.sfxVolume = playerProfile.sfxVolume / 100;
-                saveLocalProfile();
-            });
-            musSl?.addEventListener('input', (e) => {
-                playerProfile.musicVolume = Number(e.target.value);
-                audio.musicVolume = playerProfile.musicVolume / 100;
-                saveLocalProfile();
-            });
+            for(const [id,key] of Object.entries({
+                'chk-sfx-enabled':'sfxEnabled','chk-music-enabled':'musicEnabled',
+                'chk-vibe-enabled':'vibrationEnabled','slider-sfx-vol':'sfxVolume','slider-music-vol':'musicVolume'
+            })){
+                const input=document.getElementById(id),slider=input.type==='range';
+                input[slider?'value':'checked']=playerProfile[key];
+                if(!bind)continue;
+                input.addEventListener(slider?'input':'change',()=>{
+                    playerProfile[key]=slider?Number(input.value):input.checked;
+                    audio[key]=slider?playerProfile[key]/100:input.checked;
+                    audio.syncMixer();
+                    if(slider)cacheProfile();
+                    else saveLocalProfile();
+                });
+                if(slider)input.addEventListener('change',saveLocalProfile);
+            }
+            audio.syncMixer();
+            updateOutputs();
         }
 
         window.testHapticVibration = () => {
@@ -6354,7 +6366,8 @@
             clearTimeout(resultTimer);resultTimer=setTimeout(()=>message.hidden=true,3200);
         }
         let camYaw = 0, camPitch = .48, previousX, previousY;
-        const playable = () => gameStarted && !journey?.lens.active && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
+        const preferences=document.getElementById('game-settings');
+        const playable = () => gameStarted && !preferences.open && !journey?.lens.active && !explore.building && !explore.browsing && !spectating && !winnerCutsceneActive && (!sharedBots || multiplayerBridge.connected);
         const stopStick = trackDrag(stick, playable, (e, first) => {
             if (first) audio.init();
             const rect = stick.getBoundingClientRect();
@@ -6369,6 +6382,7 @@
             knob.style.transform = '';
         });
         function rotateView(dx,dy){
+            if(document.body.classList.contains('invert-look'))dy=-dy;
             const k=controls.sensitivity;
             if(spotlightPreviewActive){
                 if(spotlightPointerStart&&Math.abs(dx)+Math.abs(dy)>0)spotlightDragged=true;
@@ -6432,6 +6446,7 @@
             }
         }
         const actions = {
+            KeyO:()=>document.getElementById('settings-open').click(),
             Space: () => queueMove('boop'), KeyE: () => queueMove('hop'),
             ShiftLeft:()=>{},ShiftRight:()=>{},
             Minus:()=>controls.zoom(8),Equal:()=>controls.zoom(-8),
@@ -6453,23 +6468,25 @@
         };
         window.addEventListener('keydown', e => {
             if (!canLook() || e.ctrlKey || e.metaKey || e.altKey || e.target.isContentEditable || e.target.matches?.('input,textarea,select')) return;
-            if(e.code==='Tab'&&!e.shiftKey){
+            const code=actionCode(e);
+            if(!code)return;
+            if(code==='Tab'&&!e.shiftKey){
                 e.preventDefault();
                 if(!e.repeat){stopCamera();controls.toggle();}
                 return;
             }
             if(journey?.stage){
-                if(e.code==='KeyV'&&!viewButton.hidden){if(!e.repeat)viewButton.click();return;}
-                if(e.code==='Escape'){if(document.pointerLockElement)controls.toggle();else document.getElementById('back-island').click();return;}
-                if(['KeyF','KeyB','KeyJ','KeyT','KeyH'].includes(e.code))return;
+                if(code==='KeyV'&&!viewButton.hidden){if(!e.repeat)viewButton.click();return;}
+                if(code==='Escape'){if(document.pointerLockElement)controls.toggle();else document.getElementById('back-island').click();return;}
+                if(['KeyF','KeyB','KeyJ','KeyT','KeyH'].includes(code))return;
             }
-            if (!actions[e.code] && !/^(Key[WASDZC]|Arrow(Left|Right|Up|Down))$/.test(e.code)) return;
+            if (!actions[code] && !/^(Key[WASDZC]|Arrow(Left|Right|Up|Down))$/.test(code)) return;
             e.preventDefault();
-            if (e.repeat || keys[e.code]) return;
-            keys[e.code] = true;
-            actions[e.code]?.();
+            if (e.repeat || keys[code]) return;
+            keys[code] = true;
+            actions[code]?.();
         });
-        window.addEventListener('keyup', e => { delete keys[e.code]; });
+        window.addEventListener('keyup', e => { delete keys[actionCode(e)]; });
         for (const [id,action] of [['btn-hop','hop'],['btn-pounce','boop']]) {
             const btn = document.getElementById(id);
             btn.addEventListener('pointerdown', e => { if (e.button === 0) queueMove(action); });
@@ -6971,7 +6988,7 @@
         document.getElementById('manage-cat').onclick=()=>{
             homeMode(false);
             window.switchHubTab('tab-customize');
-            window.switchCustomizeSubTab('sub-settings');
+            window.switchCustomizeSubTab('sub-breeds');
         };
         document.querySelectorAll('#title-right-panel .hub-tab-btn').forEach(btn=>btn.addEventListener('click',()=>homeMode(false)));
         window.onload = function () {
@@ -6995,6 +7012,16 @@
             if (leftEyeInp && playerProfile.customEyeLeft) leftEyeInp.value = playerProfile.customEyeLeft;
             if (rightEyeInp && playerProfile.customEyeRight) rightEyeInp.value = playerProfile.customEyeRight;
             bindAudioVibrationSettings();
+            setupPreferences({audio,devicePref,clear:clearControls,refresh:()=>{
+                updateOutputs();
+                document.getElementById('settings-note').textContent=gameStarted?'Play continues while open':'Changes save automatically';
+                controls.sync();
+            }});
+            preferences.addEventListener('input',updateOutputs);
+            document.getElementById('try-sound').onclick=()=>{
+                audio.init();
+                audio.playBreedMeow(localPlayer.breedKey);
+            };
             rebuildArenaObstacles();
             renderOutfitsGrid();
             renderHatsGrid();

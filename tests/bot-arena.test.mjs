@@ -1667,3 +1667,44 @@ test('Arcade and tunnel approaches stay clear of other entrances and their promp
     }
   }
 });
+
+import {keyboard} from '../public/js/preferences.js';
+test('custom actions swap without losing bindings and persist across reloads',()=>{
+  const k=keyboard();
+  assert.equal(k.assign('KeyG','KeyF'),'KeyF');
+  assert.equal(k.assign('KeyW','KeyU'),undefined);
+  const restored=keyboard(k.snapshot());
+  assert.equal(restored.code('KeyF'),'KeyG');
+  assert.equal(restored.code('KeyG'),'KeyF');
+  assert.equal(restored.label('KeyG'),'F');
+  assert.equal(restored.code('KeyW'),null);
+  assert.equal(restored.code('KeyU'),'KeyW');
+  assert.equal(restored.code('ArrowUp'),'ArrowUp');
+  const direction=movement({[restored.code('KeyU')]:true},{x:0,y:0},0);
+  assert.equal(direction.z,-1);
+  restored.reset();
+  assert.equal(restored.code('KeyU'),null);
+  assert.equal(restored.code('KeyW'),'KeyW');
+});
+test('reserved keys and invalid saved actions cannot disable keyboard navigation',()=>{
+  for(const invalid of [{KeyG:'KeyW'},{KeyG:'Escape'},{KeyG:['KeyR']},null]){
+    const k=keyboard(invalid);
+    assert.equal(k.code('KeyG'),'KeyG');
+    for(const key of ['Tab','Escape','ControlLeft','F8','ArrowUp']){
+      assert.equal(k.assign('KeyG',key),false);
+      assert.equal(k.code(key),key);
+    }
+    assert.equal(k.code('KeyG'),'KeyG');
+  }
+});
+test('both Shift keys and the secondary meow shortcut respect reassignment',()=>{
+  const k=keyboard();
+  assert.equal(k.code('Digit2'),'KeyM');
+  k.assign('KeyO','Digit2');
+  assert.equal(k.code('Digit2'),'KeyO');
+  k.assign('Space','ShiftRight');
+  assert.equal(k.code('ShiftRight'),'Space');
+  assert.equal(k.code('ShiftLeft'),'Space');
+  assert.equal(k.code('Space'),'ShiftLeft');
+  for(const [action,code] of Object.entries(k.snapshot()))assert.equal(k.code(code),action);
+});

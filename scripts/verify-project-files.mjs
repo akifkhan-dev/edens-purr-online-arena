@@ -2,6 +2,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/islands.css','public/js/preferences.js',
   'public/manifest.webmanifest','public/eden-180.png','public/eden-192.png','public/eden-512.png',
   'public/sw.js','public/offline.html','public/admin.html','public/support.css',
   'public/js/admin.js','public/js/support.js','public/js/support-api.js',
