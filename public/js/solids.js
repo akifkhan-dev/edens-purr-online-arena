@@ -62,6 +62,14 @@ export function clip(a,end,b,r=.32){
     return lo<=hi;
   }
   if(!slab(a.y-(b.top+b.bottom)/2,end.y-a.y,(b.top-b.bottom)/2+r))return 1;
+  if(b.round){
+    const speed=dx*dx+dz*dz,radius=b.w+r;
+    if(!speed)return ax*ax+az*az<=radius*radius?lo:1;
+    const dot=dx*ax+dz*az,disc=dot*dot-speed*(ax*ax+az*az-radius*radius);
+    if(disc<0)return 1;
+    const enter=Math.max(lo,(-dot-Math.sqrt(disc))/speed);
+    return enter<=Math.min(hi,(-dot+Math.sqrt(disc))/speed)?enter:1;
+  }
   if(!slab(b.c*ax-b.s*az,b.c*dx-b.s*dz,b.w+r))return 1;
   if(!slab(b.s*ax+b.c*az,b.s*dx+b.c*dz,b.d+r))return 1;
   return lo;

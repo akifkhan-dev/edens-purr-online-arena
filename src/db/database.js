@@ -22,7 +22,7 @@ class DatabaseRepository {
     this.pool = null;
     this.usePostgres = false;
     this.memory = {
-      houses: new Map(), exchange:new Map(),
+      houses: new Map(), exchange:new Map(), vault:new Map(),
       users: new Map(),
       sessions: new Map(),
       profiles: new Map(),
@@ -59,7 +59,7 @@ class DatabaseRepository {
         fs.mkdirSync(path.dirname(this.savePath), {recursive:true,mode:0o700});
         if (fs.existsSync(this.savePath)) {
           const data = JSON.parse(fs.readFileSync(this.savePath,'utf8'));
-          for (const key of ['users','profiles','sessions','entitlements','houses','exchange']) this.memory[key] = new Map(data[key]);
+          for (const key of ['users','profiles','sessions','entitlements','houses','exchange','vault']) this.memory[key] = new Map(data[key]);
           for (const sess of this.memory.sessions.values()) sess.expiresAt = new Date(sess.expiresAt);
           for (const [id,items] of this.memory.entitlements) this.memory.entitlements.set(id,new Set(items));
         }
@@ -94,8 +94,8 @@ class DatabaseRepository {
     try {
       const result = await fn();
       if (this.savePath) {
-        const {users,profiles,sessions,entitlements,houses,exchange} = this.memory;
-        const json = JSON.stringify({users,profiles,sessions,entitlements,houses,exchange},
+        const {users,profiles,sessions,entitlements,houses,exchange,vault} = this.memory;
+        const json = JSON.stringify({users,profiles,sessions,entitlements,houses,exchange,vault},
           (_,v) => v instanceof Map || v instanceof Set ? [...v] : v);
         const temp = this.savePath + '.tmp';
         await fs.promises.writeFile(temp,json,{mode:0o600});

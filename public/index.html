@@ -409,6 +409,7 @@
     <link rel="stylesheet" href="./explore.css">
     <link rel="stylesheet" href="./twilight.css">
     <link rel="stylesheet" href="./phone.css">
+<link rel="stylesheet" href="./horizon.css">
 </head>
 <body>
     <section id="welcome" aria-label="Welcome to Eden's Purr Gaming" role="status">
@@ -761,11 +762,17 @@
     <!-- ===================================================================== -->
     <!-- MAIN MENU SCREEN (Cute & Minimalist Redesign) -->
     <!-- ===================================================================== -->
+    <dialog id="horizon-menu" class="eden-window" aria-labelledby="horizon-title">
+      <form method="dialog"><button aria-label="Close">×</button></form>
+      <h2 id="horizon-title"></h2><section></section><output aria-live="polite"></output>
+    </dialog>
     <dialog id="worlds" class="eden-window" aria-labelledby="world-title">
       <form method="dialog"><button aria-label="Close saves">×</button></form>
       <h2 id="world-title">Explore · Saved games</h2>
-      <p>Roam at your own pace with your equipped cat. Collect orbs and yarn, discover four gates and build a cottage. Each world has its own house points.</p>
+      <p>New to the island? Open PawPhone (P) → Beyond the island → First steps for a short tutorial. Each world has its own house points.</p>
       <div id="save-list"></div>
+      <button id="cloud-open">Cloud saves &amp; account recovery</button>
+      <div id="cloud-panel"></div><output id="cloud-note" aria-live="polite"></output>
       <small>Autosaves in this browser every 5 seconds. Clearing site data removes your local progress. Online, your display name, slot number and placed items are shared with your server. Change sharing in Neighbors.</small>
     </dialog>
     <div id="wander" hidden>
@@ -791,6 +798,7 @@
       <h2>Explore</h2>
       <div class="world-stats"><strong id="house-total"></strong><small id="house-counts"></small></div>
 <small id="drop-clock"></small>
+      <button id="horizon-open">Beyond the island · Adventures &amp; friends</button>
       <input id="explore-search" type="search" placeholder="Find a place or action" aria-label="Search Explore"><h3>Places & stories</h3><section>
       <button id="trail-open">Island trails · Travel &amp; home</button>
       <button id="park-open">Chimney Lane · Parkour</button>
@@ -894,7 +902,7 @@
     <dialog id="atlas" class="eden-window" aria-label="Island map and activities">
       <form method="dialog"><button aria-label="Close map">×</button></form>
       <h2>Island adventures</h2><button id="visit-willow" class="club-action">Visit Willow Village</button>
-      <p>Choose a tunnel and walk through the arch to enter its world.</p>
+      <p>Drag to rotate the island. Choose a destination, then walk through its arch.</p>
       <div id="isle-chart" aria-label="Travel to a region"></div><h3>Scenic walks</h3><div id="walks" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 14px"></div><div id="region-list"></div>
       <h3>Arcade tunnels</h3>
       <div id="arcade-list"></div>
@@ -1009,7 +1017,7 @@
         <div id="title-right-panel" class=" flex flex-col pointer-events-auto ml-auto">
             
             <button id="back-home">‹ Main menu</button>
-            <div id="home-logo"><strong>Eden’s Purr</strong><span>✦ &nbsp; CAT ARENA &nbsp; ✦</span></div>
+            <div id="home-logo"><strong>Eden’s Purr</strong><span>✦ &nbsp; THE ISLANDS &nbsp; ✦</span></div>
             <!-- Mid-Game Disconnect / Quit Penalty Alert Banner -->
             <div id="disconnect-penalty-banner" class="hidden mb-3 bg-[#fff0f3] border border-[#f8bbd0] text-[#9e2a47] px-4 py-2.5 rounded-2xl text-xs font-semibold items-center justify-between gap-2">
                 <div class="flex items-center gap-2">
@@ -1049,6 +1057,7 @@
                 <button data-club="history">History</button>
                 <button data-club="rankings">Global ranks</button>
                 <button data-club="party" id="private-label">Private room</button>
+                <button id="cloud-shortcut">Cloud saves</button>
             </nav>
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">
@@ -2401,6 +2410,7 @@
             }catch{}
         }
         let quality=graphicsOptions(devicePref('graphics'),window.devicePixelRatio,smallDevice);
+        let flyIn=0;
         let maxRatio=quality.ratio;
         renderer.setPixelRatio(maxRatio);
         // Keep simulation at 60 Hz. Only adjust the 3D drawing buffer after
@@ -2415,7 +2425,8 @@
             sampleTime = samples = 0;
             fastWindows = fps > 53 ? fastWindows+1 : 0;
             const ratio = renderer.getPixelRatio();
-            const floor = Math.min(.8, maxRatio);
+            const floor = Math.min(smallDevice?.64:.72, maxRatio);
+            if(fps<26)quality.conserve=true;else if(fastWindows>=3)quality.conserve=false;
             if (fps < 33 && ratio > floor) renderer.setPixelRatio(Math.max(floor,ratio-.2));
             else if (fastWindows >= 3 && ratio < maxRatio) {
                 renderer.setPixelRatio(Math.min(maxRatio,ratio+.1));
@@ -4036,7 +4047,10 @@
                 this.headGroup.rotation.x=stretch*.29+(walking?Math.sin(this.stride*2)*.031:0);
                 this.headGroup.rotation.z=walking?-.48*this.visualGroup.rotation.z:relaxed?.042*Math.sin(this.idleTime*1.4):0;
                 if(this.maine) {
-                    this.headGroup.rotation.y=0;
+                    const curio=relaxed&&!lowMotion.matches&&gameStarted?Math.sin(Math.PI*Math.max(0,(this.idleTime%10-7)/3))**2:0;
+                    this.headGroup.rotation.y=.39*curio*Math.sin(this.animTime*1.9);
+                    this.headGroup.rotation.x-=curio*.14;
+                    this.eyeGroup.scale.y*=1-.46*curio;
                     this.headGroup.position.set(.017*4.65,.521*4.65,(.394-.105)*4.65);
                     this.motion=null;
                     if(this.tongue)this.tongue.visible=false;
@@ -6801,6 +6815,11 @@
                     camera.position.lerp(showcaseCamPos, dt * 6);
                     if(lobby.classList.contains('home')){
                         const phone=innerWidth<760 && innerHeight>innerWidth;
+                        if(flyIn){
+                            const a=Math.min(1,(performance.now()-flyIn)/3000),u=(1-a)**3;
+                            camera.position.set(-2.6+12*u,2.95+10*u,showcaseCamPos.z+12*u);
+                            if(a>=1)flyIn=0;
+                        }
                         camera.lookAt(phone?0:Math.min(2.65,camera.aspect*1.31),phone?-.12:2.05,0);
                     }else camera.lookAt(camera.aspect < .9 ? 0 : 1.4, 2.28, 0);
                 }
@@ -6897,6 +6916,10 @@
             lobby.classList.toggle('home',home);
             document.getElementById('title-right-panel').scrollTop=0;
         }
+        document.getElementById('cloud-shortcut').onclick=()=>{
+            document.getElementById('open-worlds').click();
+            if(document.getElementById('worlds').open)document.getElementById('cloud-open').click();
+        };
         document.getElementById('back-home').onclick=()=>homeMode(true);
         document.getElementById('manage-cat').onclick=()=>{
             homeMode(false);
@@ -6942,6 +6965,12 @@
             const splash=document.getElementById('welcome');
             setTimeout(()=>{
                 clearInterval(window.tipLoop);
+                if(!lowMotion.matches&&!gameStarted&&lobby.classList.contains('home')){
+                  flyIn=performance.now();
+                  const end=()=>{flyIn=0;};
+                  window.addEventListener('pointerdown',end,{once:true});
+                  window.addEventListener('keydown',end,{once:true});
+                }
                 splash.classList.add('ready');
                 setTimeout(()=>splash.remove(),380);
             },Math.max(300,1800-(performance.now()-window.welcomeTime)));

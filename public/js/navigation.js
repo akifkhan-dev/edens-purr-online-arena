@@ -1,3 +1,4 @@
+import {reliefMap} from './relief-map.js';
 import {guardians} from './guardians.js';
 import {square} from './square.js';
 import {crops} from './haven-rules.js';
@@ -57,13 +58,7 @@ export function navigation(ctx){
    const a=j*Math.PI/4,b=document.createElement('button');b.textContent=text;
    b.style.left=(50+34*Math.sin(a))+'%';b.style.top=(50-34*Math.cos(a))+'%';b.onclick=to(id);wheel.append(b);
  });
- map.innerHTML='<svg viewBox="0 0 360 240" aria-hidden="true"><path fill="#fae2b2" stroke="#fff6cc" stroke-width="6" d="M25 116Q5 52 61 45Q82 12 136 36Q183 -8 222 30Q282 17 293 43Q364 61 319 125Q362 173 279 207Q239 197 183 231Q147 235 120 206Q27 229 38 167Z"/><path fill="#a1c780" d="M40 102Q35 43 98 65Q183 5 276 52L311 141Q242 219 170 206Q39 204 40 102Z"/><path stroke="#fff0be" fill="none" stroke-width="6" stroke-linecap="round" d="M59 72L180 120 294 75M54 160L180 120 284 156M180 36V205"/><ellipse cx="277" cy="169" rx="38" ry="19" fill="#478fbd"/><path d="M125 209L157 156 191 209Z M168 207L195 155 239 206Z" fill="#fff7eb"/></svg>';
- for(const [i,[name,x,y]] of [['Woods',20,31],['Caves',50,16],['Fields',80,31],['Lake',80,68],['Snowpaw',50,83],['Ruins',20,68],['Home',50,50]].entries()){
-   const b=document.createElement('button');b.style.left=x+'%';b.style.top=y+'%';b.textContent=name;
-   b.onclick=()=>{if(i===6){el('atlas').close();el('go-home').click();}else el('region-list').children[i].click();};map.append(b);
- }
- const pin=document.createElement('i');map.append(pin);
- function chart(){pin.style.left=50+cat.position.x*.30+'%';pin.style.top=50+cat.position.z*.34+'%';}
+ const relief=reliefMap(map,cat),chart=relief.draw;
  el('atlas-open').addEventListener('click',chart);
  function keys(event){
    if(event.repeat||event.ctrlKey||event.metaKey||event.altKey||ctx.current()||document.querySelector('dialog[open]')||ctx.lens.active||explore.building||el('wander').hidden)return;
@@ -72,7 +67,7 @@ export function navigation(ctx){
  }
  window.addEventListener('keydown',keys);
  return {legend,club,stop(){
-   search.oninput=null;close();club.stop();panel.onclick=null;wheel.querySelectorAll(':scope > button').forEach(n=>n.remove());
+   relief.remove();search.oninput=null;close();club.stop();panel.onclick=null;wheel.querySelectorAll(':scope > button').forEach(n=>n.remove());
    el('atlas-open').removeEventListener('click',chart);window.removeEventListener('keydown',keys);
    for(const id of ['nav-open','bag-shortcut','satchel','quick-wheel','saga-open','square-open','voice-open','sky-note'])el(id).onclick=null;
  }};

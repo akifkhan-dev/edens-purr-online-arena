@@ -1534,3 +1534,45 @@ test('regional prices move with supply and the spread prevents instant profits',
  const result=act('A','buy',{item:0});
  assert.equal(result.stock[0],1);assert.equal(result.coins,28);
 });
+
+test('the changing forest protects every lantern clearing and the main path',async()=>{
+ const {grovePlan}=await import('../public/js/horizon-rules.js');
+ for(let n=0;n<60;n++){
+   const a=grovePlan(n);
+   assert.equal(a.lights.length,5);
+   assert.notDeepEqual(a.lights,grovePlan(n+1).lights);
+   for(const [x,z] of a.trees){
+     assert.ok(Math.abs(x)>=2.5);
+     for(const [u,v] of a.lights)assert.ok(Math.hypot(x-u,z-v)>=3.8);
+   }
+ }
+});
+
+test('passport progress and optional memorial photos survive a round trip',async()=>{
+ const {newWorld,readWorld}=await import('../public/js/explore.js');
+ const {freshHorizon}=await import('../public/js/horizon-rules.js');
+ const v=newWorld('River');v.horizon=freshHorizon();
+ v.horizon.memorials.push({name:'Ivy',note:'Loved the sun',photo:'data:image/jpeg;base64,AA=='});
+ assert.deepEqual(readWorld(JSON.stringify(v)).horizon,v.horizon);
+ v.horizon.memorials[0].photo='https://example.invalid/remote';assert.throws(()=>readWorld(JSON.stringify(v)));
+});
+
+test('neighbours must use distinct accounts to earn a co-op sale and cannot claim it twice',async()=>{
+ const act=await regionalMarket(),{key}=act('A','found').group;
+ act('B','join',{code:key});
+ act('A','build');act('A','build');
+ assert.equal(act('A','prepare',{item:0}).stock[0],0);
+ assert.ok(act('A','serve').error);
+ assert.ok(act('C','serve').error);
+ assert.equal(act('B','serve').coins,36);
+ assert.equal(act('A','view').coins,32);assert.ok(act('B','serve').error);
+ const {house}= (await import('../public/js/trail-rules.js')).freshTrail();
+ act('A','share',{house});assert.deepEqual(act('B','view').group.homes[0].house,house);
+ act('A','leave');assert.equal(act('B','view').group.homes.length,0);
+});
+
+test('round trees let the camera look past a corner outside the real trunk',async()=>{
+ const {circle,clip}=await import('../public/js/solids.js'),b=circle(0,0,1,0,5);
+ assert.equal(clip({x:1.2,y:1,z:3},{x:1.2,y:1,z:1.1},b),1);
+ assert.ok(clip({x:0,y:1,z:3},{x:0,y:1,z:-3},b)<.4);
+});

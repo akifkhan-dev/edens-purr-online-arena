@@ -1,3 +1,4 @@
+import {horizon} from './horizon.js';
 import {commons} from './commons.js';
 import {newCity,rare,unlocked,citizens,disasters,seasonAlert} from './district-rules.js';
 import {purrington,chase} from './purrington.js';
@@ -21,7 +22,7 @@ export function islandTrails(ctx){
  const w=explore.state;w.trails??=freshTrail();w.trails.city??=newCity();
  const s=()=>w.trails,now=()=>Math.floor(explore.serverTime),p=cat.position;
  const c={...ctx,now,s,swap,write,stamp,market,restore,add,page,start,join,travel,message};
- const park=parks(c),community=commons(c);
+ const park=parks(c),community=commons(c),beyond=horizon(c);
  const merchant=new T.Group(),effects=new T.Group();world.add(merchant,effects);
  merchant.userData.passable=effects.userData.passable=true;
  place(merchant,'market-stall',0,0,-3,4.6);place(merchant,'spring-flower-cart',3,0,-1,2.2);
@@ -256,6 +257,7 @@ export function islandTrails(ctx){
  function home(){
    if(ctx.blocked()||current()||ctx.lens.active)return announce('Finish this activity first.');
    page('Island trails');
+   add('Beyond the island · New adventures & friends',beyond.home,'expansion');
    const a=schedule(now());
    add('Rescue call · '+events[a.event]+'\n'+(s().incident>=a.slot?'Completed':Math.ceil((a.until-now())/60000)+' min left · Join the response'),()=>{
      if(s().incident>=schedule(now()).slot)return message('Check back at the next call.');
@@ -272,6 +274,7 @@ export function islandTrails(ctx){
  }
  el('trail-open').onclick=home;
  function tick(t,dt,sky,moving){
+   beyond.tick(t,dt,sky,moving);
    if(!current())park.tick(t,dt,sky,moving);
    bind();
    const slot=Math.floor(now()/interval);
@@ -291,7 +294,7 @@ export function islandTrails(ctx){
  }
  function prompt(){
    if(ctx.blocked()||p.y>2.5)return false;
-   if(park.prompt())return true;
+   if(beyond.prompt()||park.prompt())return true;
    if(dist(p,merchant.position)<5)ctx.show('Pip · The wandering stall','Browse stall',market);
    else if(hatches.some(q=>dist(p,q)<2.6))ctx.show('A rail clatters beneath the shed','Open hatch',()=>start(()=>railway(c)));
    else if(dist(p,{x:9,z:-2})<2)ctx.show('East door','Cottage annex',()=>estate());
@@ -334,6 +337,6 @@ export function islandTrails(ctx){
    if(s().city.pet===5&&[8,42].includes(current()?.r.id))return 1.42;
    return !current()&&s().city.meal>0&&now()-s().city.meal<300000?1.15:1;
  },stop(){
-   stopped=true;community.stop();el("community-open").onclick=null;net?.off('outing:end',ended);net?.off('disconnect',lost);ui.close();body.replaceChildren();el('trail-open').onclick=null;
+   stopped=true;beyond.stop();community.stop();el("community-open").onclick=null;net?.off('outing:end',ended);net?.off('disconnect',lost);ui.close();body.replaceChildren();el('trail-open').onclick=null;
  }};
 }

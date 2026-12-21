@@ -108,7 +108,7 @@ export function cinema(ctx){
    const r=current();
    if(r!==last){
      last=r;currentBeams=[];
-     wet=!!r&&(r.r.id===8||r.r.id===42||r.r.name==='The drowned vault');
+     wet=!!r&&(r.r.id===8||r.r.id===42||r.r.name==='The drowned vault'||r.r.name==='Pearl Court');
      if(wet){
        r.scene.fog=new T.FogExp2(0x185778,.032);
        r.scene.add(new T.HemisphereLight(0x48ddff,0x0a3350,.56));
@@ -152,15 +152,16 @@ export function groundCover(world,quality){
    }
    groups.push({g,src,points});
  });
- let u,v;
+ let u,v,budget;
  return pos=>{
    const x=Math.round(pos.x/5)*5,z=Math.round(pos.z/5)*5;
-   if(u===x&&v===z)return;
+   const range=quality.conserve?Math.min(32,reach):reach;
+   if(u===x&&v===z&&budget===range)return;budget=range;
    u=x;v=z;
    for(const {g,src,points} of groups){
      let n=0;
      for(const [px,pz,i] of points){
-       if((px-x)**2+(pz-z)**2>reach*reach)continue;
+       if((px-x)**2+(pz-z)**2>range*range)continue;
        g.instanceMatrix.array.set(src.subarray(i,i+16),n++*16);
      }
      g.count=n;g.visible=n>0;g.instanceMatrix.needsUpdate=true;

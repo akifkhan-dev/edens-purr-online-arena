@@ -10,6 +10,13 @@ export function parks(c){
  const life=()=>c.s().city,save=(change,pts=0)=>c.write(a=>change(a.city),pts);
  const put=(id,x,z,h,y=0)=>{const m=place(world,id,x,y,z,h);if(m)m.userData.passable=true;return m;};
  const nest=put('tree-stump',-64,-24,1.6),bird=put('bird',-64,-24,.9,1.75);
+ const twigs=new T.InstancedMesh(new T.CylinderGeometry(.036,.043,.69,5),new T.MeshStandardMaterial({color:0x815339}),24);
+ const twig=new T.Object3D();
+ for(let i=0;i<24;i++){
+   const a=i*2.4;twig.position.set(-64+.59*Math.cos(a),1.61+i*.009,-24+.59*Math.sin(a));
+   twig.rotation.set(0,-a,0);twig.rotateX(1.57);twig.updateMatrix();twigs.setMatrixAt(i,twig.matrix);
+ }
+ twigs.frustumCulled=false;world.add(twigs);
  const eggs=[-1,0,1].map(i=>put('easter-egg',-64+i*.34,-24,.36,1.64));
  const bunny=put('rabbit',-69,-25,1.35),den=put('cave-entrance',-71,-25,2.5);
  const pond=put('koi-fish-pond-small',-40,32,[8,1.2,7]);
@@ -50,6 +57,8 @@ export function parks(c){
      bunny.visible=bunny.position.y>-.9&&dist(p,here)<42;
    }
    const age=s.nest?Math.min(1,(now()-s.nest)/240000):0;
+   twigs.count=s.nest?Math.min(24,Math.floor(age*120)):0;
+   twigs.visible=twigs.count>0&&Math.hypot(p.x+64,p.z+24)<35;
    eggs.forEach((g,i)=>{if(g)g.visible=age>=(i+1)*.25;});
    if(bird){
      const flight=sky.storm?0:Math.min(1,Math.max(0,(8-dist(p,bird.position))*.1+(s.nest?0:.5)));
@@ -70,7 +79,7 @@ export function parks(c){
      const a=t*.27+i*.45+sky.hour*.4;
      if(pond&&sky.night&&i<4)g.position.set(-40+1.9*Math.sin(a),.65+.06*Math.cos(a*3),32+1.4*Math.cos(a));
      else g.position.set(83+12*Math.sin(a),.12+.12*Math.cos(3*a),45+10*Math.cos(a));
-     g.rotation.y=a+Math.PI/2;g.visible=!sky.storm&&dist(p,g.position)<34;
+     g.rotation.y=a+Math.PI/2;g.visible=!sky.storm&&sky.season!==3&&dist(p,g.position)<34;
    });
    const puddle=rainy&&!c.sheltered();
    if(puddle)wet=true;

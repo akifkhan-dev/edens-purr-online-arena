@@ -69,6 +69,29 @@ The top bar shows the current region, weather and level. The location opens the 
 - **Hide & seek** needs 2–8 online players on the same regional server. Join at the square. Once the second player joins there are ten seconds to hide and 45 seconds to search. The seeker presses Search within 3.8 metres of each hider. Leaving the square withdraws you. The server checks positions and deadlines using the same reported movement as the other multiplayer activities.
 - Chapter choices, voice settings and star rewards use local save slots. A storage warning means the latest changes have not been saved. Check the status in the menu before closing. Restore in the slot list rolls back to the previous recovery copy.
 
+### Beyond the island · Phases 7–10
+
+Open **Explore & build**, load a slot and choose **P → Beyond the island**. The island guide also opens from **N** or Island trails. Start with **First steps** for a three-part tutorial. Use **G** at the gold rings, **E** to hop and **L** to rotate the relief map by dragging or using the arrow keys.
+
+- Light the lanterns in a new Whisperwood layout each visit. That stamp or the restored star key opens **First Light**, where Adam and Eve unlock a wearable orbiting star.
+- Restart two fairground rides, retrieve the pearls from Pearl Court, carry letters across Canopy Town, or steal a fish in the Giant House. In the kitchen, dodge the vacuum, hide in a box, knock down a cup and climb the curtain to the fridge.
+- **Hollow Ward** requires two cats at opposite switches. Solo rehearsal teaches the escape route. The full co-op escape earns a passport stamp.
+- In **Rainbow Bridge**, add up to six memorials, each with a name, short note and optional square photo. The browser crops JPEG, PNG or WebP images up to 10 MB. The resulting thumbnail is private to the save and included in manual cloud backups. Ring the bell even if you prefer to leave the garden empty.
+- The **Island Festival** stays open. The parade runs alongside the food stalls and fireworks. Complete the timed lap to receive a temporary lantern crown and points once per ten-minute festival window.
+- Walk west from the cottage to see residents commute, shop and visit each other. Look for nesting twigs, ducklings, squirrels, butterflies, seasonal flowers, falling leaves and winter ice. A separate marker at each restored landmark remains after rotating emergencies.
+- **Household** opens the existing family tree. Care and learned tricks change kitten personalities and walking formations.
+- **Friends & gatherings** offers birthday tea, a rooftop dance, a picnic and a beach party. Share the invitation with up to seven more players in the same region. For island hide-and-seek the host starts a 20-second hiding period and has two minutes to search near hiding places. Hiders can use crates, bushes or dressers. Leaving the island ends your participation. Leaving as host closes the group. Use the five nearby gestures to interact on the main island.
+- **Neighbourhood & co-op shops → Neighbourhood** lets you share a snapshot of your furnished sunroom. Re-share after editing or stop sharing to remove it from future visits. Neighbour Street connects shared rooms on foot. Once the gazebo is built, spend a strawberry or pumpkin crate on a café or shop order. A second neighbour has three minutes to serve it. The cook earns ten regional coins and the server earns six.
+- The opening camera respects reduced motion. On Auto, sustained slow frames reduce the drawing resolution, shorten the foliage range and suspend water reflections. The camera checks both edges of the view near walls.
+
+#### Cloud backups and account recovery
+
+On the main menu, choose **Cloud saves**. Browser autosaves still run independently. **Back up slot** sends one complete Explore save to your server, including any pictures in the save. **Restore slot** loads a copy on this device. Backups are manual. Refresh first if another device changed a slot. Each profile has three server slots, up to two million characters per slot.
+
+Create a recovery key while signed in to your guest profile and keep it private. Anyone with the key can access that profile, including its wallet and backups. Creating another key replaces the previous one. Use **Recover account** on another device, then reopen Cloud saves and restore the desired slot. Recovery consumes the key. Make a fresh key after recovering. Recovering switches the current browser profile and leaves local slots in place.
+
+The server runs migration 006 on startup. Production requires PostgreSQL, a private session secret, HTTPS and the exact public site origin. A single running server hosts the live gatherings. Ongoing activities end at restart. Profile backups, neighbourhoods and trading are persisted separately.
+
 ### Immersion in Explore
 
 Press **P** on the main island or tap the phone icon to open **PawPhone**. Press **1** to purr in Explore. The phone is available between activities.
@@ -275,4 +298,4 @@ Open the Explore map and choose a scenic walk. Walk straight ahead from Sky brid
 
 Each match draws three different venues from Sakura Sanctuary, Neon Rooftops, Royal Cat Courtyard, Tropical Paw Paradise and Moonlight Coliseum. The room shares its venue order with players and spectators. Practice uses the same rules. Floor patterns, landmarks and pads vary while pickup, spawn and hazard clearances stay consistent. Ponds and surf in battle arenas are decorative.
 
-The renderer builds terrain maps locally. Low quality uses smaller maps and fewer atmospheric effects. No new assets, database migrations or service credentials are needed.
+The renderer builds terrain maps locally. Low quality uses smaller maps and fewer atmospheric effects. The scenery reuses the bundled model packs. Cloud backups use migration 006.

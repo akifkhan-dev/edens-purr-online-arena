@@ -893,3 +893,61 @@ test('neighbourhood WebSocket updates are scoped and shared courses validate eve
  assert.equal((await send(b,'read',{code})).mode,2);
  assert.equal(leaked,false);
 });
+
+test('cloud snapshots validate saves, isolate profiles, reject stale writes and consume recovery keys once',async t=>{
+ const {url,join}=await game(t),a=await join(),b=await join();
+ const {newWorld}=await import('../public/js/explore.js');
+ const call=async(cookie,data,origin=url)=>{
+   const res=await fetch(url+'/api/vault',{method:'POST',headers:{Cookie:cookie,Origin:origin,'Content-Type':'application/json','X-Eden-Vault':'1'},body:JSON.stringify(data)});
+   return {status:res.status,body:await res.json().catch(()=>({})),cookie:res.headers.get('set-cookie')?.split(';')[0]};
+ };
+ const push={op:'push',slot:1,version:0,save:JSON.stringify(newWorld('Ivy'))};
+ assert.equal((await call(a.cookie,push,'https://example.invalid')).status,403);
+ assert.equal((await call(a.cookie,{...push,save:'{}'})).status,400);
+ assert.equal((await call(a.cookie,push)).body.slots[1].name,'Ivy');
+ assert.equal((await call(a.cookie,push)).status,409);
+ assert.equal((await call(b.cookie,{op:'pull',slot:1})).status,409);
+ const {key}=(await call(a.cookie,{op:'issue'})).body;
+ assert.equal(key.length,43);
+ const recover={op:'recover',code:key};
+ const replies=await Promise.all([call(b.cookie,recover),call(b.cookie,recover)]);
+ assert.deepEqual(replies.map(r=>r.status).sort(),[200,409]);
+ const {cookie}=replies.find(r=>r.status===200);
+ assert.equal((await call(cookie,{op:'pull',slot:1})).body.save,push.save);
+ const owner=await fetch(url+'/api/session',{headers:{Cookie:cookie}});
+ assert.equal((await owner.json()).profile.userId,a.p.id);
+});
+
+test('Hollow Ward needs separate players on the two switches and closes with the host',{timeout:5500},async t=>{
+ const {join}=await game(t),a=(await join()).socket,b=(await join()).socket;
+ for(const p of [a,b]){p.emit('field:join');await once(p,'field:state');}
+ const send=(p,op,params={})=>p.timeout(1200).emitWithAck('gather',{op,...params});
+ const {key}=await send(a,'host',{kind:'hospital',theme:0});
+ assert.equal((await send(b,'join',{key})).people,2);
+ const move=(s,x)=>s.emit('field:pose',{course:57,x,z:-6,y:0,angle:0});
+ move(a,-9);move(b,-9);await wait(140);
+ assert.ok((await send(a,'switch')).error);
+ move(b,9);
+ assert.equal((await send(b,'switch')).solved,true);
+ assert.equal((await send(a,'view')).solved,true);
+ const ended=once(b,'gather:end');a.disconnect();assert.equal((await ended)[0],key);
+ assert.ok((await send(b,'join',{key})).error);
+});
+
+test('party guests can start a shared dance and hide-and-seek respects the countdown',{timeout:5500},async t=>{
+ const {join}=await game(t),a=(await join()).socket,b=(await join()).socket;
+ const send=(p,op,params={})=>p.timeout(1500).emitWithAck('gather',{op,...params});
+ for(const p of [a,b]){p.emit('field:join');await once(p,'field:state');}
+ const party=await send(a,'host',{theme:2,kind:'party'});
+ await send(b,'join',{key:party.key});
+ const beat=once(a,'gather:beat');
+ b.emit('field:pose',{course:56,x:0,z:0,y:0,angle:0});
+ assert.equal((await send(b,'dance')).dances,1);
+ assert.equal((await beat)[0],party.key);
+ await send(a,'leave');
+ const round=await send(a,'host',{theme:0,kind:'seek'});
+ await send(b,'join',{key:round.key});
+ assert.ok((await send(b,'begin')).error);
+ const {start,end}=await send(a,'begin');assert.equal(end-start,120000);
+ assert.ok((await send(a,'tag')).error);
+});

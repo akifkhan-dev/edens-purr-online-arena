@@ -2,6 +2,18 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/js/commons-life.js',
+  'public/js/horizon-rules.js',
+  'public/js/horizon-worlds.js',
+  'public/js/horizon.js',
+  'public/js/memorial.js',
+  'public/js/relief-map.js',
+  'public/js/vault.js',
+  'public/horizon.css',
+  'src/gatherings.js',
+  'src/vault.js',
+  'src/db/migrations/006_cloud.sql',
+
   'src/commons.js',
   'public/js/cinema.js',
   'public/js/commons.js',

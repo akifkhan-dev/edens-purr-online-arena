@@ -1,3 +1,4 @@
+import {pieces} from './trail-rules.js';
 import {room} from './crossing-world.js';
 import {block} from './trail-rides.js';
 import {goods} from './haven-rules.js';
@@ -90,6 +91,17 @@ export function commons(c){
      add('Move in',()=>send('join',{code:key.value.trim().toUpperCase()},square));return;
    }
    add('Invite code · '+g.key+'\n'+g.names.join(' · ')+'\n'+data.coins+' coins · '+g.progress+'/6 construction steps');
+   add('Share my furnished sunroom',()=>{
+     const {wall,floor,items}=c.s().house;
+     send('share',{house:{rooms:1,wall,floor,items:items.filter(a=>a[0]===0)}},square);
+   });
+   add('Stop sharing my room',()=>send('unshare',{},square));
+   if(g.homes.length)add('Visit neighbour street · '+g.homes.length,()=>start(()=>street(g)));
+   if(g.progress>=2){
+     add('Co-op counter · Chef earns 10 coins, server earns 6. Serve within three minutes or the crate spoils.');
+     if(g.order)add('Serve '+g.order.name+'’s '+(g.order.item?'shop':'café')+' customer',()=>send('serve',{},square));
+     else for(const item of [0,1])add((item?'Shop · Pack ':'Café · Prepare ')+goods[item]+' × 1',()=>send('prepare',{item},square));
+   }
    add('Walk to the square',()=>start(()=>garden(g)),'accent');
    if(g.progress<6)add('Contribute · 4 coins',()=>send('build',{},square));
    if(!g.planted)add('Plant strawberries · 2 coins',()=>send('grow',{},square));
@@ -102,6 +114,27 @@ export function commons(c){
      page('Move out?');add('If you are the last member, the neighbourhood and garden will be removed.');
      add('Stay',()=>square(data));add('Move out',()=>send('leave'));
    });
+ }
+ function street(g){
+   const r=room(c,'Neighbour Street','Walk through each open doorway to visit a furnished home',0,0xffccad);
+   r.r.id=58;r.shared=true;r.private=false;r.outing=g.key;r.spawn={x:0,z:0};
+   g.homes.forEach(({name,house},i)=>{
+     const side=i%2?1:-1,x=side*9,z=(Math.floor(i/2)-Math.floor((g.homes.length-1)/4))*7;
+     block(c.T,r.floor,x,.06,z,10,.1,6.8,[0xeeaf69,0x67ceb7,0xa59cd6,0x9a6052][house.floor]);
+     const wall=(a,b,w,d)=>{
+       block(c.T,r.floor,a,1.8,b,w,3.6,d,[0x3a7469,0xb95572,0x342d67,0xffde92][house.wall]);
+       r.floor.userData.barriers.push([a,b,w,d,0,3.6]);
+     };
+     wall(x+side*5,z,.22,6.9);
+     for(const k of [-1,1])wall(x,z+k*3.4,10,.2);
+     for(const [room,id,u,v,angle] of house.items)if(!room){
+       const obj=r.put(pieces[id],x+u*.41,z+v*.35,[1.6,1.7,1.35],angle*Math.PI/4,.11);
+       if(obj)obj.userData.passable=true;
+     }
+     const sign=label(c.T,r.floor,name,4);sign.position.set(x,3.6,z);
+     r.action(x,z,name+'’s sunroom','Wave',()=>c.cat.showEmote('♡'));
+   });
+   return r;
  }
  function garden(state){
    const r=room(c,'Lantern Square · '+state.key,'Build and plant in Community · Neighbours can join at any time',0,0x635587);

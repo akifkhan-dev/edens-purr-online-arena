@@ -36,7 +36,14 @@ export function chaseCamera(){
     const dz=Math.cos(yaw)*Math.cos(pitch)*arm+Math.sin(yaw)*side;
     const dy=Math.sin(pitch)*arm+rise;
     end.x=focus.x+dx;end.z=focus.z+dz;end.y=focus.y+dy;
-    const safe=Math.max(0,limit(focus,end)*arm-.04);
+    // Clear the camera corners in wide views as well as the centre ray.
+    const pad=aspect>1.7?.18:.1;
+    const sideX=Math.cos(yaw)*pad,sideZ=Math.sin(yaw)*pad;
+    let fraction=limit(focus,end);
+    if(fraction>.03)for(const sign of [-1,1]){
+      fraction=Math.min(fraction,limit(focus,{x:end.x+sideX*sign,y:end.y,z:end.z+sideZ*sign}));
+    }
+    const safe=Math.max(0,fraction*arm-.04);
     // Contract immediately, ease back out only after the silhouette clears.
     if(snap)boom=safe;
     else if(safe<boom){if(boom-safe>.08)hold=.065;boom=safe;}

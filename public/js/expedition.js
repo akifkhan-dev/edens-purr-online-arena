@@ -402,7 +402,7 @@ export function expedition({quality,dirLight,limit,T,poseSnapshot,catTypes,scene
         };
       }else model=kitten(T,cfg.bodyColor);
       model.scale.setScalar(1.35);
-      actors.add(model);p={model,walk};peers.set(data.id,p);
+      actors.add(model);p={model,walk,visitor:walk?visitor:null};peers.set(data.id,p);
       model.position.set(data.x,data.y,data.z);
     }
     Object.assign(p,data,{coat,seen:now()});

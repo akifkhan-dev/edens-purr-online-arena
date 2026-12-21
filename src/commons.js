@@ -1,3 +1,4 @@
+import {validHouse} from '../public/js/trail-rules.js';
 import {randomBytes,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {safeRoute,clinic} from '../public/js/district-rules.js';
@@ -8,7 +9,7 @@ const code=z.string().regex(/^[A-F0-9]{8}$/),item=z.number().int().min(0).max(go
 const simple=(op,fields={})=>z.object({op:z.literal(op),...fields}).strict();
 export const commonsRequest=z.discriminatedUnion('op',[
  ...['view','found','leave','grow','gather','build','event','accept','deliver'].map(op=>simple(op)),
- simple('join',{code}),simple('sell',{item}),simple('buy',{item}),simple('offer',{item}),
+ simple('prepare',{item:z.number().int().min(0).max(1)}),simple('serve'),simple('share',{house:z.object({wall:z.number(),floor:z.number(),rooms:z.literal(1),items:z.array(z.array(z.number()).length(5)).max(40)}).strict().refine(validHouse)}),simple('unshare'),simple('join',{code}),simple('sell',{item}),simple('buy',{item}),simple('offer',{item}),
  simple('bid',{id:z.string().uuid(),price:z.number().int().min(1).max(999)}),
  simple('publish',{mode:z.number().int().min(0).max(2),route:z.custom(safeRoute)}),
  simple('read',{code})
@@ -40,11 +41,22 @@ export function commons(book,user,name,req,pose,time){
    cat.district=g.key;g.members[user]=name;
  }
  if(op==='leave'&&g){
-   delete g.members[user];delete cat.district;
+   delete g.members[user];delete g.homes?.[user];if(g.order?.chef===user)delete g.order;delete cat.district;
    if(!Object.keys(g.members).length)delete groups[g.key];g=null;
  }
- if(['grow','gather','build','event'].includes(op)){
+ if(['grow','gather','build','event','share','unshare','prepare','serve'].includes(op)){
    if(!g)return fail('Join a neighbourhood first.');
+   if(op==='share')(g.homes??={})[user]=req.house;
+   if(op==='unshare')delete g.homes?.[user];
+   if(op==='prepare'){
+     if(g.progress<2||g.order?.until>time||!cat.stock[req.item])return fail('Build the gazebo, wait for the counter to clear and bring a crate.');
+     cat.stock[req.item]--;g.order={chef:user,item:req.item,until:time+180000};
+   }
+   if(op==='serve'){
+     const order=g.order;
+     if(!order||order.until<=time||order.chef===user)return fail('A different neighbour must serve the waiting customer.');
+     cats[order.chef].town.coins+=10;cash.coins+=6;delete g.order;
+   }
    if(op==='grow'){
      if(g.planted||!charge(2))return fail('A garden needs an empty plot and two coins.');
      g.planted=time;
@@ -102,5 +114,6 @@ export function commons(book,user,name,req,pose,time){
  if(op==='read')return routes[req.code]||fail('Unknown course code.');
  return {time,coins:cash.coins,stock:cat.stock,prices:pool.map((n,i)=>[priceOf(i),n]),delivery:cat.delivery,route:routes[cat.route],
    auctions:market.list.map(({owner,bidder,...o})=>({...o,leading:bidder===user,mine:owner===user})),
-   group:g&&{key:g.key,names:Object.values(g.members),planted:g.planted,progress:g.progress,party:g.party}};
+   group:g&&{key:g.key,homes:Object.entries(g.homes||{}).map(([id,house])=>({name:g.members[id],house})),
+     order:g.order?.until>time?{name:g.members[g.order.chef],item:g.order.item,until:g.order.until}:null,names:Object.values(g.members),planted:g.planted,progress:g.progress,party:g.party}};
 }

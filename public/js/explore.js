@@ -1,3 +1,5 @@
+import {validHorizon} from './horizon-rules.js';
+import {vaultPanel} from './vault.js';
 import {validTrail} from './trail-rules.js';
 import {validMind} from './immersion-rules.js';
 import {validCrossing} from './crossing-rules.js';
@@ -147,7 +149,7 @@ export function writeSlot(storage,key,expected,next){
     let previous;
     try{previous=readWorld(expected);}catch{}
     // Idle autosaves should not erase the last meaningful recovery point.
-    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade,w.haven,w.story,w.family,w.legend,w.wild,w.crossing,w.mind,w.trails]);
+    const progress=w=>JSON.stringify([w.points,w.owned,w.hidden,w.visited,w.trailStep,w.orbs,w.yarn,w.shared,w.dusk,w.garden,w.layout,w.bestTimes,w.sky,w.truffle,w.ruinsSolved,w.weatherClaim,w.journal,w.voyages,w.life,w.album,w.wins,w.arcade,w.haven,w.story,w.family,w.legend,w.wild,w.crossing,w.mind,w.trails,w.horizon]);
     if(previous && (progress(previous)!==progress(current) || !original)){
       storage.setItem(backupKey,expected);rotated=true;
     }
@@ -176,6 +178,7 @@ export function readWorld(value) {
   if(w.voyages!==undefined&&(!Array.isArray(w.voyages)||w.voyages.length!==5||
     w.voyages.some(n=>!Number.isInteger(n)||n<0||n>4)))throw Error('Invalid voyage');
   if(!validLegend(w.legend))throw Error('Invalid chapter history');
+  if(!validHorizon(w.horizon))throw Error("Invalid island passport");
   if(!validTrail(w.trails))throw Error("Invalid trail progress");
   if(!validMind(w.mind))throw Error('Invalid personality');
   if(!validCrossing(w.crossing))throw Error('Invalid island history');
@@ -589,6 +592,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     balance();
     save();
   }
+  vaultPanel(showSlots);
   function showSlots() {
     if (!allowed()) return;
     list.replaceChildren();
@@ -808,7 +812,7 @@ export function initExplore({paintDrops,beacon,socket,render,visit,enter,exit,vi
     },
     get active(){return !!state;},
     get building(){return shop.open;},
-    get browsing(){return el('trail-book').open||el('pawphone').open||el('crossing').open||el('field-notes').open||el('navigator').open||el('orbit').open||el('pocket').open||el('borough').open||el('screening').open||el('circle').open||el('memories').open||el('almanac').open||el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
+    get browsing(){return el('horizon-menu').open||el('trail-book').open||el('pawphone').open||el('crossing').open||el('field-notes').open||el('navigator').open||el('orbit').open||el('pocket').open||el('borough').open||el('screening').open||el('circle').open||el('memories').open||el('almanac').open||el('haven').open||el('explorer-card').open||el('festival').open||el('life-dialog').open||el('neighbors').open||el('atlas').open||el('journal').open||el('caravan').open;},
     tick(dt,pos) {
       if (!state || shop.open || el('neighbors').open) return;
       if(stale)return;

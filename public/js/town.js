@@ -1,3 +1,4 @@
+import {nature} from './horizon-rules.js';
 import {tokenModel} from './world-models.js';
 import {walkHeight} from './relief.js';
 import {district} from './bellflower.js';
@@ -170,7 +171,7 @@ export function town(ctx){
    }
    f.kids.forEach((k,i)=>{
      const n=growth(k,now());
-     add((k.guardian||f.kids[k.parent]?.name||'Your cat')+' → '+k.name+' · '+(n===1?'Adult':n<.45?'Kitten':'Junior')+' · '+Math.floor(n*100)+'% · Bond '+k.bond+'/20');
+     add((k.guardian||f.kids[k.parent]?.name||'Your cat')+' → '+k.name+' · '+(n===1?'Adult':n<.45?'Kitten':'Junior')+' · '+Math.floor(n*100)+'% · '+nature(k)+' · Bond '+k.bond+'/20');
      const timer=timers[i];
      if(n>=1)return;
      if(k.bond<20)for(const item of [0,1])if(data.wallet.snacks?.[item]){
@@ -354,6 +355,12 @@ export function town(ctx){
      const gap=leaving[0]?.age<2.1?leaving[0]:null;
      const spot=formation(pos,yaw,i+(gap&&i>=gap.slot?1:0),kids.length+(gap?1:0));
      if(portrait){spot.x=pos.x+(i%2?1:-1)*(2.58+Math.floor(i/2)*2.41);spot.z=pos.z+.48;}
+     if(!portrait){
+       const type=nature(k);
+       if(type==='Playful'){spot.x+=Math.sin(t*2.7+i)*.78;spot.z+=Math.cos(t*2.7+i)*.78;}
+       if(type==='Bold'){spot.x+=Math.sin(yaw)*4;spot.z+=Math.cos(yaw)*4;}
+       if(type==='Affectionate'){spot.x=(spot.x+pos.x)*.5;spot.z=(spot.z+pos.z)*.5;}
+     }
      const dx=spot.x-p.x,dz=spot.z-p.z;
      const face=portrait?0:Math.hypot(dx,dz)>.01?Math.atan2(dx,dz):yaw;
      g.rotation.y+=Math.atan2(Math.sin(face-g.rotation.y),Math.cos(face-g.rotation.y))*(portrait?1:Math.min(1,dt*12));

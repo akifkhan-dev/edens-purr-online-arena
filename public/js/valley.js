@@ -102,6 +102,8 @@ export function landscape({T,world,low,cat,scene,camera,renderer,quality}){
  }`});
  const lake=new T.Mesh(new T.CircleGeometry(1,64),mat);lake.rotation.x=-Math.PI/2;lake.scale.set(22.85,20.8,1);lake.position.set(83,.105,45);world.add(lake);
  // The lake and all nearby puddles share one mirrored view and render budget.
+ const ice=new T.Mesh(lake.geometry,new T.MeshStandardMaterial({color:0x9ad8ed,roughness:.29,metalness:.21}));
+ ice.rotation.copy(lake.rotation);ice.scale.copy(lake.scale);ice.position.copy(lake.position);ice.position.y=.15;world.add(ice);
  const puddles=new T.Group();world.add(puddles);
  for(const [i,[x,z]] of [[0,15],[-15,7],[16,1],[41,-65],[-49,-29],[37,37],[-34,20],[30,-15],[5,36],[-8,-33]].entries()){
    const pool=new T.Mesh(new T.CircleGeometry(1,32),mat);
@@ -112,7 +114,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer,quality}){
  const update=(t,sky)=>{
    breeze.value=reduced.matches?0:t*1.8;
    const near=Math.hypot(cat.position.x-83,cat.position.z-45)<86;
-   foam.visible=lake.visible=near;
+   ice.visible=near&&sky.season===3;foam.visible=lake.visible=near&&!ice.visible;
    wet+=((sky.weather==='Rain'?1:0)-wet)*.022;
    puddles.visible=wet>.05&&puddles.children.some(g=>g.position.distanceTo(cat.position)<27);
    puddles.children.forEach(g=>g.scale.y=1.45*wet);
@@ -130,7 +132,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer,quality}){
  };
  let last=-Infinity;
  update.reflect=()=>{
-   if(!rt||!renderer.setRenderTarget||camera.position.y<.2||(!puddles.visible&&Math.hypot(cat.position.x-83,cat.position.z-45)>36)){
+   if(quality?.conserve||!rt||!renderer.setRenderTarget||camera.position.y<.2||(!puddles.visible&&Math.hypot(cat.position.x-83,cat.position.z-45)>36)){
      mat.uniforms.reflected.value=0;return;
    }
    const clock=performance.now();
