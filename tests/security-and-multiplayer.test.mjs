@@ -72,6 +72,22 @@ describe("Eden's Purr — Authoritative Security & Real-Time Multiplayer Suite",
     assert.ok(htmlText.includes('FluffyCatCharacter'));
   });
 
+  it('allows embedded model textures through fetch and image loaders without enabling blob scripts', async () => {
+    const response = await fetch(baseUrl + '/', { method: 'HEAD' });
+    assert.equal(response.status, 200);
+    const policy = response.headers.get('content-security-policy');
+    assert.ok(policy);
+    const rules = Object.fromEntries(policy.split(';').map(rule => {
+      const [name, ...sources] = rule.trim().split(/\s+/);
+      return [name, sources];
+    }));
+    for (const directive of ['connect-src', 'img-src']) {
+      assert.ok(rules[directive].includes("'self'"), directive);
+      assert.ok(rules[directive].includes('blob:'), directive);
+    }
+    assert.ok(!rules['script-src'].includes('blob:'));
+  });
+
   it('2. Creates a persistent HttpOnly guest session and preserves identity across reloads', async () => {
     const first = await requestWithCookie('/api/session');
     assert.equal(first.status, 200);

@@ -51,7 +51,8 @@ export async function createEdenServer() {
           fontSrc: ["'self'", 'https://fonts.gstatic.com', 'https://unpkg.com', 'data:'],
           mediaSrc: ["'self'", 'blob:'],
           imgSrc: ["'self'", 'data:', 'blob:'],
-          connectSrc: ["'self'", 'ws:', 'wss:']
+          // Three's ImageBitmapLoader fetches embedded GLB textures via blob URLs.
+          connectSrc: ["'self'", 'blob:', 'ws:', 'wss:']
         }
       }
     })
