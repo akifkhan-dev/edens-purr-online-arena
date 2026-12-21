@@ -1353,9 +1353,8 @@
         import { createPodium } from "./js/podium.js";
         import { movement, blocksView, graphicsOptions, analog, trackDrag } from "./js/arena-input.js";
         import {expedition} from './js/expedition.js';
-        import {arcades} from './js/explore-rank.js';
         import {regions,regionAt,stairs} from './js/island-rules.js';
-        import { EXPLORE_RADIUS, HOME_SCALE, initExplore, plots, trail } from "./js/explore.js";
+        import { EXPLORE_RADIUS, HOME_SCALE, initExplore, plots, trail, nearEntrance } from "./js/explore.js";
         import { cottage, gates, meadow, mushroom, sweeper, shrine } from "./js/island-art.js";
         import {venues,arenaDecor,bouncePad} from './js/venues.js';
         import {surface} from './js/finishes.js';
@@ -2768,7 +2767,7 @@
             plazaMesh.visible=!gameStarted;
             islandMesh.position.y=gameStarted?-4.18:-4;
             updateFloor=explore.active?surface(THREE,obstaclesGroup,{radius,exploring:true,low}):match?arenaDecor(THREE,obstaclesGroup,id,low):null;
-            if(!match||!id)obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,low));
+            if(!match||!id)obstaclesGroup.add(meadow(THREE,radius,biome.treeColors,low,explore.active));
             if(!gameStarted)stage(THREE,obstaclesGroup);
             if(match)skyline(THREE,obstaclesGroup,id,low);
             // 1. Spawn Biome-Themed Trees / Crystal Spires / Obelisks
@@ -2778,7 +2777,7 @@
                 const dist = [42,76,112][i%3];
                 const x=Math.cos(angle)*dist, z=Math.sin(angle)*dist;
                 const near=(px,pz,r)=>Math.hypot(x-px,z-pz)<r;
-                if((explore.active && (regionAt({x,z})||arcades.some(p=>near(p.x,p.z,8)))) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
+                if((explore.active && (regionAt({x,z})||nearEntrance(x,z,5))) || (explore.active && trail.some(p=>near(p.x,p.z,16))) || (explore.active && plots.some(p=>near(p.x,p.z,16) || (Math.abs(x-p.x)<9 && z>p.z && z<p.z+35))) || layout.pads.some(p=>near(p.x,p.z,6)) ||
                    layout.beams.some(p=>near(p.x,p.z,p.length+4)) ||
                    layout.mines.some(p=>near(p.baseX,p.baseZ,p.patrolRadius+4))) continue;
                 const variety=match?'cherry-blossom-tree':['maple-tree','birch-tree','apple-tree','pine-tree','oak-tree','cherry-blossom-tree'][i%6];
@@ -2793,7 +2792,7 @@
             // 2. Spawn 12 Bouncy Pads arranged by Level Layout
             for (let i = 0; i < 12; i++) {
                 const {x,z} = layout.pads[i];
-                if(explore.active&&(regionAt({x,z})||arcades.some(p=>Math.hypot(x-p.x,z-p.z)<8)))continue;
+                if(explore.active&&(regionAt({x,z})||nearEntrance(x,z,3)))continue;
                 const shroom = !match&&hasModel('bounce-mushroom')?new THREE.Group():match?bouncePad(THREE,id):mushroom(THREE,biome.treeColors[i % biome.treeColors.length]);
                 if(!match&&hasModel('bounce-mushroom')){
                     const cap=place(shroom,'bounce-mushroom',0,0,0,[5.1,5.1,5.1]);
@@ -6909,7 +6908,7 @@
                 if(explore.building||eyes)localPlayer.root.visible=false;
                 showCottage(homeModel);
                 homeModel.userData.live?.(arenaTime);
-                journey?.cutAway(camera.position);
+                journey?.cutAway();
 
                 if(trailModel){
                     trailModel.visible=!explore.building;

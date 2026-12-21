@@ -5,7 +5,7 @@ import {grove,label} from './willow-art.js';
 import {studio} from './island-art.js';
 import {dist} from './island-rules.js';
 import {approach} from './tunnel-world.js';
-import {arcades,recordWin} from './explore-rank.js';
+import {arcades,recordWin,railHatches} from './explore-rank.js';
 import {passage} from './discoveries.js';
 
 const cream=0xffe2ad,gold=0xffbe32,rose=0xfa456d,mint=0x43e6ba,ink=0x282043,oak=0x9d5036;
@@ -14,10 +14,35 @@ export const steps=[0,-2,1,4,1,-2,-4,-1].map((x,i)=>at(x,18-i*5));
 export const gates=[-4,1,6,0,-5,-2,5,1];
 export const mazeWalls=[[-7,12,24,1],[14,12,10,1],[7,4,24,1],[-14,4,10,1],[-7,-4,24,1],[14,-4,10,1],[7,-12,24,1],[-14,-12,10,1]];
 export function arches(T,world){
-  return arcades.map(d=>{
-    const g=passage(T,world,{...d,route:true,color:d.color});
-    label(T,g,d.name,7).position.set(0,6.3,0);return g;
-  });
+  const gates=arcades.map(d=>passage(T,world,{...d,route:true,color:d.color}));
+  const signs=[],shown=[];
+  function sign(name,w,x,y,z){
+    const sprite=label(T,world,name,w);
+    sprite.position.set(x,y,z);
+    signs.push({sprite,view:new T.Vector3()});
+  }
+  for(const d of arcades)sign(d.name,7,d.x,6.3,d.z);
+  for(const h of railHatches)sign('Underbough Railway',6,h.x,5.2,h.z-3);
+  // Compare billboard bounds in camera space divided by depth. The projection
+  // scale is the same for every sign, even when the viewport changes shape.
+  return (camera,pos)=>{
+    for(const g of gates)g.visible=dist(pos,g.position)<55;
+    camera.updateMatrixWorld();
+    shown.length=0;
+    for(const {sprite,view} of signs){
+      sprite.visible=false;
+      view.copy(sprite.position).applyMatrix4(camera.matrixWorldInverse);
+    }
+    signs.sort((a,b)=>b.view.z-a.view.z);
+    for(const {sprite,view} of signs){
+      const depth=-view.z;
+      if(depth<1||dist(pos,sprite.position)>=55)continue;
+      view.x/=depth;view.y/=depth;
+      view.z=sprite.scale.x*.53/depth;
+      if(shown.some(v=>Math.abs(view.x-v.x)<view.z+v.z&&Math.abs(view.y-v.y)<.24*(view.z+v.z)))continue;
+      sprite.visible=true;shown.push(view);
+    }
+  };
 }
 // Keep decorative pieces outside each course's active lanes.
 const sets=[
@@ -60,7 +85,9 @@ function arcadeScenery(T,floor,i){
   if(i===19)for(const s of [-1,1])place(floor,'chesterfield-sofa',s*15,0,11,2.7,-s);
 }
 export function playroom(T,d,{cat,kitten,peers,show,explore,socket,announce,audio,outcome}){
-  const i=d.i,room=grove(T,d.id,d.name,d.hint,approach(d));
+  const i=d.i,room=grove(T,d.id,d.name,d.hint,d);
+  // Match the atlas landing point. The default grove exit can land inside a garden.
+  room.returnPose=approach(d);
   const {art:{ball,disc,box,ring,finish},floor}=room;
   arcadeScenery(T,floor,i);
   const w=explore.state,pos=cat.position,now=()=>explore.serverTime;

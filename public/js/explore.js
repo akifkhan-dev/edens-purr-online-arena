@@ -8,7 +8,7 @@ import {validLegend} from './guardian-rules.js';
 import {validFamily} from './town-rules.js';
 import {validStory} from './afterglow.js';
 import {validHaven,crops} from './haven-rules.js';
-import {arcades,validArcade} from './explore-rank.js';
+import {arcades,validArcade,railHatches,chimneyLane} from './explore-rank.js';
 import {validAlbum} from './festival-rules.js';
 import {validLife} from './life-rules.js';
 import {validBook,goods,treasures,doors} from './discovery-rules.js';
@@ -120,9 +120,20 @@ export function previewLayout(w,id) {
   return sample;
 }
 
+// Reserve the walk from the atlas landing point to each gate as well as
+// the gate itself. Bouncy pads and trees vary with the player's arena level.
+const entrances=[...doors,...arcades];
+export function nearEntrance(x,z,padding=0){
+  return entrances.some(g=>{
+    const forward=(z-g.z)*(g.region===4?-1:1);
+    return Math.abs(x-g.x)<5.5+padding&&forward> -3-padding&&forward<10+padding;
+  })||railHatches.some(h=>Math.abs(x-h.x)<3+padding&&z>h.z-6-padding&&z<h.z+3+padding)
+    ||Math.hypot(x-chimneyLane.x,z-chimneyLane.z)<3+padding;
+}
 function exclusions(player) {
   return [...plots.map(p=>({...p,clearance:29})),{x:0,z:-7,clearance:32},player,
-    ...sites,...trail,...arenaTrees,...[...doors,...arcades].map(d=>({...d,clearance:6})),
+    ...sites,...trail,...arenaTrees,...entrances.map(d=>({...d,clearance:6})),
+    ...railHatches.map(h=>({x:h.x,z:h.z-1.5,clearance:6})),
     ...regions.map(({x,z})=>({x,z,clearance:30})),{x:75,z:24,clearance:15}];
 }
 const arenaTrees=Array.from({length:30},(_,i)=>{

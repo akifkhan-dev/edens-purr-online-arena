@@ -1631,3 +1631,39 @@ test('showcase lifts one paw before licking, wipes after licking and eases back 
   assert.equal(previous,0);
   assert.deepEqual(pose(11).motion,pose(33).motion);
 });
+
+test('Arcade and tunnel approaches stay clear of other entrances and their prompts',async()=>{
+  const {railHatches,chimneyLane}=await import('../public/js/explore-rank.js');
+  const {station,gate}=await import('../public/js/willow-art.js');
+  const {nearEntrance,EXPLORE_RADIUS}=await import('../public/js/explore.js');
+  const {zones}=await import('../public/js/district-rules.js');
+  const {walkHeight}=await import('../public/js/relief.js');
+  const gates=[...arcades.map(a=>[a,6]),...doors.map(d=>[d,7])];
+  const all=[...gates,...railHatches.map(h=>[h,2.6]),[chimneyLane,2.8],[station,4],[gate,4],
+    ...zones.map(([x,z])=>[{x,z},7])];
+  for(const [g,r] of gates){
+    const arrival=approach(g);
+    const name=g.name||'Tunnel '+g.region;
+    for(const [other,range] of all){
+      if(g===other)continue;
+      const distance=(x,z)=>Math.hypot(x-other.x,z-other.z);
+      assert.ok(distance(g.x,g.z)>r+range,name+' shares a prompt with '+JSON.stringify(other));
+      const nearestZ=Math.max(Math.min(g.z,arrival.z),Math.min(Math.max(g.z,arrival.z),other.z));
+      assert.ok(distance(g.x,nearestZ)>range+.84,name+' approach blocked by '+JSON.stringify(other));
+    }
+    for(let step=0;step<=9;step++){
+      const x=g.x,z=g.z+step*Math.sign(arrival.z-g.z);
+      assert.ok(nearEntrance(x,z),name+' approach left open to bounce pads and trees');
+      assert.ok(Math.hypot(x,z)<EXPLORE_RADIUS-3,name+' beyond the island rim');
+      assert.equal(walkHeight(x,z),0,name+' on uneven terrain');
+    }
+  }
+  for(const hatch of railHatches){
+    assert.ok(nearEntrance(hatch.x,hatch.z));
+    assert.ok(nearEntrance(hatch.x,hatch.z-3));
+    for(const [g] of gates){
+      // The shed stands behind the hatch. Include its roof and the arch decorations.
+      assert.ok(Math.abs(hatch.x-g.x)>8||Math.abs(hatch.z-3-g.z)>6);
+    }
+  }
+});

@@ -1,7 +1,7 @@
 import {place,batch,hasModel} from './world-models.js';
 import {stats} from './explore-rank.js';
 import {pose,fenceLine,STOREY,stairs} from './island-rules.js';
-import {sites,plots,HOME_SCALE} from './explore.js';
+import {sites,plots,HOME_SCALE,nearEntrance} from './explore.js';
 
 // Build each prop in local coordinates. Repeated shapes share an instanced draw.
 function joinery(T){
@@ -714,7 +714,7 @@ export function sweeper(T,beam,color) {
 }
 
 // Scatter clumps in a repeatable pattern. All flowers share a few draw calls.
-export function meadow(T,radius,colors,simple=false) {
+export function meadow(T,radius,colors,simple=false,exploring=false) {
   const root=new T.Group();
   const {ball,finish}=studio(T,root);
   // Curved drifts with alternating daisies and lavender, and low mossy stones.
@@ -726,6 +726,7 @@ export function meadow(T,radius,colors,simple=false) {
       const x=cx+Math.cos(a)*n*.84-Math.sin(a)*Math.sin(n);
       const z=cz+Math.sin(a)*n*.84+Math.cos(a)*Math.sin(n);
       const h=.32+.11*Math.cos(n*7+j);
+      if(exploring&&nearEntrance(x,z,1))continue;
       if(place(root,n===0||n===1?'small-rock-set':j%2?'lavender-bush':'daisy-patch',x,.035,z,[1.26,h*2.36,1.2],a))continue;
       ball(0x448758,x,.15,z,.54,.23,.43);
       if(n===0||n===1){
@@ -744,6 +745,7 @@ export function meadow(T,radius,colors,simple=false) {
   for(let i=0;i<(simple?56:120);i++) {
     const a=i*2.39996,r=27+((i*37)%97)/97*(radius-30);
     const x=r*Math.cos(a),z=r*Math.sin(a);
+    if(exploring&&nearEntrance(x,z,1))continue;
     if(place(root,i%3?'grass-clump':'daisy-patch',x,.03,z,[1.23,.77,1.15],a))continue;
     for(const side of [-1,1]) ball(0x448758,x+side*.23,.15,z,.12,.39,.13,-side*.65);
     if(i%3===0) {

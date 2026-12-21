@@ -10,7 +10,7 @@ export const eggs=[
   ['Sunstone',-96,46,0xff8051,'Check the west side of the stepped temple.']
 ].map(([name,x,z,color,hint],i)=>({name,x,z,color,hint,y:0}));
 export const trail=[[-80,-45],[-83,-74],[-110,-71],[-119,-38],[-103,-10]].map(([x,z])=>({x,z}));
-export const doors=[[-83,-20],[-83,20],[83,-20],[83,20],[0,-68],[0,66]].map(([x,z],i)=>({x,z,index:i,route:[0,2,1,3,4,5][i],region:[0,5,2,3,1,4][i]}));
+export const doors=[[-83,-20],[-83,20],[94,-18],[83,20],[0,-68],[0,66]].map(([x,z],i)=>({x,z,index:i,route:[0,2,1,3,4,5][i],region:[0,5,2,3,1,4][i]}));
 export const goods=[
   {id:'starwell',name:'Starlight fountain',cost:3},
   {id:'windbells',name:'Prism wind chimes',cost:2},

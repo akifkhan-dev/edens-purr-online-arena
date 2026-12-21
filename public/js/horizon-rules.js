@@ -31,7 +31,7 @@ export function grovePlan(n){
  return {trees,lights};
 }
 export function routine(minute,i){
- const stops=[[-19,20],[-24,9],[-34,9],[-34,23],[-22,23],[-19,20]];
+ const stops=[[-19,20],[-24,9],[-40,27],[-34,23],[-22,23],[-19,20]];
  const times=[350,465,780,985,1175,1235],m=(minute+1440-i*22)%1440;
  const j=times.findIndex(t=>t>m);
  if(j<=0)return {x:-19,z:20,task:'Sleeping'};

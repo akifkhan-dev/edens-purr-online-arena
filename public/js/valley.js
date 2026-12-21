@@ -1,3 +1,4 @@
+import {nearEntrance} from './explore.js';
 import {place,batch} from './world-models.js';
 import {studio} from './island-art.js';
 import {elevation} from './relief.js';
@@ -22,7 +23,7 @@ export function landscape({T,world,low,cat,scene,camera,renderer,quality}){
  cliffs.finish();batch(T,ridge);
  for(let j=0;j<(low?94:340);j++){
    const t=j*2.39996,r=13+(j*43%124),x=Math.cos(t)*r,z=Math.sin(t)*r;
-   if(Math.abs(x)<12&&Math.abs(z+7)<8)continue;
+   if((Math.abs(x)<12&&Math.abs(z+7)<8)||nearEntrance(x,z,1.8))continue;
    if(Math.hypot(x-83,z-45)<23||Math.hypot(x,z-94)<32)continue;
    if(place(garden,['grass-clump','daisy-patch','lavender-bush','small-rock-set','fern'][j%5],
      x,elevation(x,z)+.035,z,[2.5,.57+.11*(j%4),2.4],t))continue;

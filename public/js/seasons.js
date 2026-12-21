@@ -10,7 +10,7 @@ export function seasonsInPlay({T,cat,world,explore,announce,show,audio,low,learn
  const chest=tokenModel(T,world,'magic-chest-glowing',0,1,0,2.3,0xffd455);
  const glow=tokenModel(T,world,'quest-marker-diamond',0,4,0,1.4,0xffea68);
  world.add(bolt,light);
- const shelters=[[-52,-37],[34,29],[49,-81]].map(([x,z],i)=>{
+ const shelters=[[-57,-27],[25,24],[49,-81]].map(([x,z],i)=>{
    const roof=place(world,'gazebo',x,0,z,[9,7,9]);
    if(roof)roof.userData.passable=true;
    const a=place(world,['rabbit','fox','squirrel'][i],x+6,0,z+6,1.45);

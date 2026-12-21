@@ -7,7 +7,7 @@ export function startPoint(r){
 }
 export function approach(door){
   const side=door.region===4?-1:1;
-  return {x:door.x,z:door.z+side*9,yaw:side===1?0:Math.PI,heading:side===1?Math.PI:0,pitch:.38};
+  return {x:door.x,z:door.z+side*9,yaw:side===1?0:Math.PI,heading:side===1?Math.PI:0,pitch:.22};
 }
 
 // A separate scene keeps the island, homes, pickups and field effects out of the course.

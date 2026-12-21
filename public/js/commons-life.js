@@ -13,7 +13,7 @@ export function commonsLife(c){
  const squirrel=put('squirrel',-77,-40,1.2),nut=put('acorn',-71,-42,.53);
  const wings=Array.from({length:8},()=>put('butterfly',0,0,[.65,.3,.65]));
  const residents=[0xd48a55,0x78768e,0xf9dfcf].map(color=>{const g=kitten(T,color);m.add(g);return g;});
- const corners=[['cat-house',-19,18],['potting-bench',-24,6],['market-stall',-34,6],['porch-swing',-34,26]];
+ const corners=[['cat-house',-19,18],['potting-bench',-24,6],['market-stall',-40,24],['porch-swing',-34,26]];
  for(const [name,x,z] of corners)put(name,x,z,3.5);
  const sites=zones.map(([x,z],i)=>put(['apple-tree','snowy-cabin','gazebo','lighthouse-small','crystal-cluster-magic'][i],x+5,z-3,6.5));
  const flowers=new T.Group(),winter=new T.Group();m.add(flowers,winter);

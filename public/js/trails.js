@@ -3,6 +3,7 @@ import {commons} from './commons.js';
 import {newCity,rare,unlocked,citizens,disasters,seasonAlert} from './district-rules.js';
 import {purrington,chase} from './purrington.js';
 import {parks} from './parks.js';
+import {railHatches} from './explore-rank.js';
 import {regions,dist} from './island-rules.js';
 import {freshTrail,validTrail,interval,schedule,quote,reputation,has,events,wares,titles,wheels,rooms,pieces,wallpapers,floors} from './trail-rules.js';
 import {place} from './world-models.js';
@@ -31,8 +32,7 @@ export function islandTrails(ctx){
  const halo=new T.Mesh(new T.TorusGeometry(1.6,.044,6,36),new T.MeshBasicMaterial({color:0xffbc52}));
  halo.rotation.x=Math.PI/2;effects.add(halo);
  const dig=caches.map(q=>place(world,'treasure-chest',q.x,0,q.z,1.4));
- const hatches=[{x:-12,z:3},{x:39,z:23}];
- for(const q of hatches){
+ for(const q of railHatches){
    const g=place(world,'garden-shed',q.x,0,q.z-3,[5,4.2,4]);if(g)g.userData.passable=true;
    place(world,'modular-floor-tile',q.x,0,q.z,[3,.2,3]);
  }
@@ -270,7 +270,7 @@ export function islandTrails(ctx){
      ['Lantern camp','Stay overnight',tents],['Adam & Eve',s().story===4?'Sanctuary':'The star key',()=>start(()=>legends(c))],
      ['Keepsakes','Secret titles',keepsakes],['Join a friend','Enter code',join]
    ]){const b=add(name,fn,'',grid);const sub=document.createElement('small');sub.textContent=hint;b.append(sub);}
-   add('Look for the trapdoors beneath the garden sheds west of home and near the eastern gazebo.');
+   add('Look for the Underbough Railway signs west of home and west of Cat Bowling. The hatch is in front of each shed.');
  }
  el('trail-open').onclick=home;
  function tick(t,dt,sky,moving){
@@ -296,7 +296,7 @@ export function islandTrails(ctx){
    if(ctx.blocked()||p.y>2.5)return false;
    if(beyond.prompt()||park.prompt())return true;
    if(dist(p,merchant.position)<5)ctx.show('Pip · The wandering stall','Browse stall',market);
-   else if(hatches.some(q=>dist(p,q)<2.6))ctx.show('A rail clatters beneath the shed','Open hatch',()=>start(()=>railway(c)));
+   else if(railHatches.some(q=>dist(p,q)<2.6))ctx.show('Underbough Railway','Open hatch',()=>start(()=>railway(c)));
    else if(dist(p,{x:9,z:-2})<2)ctx.show('East door','Cottage annex',()=>estate());
    else{
      const j=caches.findIndex((q,j)=>dig[j]?.visible&&dist(p,q)<3.7);

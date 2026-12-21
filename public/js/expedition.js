@@ -16,7 +16,7 @@ import {navigation} from './navigation.js';
 import {town} from './town.js';
 import {afterglow} from './afterglow.js';
 import {haven} from './haven.js';
-import {arcades,rankPanel} from './explore-rank.js';
+import {arcades,rankPanel,chimneyLane} from './explore-rank.js';
 import {arches,playroom} from './arcade.js';
 import {festival} from './festival.js';
 import {willow} from './willow.js';
@@ -255,7 +255,7 @@ export function expedition({quality,dirLight,limit,T,poseSnapshot,catTypes,scene
     },
     travel:r=>jump(approach(doors.find(d=>d.region===r.id)))});
   const markers=buildMarkers(T,world);
-  const arcadeGates=arches(T,world);
+  const updateArches=arches(T,world);
   const rank=rankPanel(w(),announce);
   const skills=haven({T,cat,world,explore,level:()=>rank.level,socket,sendPose,clear,enter,jump,announce,show,companion:village.companion,current:()=>course});
   const extras=afterglow({T,world,actions,cat,explore,enter,jump,current:()=>course,announce,show,kitten,clear,audio,low,socket,peers,village,scene,renderer,camera,outcome});
@@ -922,7 +922,7 @@ export function expedition({quality,dirLight,limit,T,poseSnapshot,catTypes,scene
     else if(!course&&nearStairs())show('Cottage stairs',up?'Go downstairs':'Go upstairs',takeStairs);
     else if(!course&&trails.prompt()){}
     else if(!course&&seasons.prompt()){}
-    else if(!course&&dist(pos,{x:39,z:-67})<2.8)show('Chimney Lane','Parkour',park);
+    else if(!course&&dist(pos,chimneyLane)<2.8)show('Chimney Lane','Parkour',park);
     else if(!course&&wild.interact()){ /* Field interaction owns the prompt. */ }
     else if(!course&&prize.visible&&dist(prize.position,pos)<3){
       show(crystalName(),'Gather',()=>{
@@ -951,12 +951,10 @@ export function expedition({quality,dirLight,limit,T,poseSnapshot,catTypes,scene
     el('trip-extra').hidden=!extra;
   }
   return {tick,drive:input=>course?.drive?.(input),get camera(){return course?.camera||film.view;},get filming(){return film.active;},get riding(){return course?.ride&&course.guided;},clearStairwell,senses:wild.toggle,get guided(){return !!climb||!!instinct.crossing||!!course?.guided;},get climbing(){return !!climb;},get resting(){return !!rest||this.guided;},get restView(){return rest?.entry?rest.id:null;},get restLift(){return rest?.entry?(rest.id==='sofa'?1.57:rest.id==='bed'?.15:-.32):0;},voice:nav.legend.voice,reflect:borough.reflect,skills,lens:extras.lens,get passage(){return !course&&Math.abs(pos.x-75)<3.6&&pos.z>12&&pos.z<29;},get deep(){return course?.r.id===28;},get perched(){return fair.perched;},get rideHeight(){return fair.rideHeight;},get speed(){return fair.speed*skills.speed*instinct.speed*trails.speed();},release(){poses.release();course?.release?.();},get stage(){return course?.scene;},get returnPose(){return climb?.from||instinct.crossing||course?.returnPose;},get savePoint(){return rest?.entry||pos;},
-    cutAway(lens){
+    cutAway(){
       if(course)return;
-      for(const g of [...secrets.entrances,...markers,...arcadeGates]){
-        if(markers.includes(g)||arcadeGates.includes(g))g.visible=dist(pos,g.position)<55;
-
-      }
+      for(const g of markers)g.visible=dist(pos,g.position)<55;
+      updateArches(camera,pos);
     },
     get upper(){return up;},get active(){return play;},
     stop(){
