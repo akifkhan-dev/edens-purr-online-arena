@@ -11,7 +11,7 @@ export function commonsLife(c){
  };
  const flock=Array.from({length:5},(_,i)=>put('duck',0,0,i?.68:1.48));
  const squirrel=put('squirrel',-77,-40,1.2),nut=put('acorn',-71,-42,.53);
- const wings=Array.from({length:8},()=>put('butterfly',0,0,.6));
+ const wings=Array.from({length:8},()=>put('butterfly',0,0,[.65,.3,.65]));
  const residents=[0xd48a55,0x78768e,0xf9dfcf].map(color=>{const g=kitten(T,color);m.add(g);return g;});
  const corners=[['cat-house',-19,18],['potting-bench',-24,6],['market-stall',-34,6],['porch-swing',-34,26]];
  for(const [name,x,z] of corners)put(name,x,z,3.5);

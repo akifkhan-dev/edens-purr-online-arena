@@ -88,7 +88,7 @@ uniform float cover;
 uniform vec4 strideAngle, lift, look, flick, home, motion, instinct;
 varying vec3 furPos;
 mat2 turn(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-vec3 poseCat(vec3 p) {
+vec3 poseCat(vec3 p,inout vec3 n) {
   vec3 bind=p;
   float front=smoothstep(.065,.16,p.z);
   float side=smoothstep(-.02,.02,p.x);
@@ -124,16 +124,27 @@ vec3 poseCat(vec3 p) {
   p.y-=bow*fore*.147;
   p.z+=bow*leg*front*.052;
   p.y-=leg*front*max(0.,-arm)*.045*bow;
-  // Bend one foreleg about the elbow and draw the wrist towards the muzzle.
-  float paw=motion.z;
-  if(paw>0.){
-    float armMask=front*(1.-side)*(1.-smoothstep(.14,.285,bind.y));
-    float wrist=1.-smoothstep(.04,.183,bind.y);
-    vec3 raised=vec3(bind.x+.042-.039*motion.w,
-      .334+motion.w*.104+(.036-bind.y)*.66,
-      .461-.059*motion.w+(bind.z-.335)*.65);
-    vec3 elbow=vec3(bind.x-.018,.211+.35*(bind.y-.143),bind.z+.034);
-    p=mix(p,mix(elbow,raised,wrist),armMask*paw);
+  // Curl the near foreleg from the toes up. Rotate the paw as one piece
+  // around its wrist, then flex the elbow and swing from the shoulder.
+  if(motion.z>0. && bind.x<0. && bind.z>.235 && bind.y<.255){
+    float limb=(1.-smoothstep(-.026,0.,bind.x))*smoothstep(.235,.292,bind.z);
+    float reach=motion.z*limb*(1.-smoothstep(.154,.255,bind.y));
+    float wipe=motion.w;
+    vec2 wrist=vec2(.061,.327),elbow=vec2(.144,.324),root=vec2(.23,.326);
+    // Roll the pads inward and carry the lighting normals through each bend.
+    mat2 roll=turn(-.82*reach*(1.-smoothstep(.042,.114,bind.y)));
+    mat2 curl=turn((.35+.55*wipe)*reach*(1.-smoothstep(.043,.085,bind.y)));
+    mat2 flex=turn(-1.02*reach*(1.+.42*(1.-motion.z))*(1.-smoothstep(.112,.172,bind.y)));
+    mat2 swing=turn((-1.29-.54*wipe)*reach);
+    vec2 cuff=vec2(-.061,.026);
+    p.xy=cuff+roll*(p.xy-cuff);
+    p.yz=wrist+curl*(p.yz-wrist);
+    p.yz=elbow+flex*(p.yz-elbow);
+    p.yz=root+swing*(p.yz-root);
+    n.xy=roll*n.xy;
+    n.yz=swing*(flex*(curl*n.yz));
+    p.x+=reach*(.033-.056*wipe)*(1.-smoothstep(.062,.184,bind.y));
+    p.z+=reach*(.001+.017*wipe);
   }
   p.z+=.145;p.y-=.31;
   p.xz=turn(.46*flick.x*plume*(1.-max(home.x,max(home.y,home.z))))*p.xz;
@@ -192,16 +203,17 @@ export function showcaseMotion(cat,time){
     h.position.y-=.91*stretch;
     h.position.z+=.094*scale*stretch;
   }else if(lift){
-    const stroke=ease((t-13.3)/.45)*(.5+.5*Math.sin(4.85*(t-13.75)));
+    const stroke=ease((t-13.55)/.37)*ease((16-t)/.35)*(.5+.5*Math.sin(4.85*(t-13.75)));
     const lick=ease((t-10.9)/.3)*ease((13.55-t)/.37)*(.5+.5*Math.sin(10.1*t));
-    h.rotation.x=lift*(.55+.095*lick-.17*stroke);
-    h.rotation.y=-.50*lift;h.rotation.z=lift*(.09-.24*stroke);
-    h.position.y-=.46*lift;
+    h.rotation.x=lift*(.47+.07*lick-.12*stroke);
+    h.rotation.y=-.43*lift;h.rotation.z=lift*(.04-.17*stroke);
+    h.position.y-=.445*lift;
     cat.eyeGroup.scale.y*=1-.9*lift;
     cat.motion=[0,0,lift,stroke];
     cat.tongue.visible=lick>.08;
-    cat.tongue.position.set(.063,-.35-.055*lick,.815+.044*lick);
-    cat.tongue.scale.set(.073,.032,.105*lick);
+    cat.tongue.position.set(.078,-.288-.012*lick,.847+.051*lick);
+    cat.tongue.rotation.set(.32,-.24,0);
+    cat.tongue.scale.set(.064,.034,.135*lick);
   }
 }
 
@@ -212,7 +224,9 @@ function coatShader(T,material,breed,palette){
  material.customProgramCacheKey=()=>'maine-coon-v1';
  material.onBeforeCompile=s=>{
    Object.assign(s.uniforms,u);
-   s.vertexShader=poseShader+'\n'+s.vertexShader.replace('#include <begin_vertex>','furPos=position;vec3 transformed=poseCat(position);');
+   s.vertexShader=poseShader+'\n'+s.vertexShader
+     .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n vec3 posedCat=poseCat(position,objectNormal);')
+     .replace('#include <begin_vertex>','furPos=position;vec3 transformed=posedCat;');
    s.fragmentShader=`
  varying vec3 furPos;
  uniform int breed;

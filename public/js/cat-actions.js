@@ -14,9 +14,12 @@ export const species=[
 function butterfly(T,[name,top,bottom,w,h],i){
   const root=new T.Group();
   root.name=name;
-  const wings=tokenModel(T,root,'butterfly',0,0,0,2.6*w,top);
+  // Size by wingspan. Leave the outer pivot free for flapping and catching.
+  const wings=tokenModel(T,root,'butterfly',0,0,0,.9*w,top);
   if(wings){wings.scale.z=h;return root;}
-  const {ball,finish}=studio(T,root);
+  const fallback=new T.Group();root.add(fallback);
+  fallback.scale.setScalar(.9/2.6);
+  const {ball,finish}=studio(T,fallback);
   for(const side of [-1,1]){
     ball(0x382442,side*.6*w,.25,0,.67*w,.53*h,.095,side*.72);
     ball(top,side*.6*w,.25,.01,.59*w,.45*h,.12,side*.72);

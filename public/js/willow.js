@@ -1,15 +1,27 @@
 import {dominant,greetings} from './immersion-rules.js';
 import {recordVisit} from './crossing-rules.js';
-import {place} from './world-models.js';
-import {tokenModel} from './world-models.js';
+import {place,tokenModel} from './world-models.js';
 import {formation} from './town-rules.js';
 import {walkHeight} from './relief.js';
 import {friends,shards,bit,count,freshLife} from './life-rules.js';
 import {studio} from './island-art.js';
 import {HOME_SCALE,edgeDistance,regions,dist,pack,pose} from './island-rules.js';
 import {visibleLayout} from './explore.js';
-import {buddy,station,gate,town,seventh,gathering,archive} from './willow-art.js';
+import {buddy,station,gate,town,seventh,gathering,archive,label} from './willow-art.js';
 const el=id=>document.getElementById(id);
+
+// Keep Nyx at a landmark. Only the paw prints follow the player.
+const stops=shards.map(a=>{
+  // Wait west of the arch to keep the Candyland key accessible.
+  if(a.i===1)return {x:a.x-5,z:a.z+5,target:a};
+  const r=regions[a.i],k=5.6/dist(a,r);
+  return {x:a.x+k*(r.x-a.x),z:a.z+k*(r.z-a.z),target:a};
+});
+const crossingStop={x:gate.x-5,z:gate.z-3,target:gate};
+export function nyxStop(pos,fragments,active){
+  return stops.find(({target:a})=>!bit(fragments,a.i)&&dist(pos,a)<(active===2?45:15))
+    ??(fragments===63||active===5?crossingStop:null);
+}
 export function willow({learn,fair,T,world,actors,cat,explore,enter,leave,current,clear,show,kitten,socket,announce,renderer,camera,scene,travel,up,soak}){
   const w=explore.state,pos=cat.position,s=w.life??=freshLife();
   const ui=el('life-dialog'),body=el('life-content'),has=id=>w.owned.includes(id)&&!w.hidden.includes(id);
@@ -247,6 +259,9 @@ export function willow({learn,fair,T,world,actors,cat,explore,enter,leave,curren
   for(let i=0;i<7;i++)props.ball(0x459544,6+Math.sin(i),.59,-42+Math.cos(i),.39,.81,.29);
   props.finish();
   const nyx=kitten(T,0x271e33);world.add(nyx);
+  nyx.name='Nyx';
+  label(T,nyx,'Nyx',2.7).position.set(0,2.42,0);
+  let stop;
   const trail=Array.from({length:8},()=>{const g=new T.Group(),k=studio(T,g);world.add(g);
     k.ball(0x89ffed,0,0,0,.29,.05,.26);for(const x of [-.25,0,.25])k.ball(0x89ffed,x,.01,.36,.1,.06,.12);k.finish();return g;});
   let walk=0,herbAt=0;
@@ -291,15 +306,22 @@ export function willow({learn,fair,T,world,actors,cat,explore,enter,leave,curren
     }
     mantle.visible=!!s.halo;mantle.position.copy(pos);mantle.rotation.y=t;
     if(stage)return;
-    const target=shards.find(a=>!bit(s.fragments,a.i)&&dist(pos,a)<(active===2?45:15))||
-      (s.fragments===63||active===5?gate:null);
-    nyx.visible=!!target&&dist(pos,target)>5;
-    if(target){
-      const len=dist(pos,target)||1;
-      const place=(g,n)=>g.position.set(pos.x+(target.x-pos.x)*n,.19,pos.z+(target.z-pos.z)*n);
-      place(nyx,Math.min(.81,8/len));nyx.rotation.y=Math.atan2(pos.x-target.x,pos.z-target.z);
-      trail.forEach((g,i)=>{g.visible=len>4;place(g,(i+1)*.11);g.position.y=.14+.04*Math.sin(t*5-i);});
-    }else trail.forEach(g=>g.visible=false);
+    stop=nyxStop(pos,s.fragments,active);
+    nyx.visible=!!stop&&dist(pos,stop)<48;
+    if(nyx.visible){
+      nyx.position.set(stop.x,walkHeight(stop.x,stop.z)+.03,stop.z);
+      const angle=Math.atan2(pos.x-stop.x,pos.z-stop.z)-nyx.rotation.y;
+      nyx.rotation.y+=Math.atan2(Math.sin(angle),Math.cos(angle))*Math.min(1,dt*6);
+    }
+    const target=stop?.target;
+    const len=target?dist(pos,target):0;
+    trail.forEach((g,i)=>{
+      g.visible=len>4;
+      if(!g.visible)return;
+      const k=(i+1)*.11,x=pos.x+(target.x-pos.x)*k,z=pos.z+(target.z-pos.z)*k;
+      g.position.set(x,walkHeight(x,z,pos.y)+.14+.04*Math.sin(t*5-i),z);
+      g.rotation.y=Math.atan2(target.x-pos.x,target.z-pos.z);
+    });
   }
   function interact(t){
     const f=friends.find(f=>!denied(f.i)&&!bit(s.adopted,f.i)&&dist(pos,f)<3.5);
@@ -326,6 +348,15 @@ export function willow({learn,fair,T,world,actors,cat,explore,enter,leave,curren
         if(s.fragments!==63)return story();
         if(!s.chapter&&!change({chapter:1}))return;
         enter(null,seventh(T,kitten,pos,show,ending));
+      });return true;
+    }
+    if(nyx.visible&&stop&&dist(pos,stop)<3.6){
+      show('Nyx · Keeper of the crossing','Talk',()=>{
+        page('Nyx · Keeper of the crossing');
+        if(stop.target!==gate)add('“See the gold stone over the blue pedestal? Follow my glowing paw prints and read its inscription.”');
+        else if(s.fragments===63)add('“You found all six fragments. Step inside the stone ring to cross to the Seventh Island.”');
+        else add('“Wisp found the crossing. The ring will open when you’ve read all six inscriptions.”');
+        add('Stone journal · '+count(s.fragments)+'/6',story);
       });return true;
     }
     if(has('pool')&&dist(pos,{x:-10*HOME_SCALE,z:-7})<4.5){

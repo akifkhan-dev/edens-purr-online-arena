@@ -3543,9 +3543,14 @@
                 const hat=CAT_HATS.find(o=>o.id===this.hatKey);
                 // Fit the brim to the skull between the ears, in the moving head's local frame.
                 const brim={crown:.38,sakura:.42,frog:.36,halo:.41,sprout:.38,tiara:.34,
-                    beret:.42,nightcap:.36,kitsune:.36,unicorn:.26,chef:.37};
+                    beret:.42,nightcap:.36,kitsune:.36,unicorn:.052,chef:.37};
                 this.hatMesh=hat?.model?place(head,hat.model,0,this.maine?brim[hat.id]:.69,
                     this.maine?(hat.id==='frog'?.09:-.045):-.11,[hat.width,1.9,hat.width]):null;
+                // The Viking shell has a deep rear skirt and a raised front band.
+                if(this.maine&&hat?.model==='viking-helmet'&&this.hatMesh){
+                    this.hatMesh.rotation.x=.112;
+                    this.hatMesh.position.z=-.115;
+                }
                 const relic=CAT_OUTFITS.find(o=>o.id===this.outfitKey);
                 this.relic=relic?.model?place(this.visualGroup,relic.model,1.08,1.96,-.4,[.69,.81,.69]):null;
                 if(this.accessory==='bow')place(head,'heart-pickup',-.59,.18,.46,[.62,.62,.4]);

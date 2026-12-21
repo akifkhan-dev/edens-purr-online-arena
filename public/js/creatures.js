@@ -86,7 +86,8 @@ export function walkingAnimal(model){
 function companion(T,id){
   const g=new T.Group(),body=new T.Group();g.add(body);
   const height=[1.31,1.26,1.18,.72,1.26,.88][id];
-  const model=place(body,companionModels[id],0,0,0,[1.84,height,1.96],id===1?Math.PI*.29:id===2?-.65:id===3?-1.45:0);
+  const fit=id===5?[1.05,height,1.05]:[1.84,height,1.96];
+  const model=place(body,companionModels[id],0,0,0,fit,id===1?Math.PI*.29:id===2?-.65:id===3?-1.45:0);
   if(!model)return null;
   g.name=companionModels[id];
   const {step,flutter}=limbMotion(model,id);

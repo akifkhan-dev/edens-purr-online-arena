@@ -1578,3 +1578,56 @@ test('round trees let the camera look past a corner outside the real trunk',asyn
  assert.equal(clip({x:1.2,y:1,z:3},{x:1.2,y:1,z:1.1},b),1);
  assert.ok(clip({x:0,y:1,z:3},{x:0,y:1,z:-3},b)<.4);
 });
+
+test('Nyx waits at each clue, keeps the cave key clear and leads to the crossing',async()=>{
+  const {nyxStop}=await import('../public/js/willow.js');
+  const {shards}=await import('../public/js/life-rules.js');
+  const {dist}=await import('../public/js/island-rules.js');
+  const {gate}=await import('../public/js/willow-art.js');
+  const {voyages}=await import('../public/js/voyages.js');
+  for(const a of shards){
+    const start=nyxStop(a,0,-1);
+    assert.equal(start.target,a);
+    assert.ok(dist(start,a)>3.2);
+    for(const v of voyages)assert.ok(dist(start,v)>3.8);
+    for(const step of [4,2,1,0]){
+      const from={x:start.x+step,z:start.z};
+      assert.deepEqual(nyxStop(from,0,-1),start);
+    }
+    assert.equal(nyxStop(a,1<<a.i,-1),null);
+  }
+  assert.equal(nyxStop(gate,0,-1),null);
+  const keeper=nyxStop(gate,63,-1);
+  assert.equal(keeper.target,gate);
+  assert.ok(dist(keeper,gate)>4);
+  assert.deepEqual(nyxStop({x:0,z:0},0,5),keeper);
+  assert.deepEqual(nyxStop({x:0,z:45},63,-1),keeper);
+});
+
+test('showcase lifts one paw before licking, wipes after licking and eases back to idle',async()=>{
+  const {showcaseMotion}=await import('../public/js/maine-coon.js');
+  const pose=time=>{
+    const cat={headGroup:{rotation:{},position:{y:2.42}},eyeGroup:{scale:{y:1}},
+      tongue:{visible:false,position:{set(){}},rotation:{set(){}},scale:{set(){}}}};
+    showcaseMotion(cat,time);
+    return cat;
+  };
+  let licks=0,wipes=0,previous=0;
+  for(let frame=600;frame<=1020;frame++){
+    const c=pose(frame/60);
+    const [bow,,lift,wipe]=c.motion||[0,0,0,0];
+    assert.equal(bow,0);
+    assert.ok(Math.abs(previous-lift)<.04);
+    if(c.tongue.visible){
+      assert.equal(lift,1);
+      assert.equal(wipe,0);
+      assert.equal(wipes,0);
+      licks++;
+    }
+    if(wipe>.9)wipes++;
+    previous=lift;
+  }
+  assert.ok(licks>20&&wipes>10);
+  assert.equal(previous,0);
+  assert.deepEqual(pose(11).motion,pose(33).motion);
+});

@@ -81,6 +81,7 @@ export function gallery(T,album,open){
     ][category];
     const index=id-exhibits.findIndex(e=>e.category===category);
     const g=tokenModel(T,floor,choices[index%choices.length],x,2.7,z,2.1,[gold,mint,rose,0x51badc,0x9949ff][id%5])||model(T,floor,x,2.7,z,k=>specimen(k,category,[gold,mint,rose,0x51badc,0x9949ff][id%5],id-(exhibits.length-8)));
+    if(category===1)g.scale.setScalar(.5);
     cases.set(id,g);return g;
   }
   finish();
