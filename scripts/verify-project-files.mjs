@@ -54,6 +54,7 @@ const REQUIRED_FILES = [
   'scripts/verify-project-files.mjs',
   'src/config/catalog.js',
   'src/db/database.js',
+  'src/db/supabase-root-2021.crt',
   'src/db/migrate.js',
   'src/db/migrations/001_initial_schema.sql',
   'src/middleware/security.js',

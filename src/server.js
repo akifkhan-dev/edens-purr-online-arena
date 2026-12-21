@@ -37,6 +37,7 @@ export async function createEdenServer() {
   await db.init();
 
   const app = express();
+  if (process.env.RENDER === 'true') app.set('trust proxy', 1);
   const httpServer = http.createServer(app);
 
   app.use(

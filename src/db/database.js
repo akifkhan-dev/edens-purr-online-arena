@@ -17,6 +17,25 @@ import {
 const { Pool } = pg;
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+export function databaseOptions(rawUrl) {
+  const url = new URL(rawUrl);
+  const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+  if (url.hostname.endsWith('.pooler.supabase.com')) {
+    // pg parses TLS parameters from the URL before constructing the client.
+    url.searchParams.set('sslmode', 'verify-full');
+    if (!url.searchParams.has('sslrootcert')) {
+      url.searchParams.set('sslrootcert', path.join(__dirname, 'supabase-root-2021.crt'));
+    }
+  }
+  return {
+    connectionString: url.href,
+    ssl: local ? false : { rejectUnauthorized: true },
+    max: 15,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 12000
+  };
+}
+
 class DatabaseRepository {
   constructor() {
     this.pool = null;
@@ -39,14 +58,8 @@ class DatabaseRepository {
     const isProd = !process.env.NODE_TEST_CONTEXT && process.env.NODE_ENV === 'production';
 
     if (dbUrl && !dbUrl.includes('your_project_ref')) {
-      this.pool = new Pool({
-        connectionString: dbUrl,
-        ssl: dbUrl.includes('localhost') || dbUrl.includes('127.0.0.1')
-          ? false
-          : { rejectUnauthorized: false },
-        max: 15,
-        idleTimeoutMillis: 30000
-      });
+      this.pool = new Pool(databaseOptions(dbUrl));
+      this.pool.on('error', err => console.warn('[DB] Idle connection closed', err.code));
       await this.runMigrations();
       this.usePostgres = true;
       console.log('[DB] Connected to PostgreSQL and verified schema migrations.');

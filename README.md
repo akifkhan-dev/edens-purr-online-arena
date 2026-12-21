@@ -287,6 +287,8 @@ Three boops in one round eliminate a player. Ten seconds idle triggers a ten-sec
 
 ## Saves and deployment
 
+For a Supabase session pooler use port 5432 with a dedicated login whose search path contains only the private game schema. The login needs permission to create and update its own tables there. The server checks the pooler hostname and certificate using [Supabase Root 2021 CA](https://supabase-downloads.s3-ap-southeast-1.amazonaws.com/prod/ssl/prod-ca-2021.crt) in `src/db/supabase-root-2021.crt`. This is a public CA certificate. Check [Supabase SSL settings](https://supabase.com/docs/guides/platform/ssl-enforcement) before certificate rotation. You can specify a replacement CA file with `sslrootcert` in the database URL. Render supplies the external HTTPS URL at startup for `PUBLIC_ORIGIN`.
+
 - Guest profiles follow the browser’s session cookie. Reconnect within 15 seconds by default to resume an active online match. A room only exists while its server process is running. Saved levels, wallet balances, knockouts, artifact unlocks and settings persist across restarts. A server restart ends the live match without a quit penalty.
 - Local development without a database stores profiles in `.data/arena.json`. Keep this folder private and use one server process. Automated tests use isolated data. Static practice uses separate browser storage.
 - Deploy the root as one Node web service with `npm ci` and `npm start`. Set `NODE_ENV=production`, a stable random `SESSION_SECRET`, `DATABASE_URL` for PostgreSQL, and `PUBLIC_ORIGIN` to the HTTPS origin. The included Render configuration uses `/api/health`. The schema initializes at startup. Keep the secret stable so guest sessions remain valid. Keep real credentials out of Git.

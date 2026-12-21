@@ -2,6 +2,21 @@ import { describe, it, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import { io as createSocketClient } from 'socket.io-client';
 import { createEdenServer } from '../src/server.js';
+import { databaseOptions } from '../src/db/database.js';
+import pg from 'pg';
+import { X509Certificate } from 'node:crypto';
+
+it('uses verified Supabase TLS and keeps the CA scoped to pooler connections', () => {
+  const config = databaseOptions('postgresql://user@aws-1-ap-south-1.pooler.supabase.com:5432/postgres?sslmode=verify-full');
+  const client = new pg.Client(config);
+  assert.equal(new URL(config.connectionString).searchParams.get('sslmode'), 'verify-full');
+  assert.notEqual(client.ssl.rejectUnauthorized, false);
+  const ca = new X509Certificate(client.ssl.ca);
+  assert.ok(ca.ca);
+  assert.match(ca.subject, /Supabase Root 2021 CA/);
+  assert.equal(databaseOptions('postgresql://localhost/postgres').ssl, false);
+  assert.deepEqual(databaseOptions('postgresql://localhost@example.org/postgres').ssl, {rejectUnauthorized: true});
+});
 
 let serverInstance = null;
 let ioInstance = null;
