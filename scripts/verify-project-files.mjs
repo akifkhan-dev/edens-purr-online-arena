@@ -2,6 +2,10 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const REQUIRED_FILES = [
+  'public/manifest.webmanifest','public/eden-180.png','public/eden-192.png','public/eden-512.png',
+  'public/sw.js','public/offline.html','public/admin.html','public/support.css',
+  'public/js/admin.js','public/js/support.js','public/js/support-api.js',
+  'src/db/migrations/008_support.sql','src/support.js','tests/support.test.mjs',
   'public/js/commons-life.js',
   'public/js/horizon-rules.js',
   'public/js/horizon-worlds.js',

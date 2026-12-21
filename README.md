@@ -15,6 +15,19 @@ Open [localhost on port 3000](http://localhost:3000). For a multiplayer check, o
 
 The repository and ZIP contain the runnable project. No unpacking script is needed. The Node server serves `public/index.html`. The root HTML entry is for a static host and opens practice mode. A static host cannot run the multiplayer server. The browser needs WebGL. The game bundles Three.js, compiled utility styles and inline SVG controls. Google Fonts is optional.
 
+## Help, reports and installation
+
+Open **Help & install** on the main menu. You can also use **F8**, the Arena report button, the Explore menu or the startup graphics warning. Describe the issue in 8–1200 characters. Your profile, mode and category are included. You can optionally include viewport size, touch capability and standalone app mode. No screenshot, private save or full device log is attached. **My reports** shows your ten latest submissions and their current status. You can file up to five reports per hour per profile.
+
+For the standalone app, open **Help & install → Install** over HTTPS. Confirm the browser prompt or follow the browser menu instructions. The game needs an internet connection at startup. The service worker stores only the reconnect page and its icon. It never stores sessions, account data, reports, cloud slots or builds.
+
+## Admin dashboard
+
+1. Use **Cloud saves** to sign in with Google and copy the public friend code shown there. Keep recovery keys private.
+2. Set the server variable `EDEN_ADMIN_CODE` to that exact code. Restart the service. Leave it empty to disable administration. A friend code identifies a player and never acts as a password.
+3. In the same browser, open **Help & install → My reports → Admin dashboard** or visit `/admin.html`. Sessions from before migration 008 and sessions created via recovery must sign out and back in with Google. Sync saves before switching profiles.
+4. Review, resolve or reopen reports. Search players by name or code. Pause multiplayer on one profile for 1 hour, 24 hours or 7 days, or restore it early. Each action requires a reason and appears in the action log. Pauses disconnect live sockets and block joins until expiry. Players retain saves and can send reports. Reload to rejoin after a pause.
+
 ## Maine Coon cats
 
 Choose a cat in **My cat & settings**. Sterling, Patches, Honey, Cocoa, Snowdrop, Tigerlily, Marmalade and Eclipse share one Maine Coon model. The profile name stays independent of the coat. Existing profile keys and unlocks are preserved.
@@ -96,7 +109,7 @@ Google sign-in is optional. In [Google Auth Platform](https://console.cloud.goog
 
 Open **Cloud saves → Sign in with Google**. First sign-in links the current guest. An existing Google identity switches to its original cat without merging wallets or worlds. Before switching, keep a recovery key for any guest you want to revisit. **Sign out** revokes this browser's server session. The game stores the provider's account identifier. It does not store Google passwords, email addresses or Google ID tokens.
 
-The server runs migrations through 007 on startup. Production requires PostgreSQL, a private session secret, HTTPS and the exact public site origin. A single running server hosts the live gatherings. Ongoing activities end at restart. Profile backups, neighbourhoods and trading persist separately.
+The server runs migrations through 008 on startup. Production requires PostgreSQL, a private session secret, HTTPS and the exact public site origin. A single running server hosts the live gatherings. Ongoing activities end at restart. Profile backups, neighbourhoods and trading persist separately.
 
 ### Immersion in Explore
 

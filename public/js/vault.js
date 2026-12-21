@@ -86,6 +86,13 @@ export function vaultPanel(refresh,active){
    el('sync-enable').checked=sync.enabled();
    el('sync-now').disabled=!sync.enabled();
    accountPanel(el('account-panel'),profile,notice);
+   el('public-code').value=profile.friendCode||'';
+   el('copy-public-code').textContent='Copy code';
+   el('copy-public-code').onclick=async()=>{
+     const code=el('public-code'),button=el('copy-public-code');
+     try{await navigator.clipboard.writeText(code.value);button.textContent='Copied!'}
+     catch{code.focus();code.select();button.textContent='Code selected'}
+   };
    el('cloud-open').scrollIntoView({block:'start'});
    list().then(()=>{if(open)el('cloud-open').scrollIntoView({block:'start'});});
  }

@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Admin dashboard · Eden’s Purr</title>
+<link rel="icon" href="/eden-192.png"><link rel="stylesheet" href="/support.css">
+<script type="module" src="/js/admin.js"></script></head>
+<body class="support"><main>
+<header><img src="/eden-192.png" width="54" height="54" alt=""><div><small>Eden’s Purr</small><h1>Admin dashboard</h1></div>
+<a id="admin-home" href="/">Game</a></header>
+<output id="feedback" role="status">Checking access…</output>
+<section id="desk" hidden>
+<div id="stats"></div>
+<nav aria-label="Manage"><button data-op="reports">Reports</button><button data-op="players">Players</button><button data-op="history">Action log</button></nav>
+<form id="tools" class="bar">
+<select id="status" aria-label="Report status"><option>All</option><option>Open</option><option>Reviewing</option><option>Resolved</option></select>
+<select id="filter" aria-label="Player filter"><option>All</option><option>Online</option><option>Paused</option></select>
+<input id="query" aria-label="Find player" type="search" maxlength="32" placeholder="Player name or friend code">
+<button class="primary" id="refresh">Refresh</button></form>
+<div id="rows"></div><div id="pages"><button id="previous">Previous</button><span id="page"></span><button id="next">Next</button></div>
+</section>
+<dialog id="change" aria-labelledby="change-title"><form id="action">
+<h2 id="change-title">Manage multiplayer</h2><b id="target"></b>
+<p id="explanation"></p>
+<label id="duration">Pause for<select id="hours"><option value="1">1 hour</option><option value="24">24 hours</option><option value="168">7 days</option></select></label>
+<label>Reason for the action<textarea id="reason" required minlength="4" maxlength="200" rows="3" placeholder="Recorded in the private action log"></textarea></label>
+<div class="bar"><button type="button" id="cancel">Cancel</button><button class="primary" id="apply">Confirm</button></div>
+<output role="status" id="action-error"></output></form></dialog>
+</main></body></html>

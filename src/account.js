@@ -25,7 +25,7 @@ async function exchange(db,guest,oldHash,subject,nextHash){
       if(user.accountType!=='guest')return null;
       owner=[...db.memory.users.values()].find(u=>u.googleSubject===subject)?.id;
       if(!owner){owner=guest;user.googleSubject=subject;user.accountType='registered';}
-      db.memory.sessions.set(nextHash,{userId:owner,expiresAt:new Date(Date.now()+90*86400000)});
+      db.memory.sessions.set(nextHash,{userId:owner,googleVerified:true,expiresAt:new Date(Date.now()+90*86400000)});
     }
     db.memory.sessions.delete(oldHash);
     return owner||true;
@@ -42,7 +42,7 @@ async function exchange(db,guest,oldHash,subject,nextHash){
       const prior=await c.query('SELECT id FROM users WHERE google_subject=$1',[subject]);
       owner=prior.rows[0]?.id||guest;
       if(owner===guest)await c.query("UPDATE users SET account_type='registered',google_subject=$1 WHERE id=$2",[subject,guest]);
-      await c.query("INSERT INTO auth_sessions(token_hash,user_id,expires_at) VALUES($1,$2,now()+interval '90 days')",[nextHash,owner]);
+      await c.query("INSERT INTO auth_sessions(token_hash,user_id,expires_at,google_verified) VALUES($1,$2,now()+interval '90 days',true)",[nextHash,owner]);
     }
     await c.query('COMMIT');
     return owner||true;

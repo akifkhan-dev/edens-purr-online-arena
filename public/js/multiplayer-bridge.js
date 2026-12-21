@@ -26,7 +26,7 @@ export class EdensPurrMultiplayerBridge {
       const data = await res.json();
       if (data.profile) {
         window.dispatchEvent(new CustomEvent('eden-profile',{detail:{
-          id:data.profile.userId,registered:data.profile.accountType==='registered',google:data.googleEnabled
+          id:data.profile.userId,friendCode:data.profile.friendCode,registered:data.profile.accountType==='registered',google:data.googleEnabled
         }}));
         this.hooks.applyServerProfile(data.profile, data.regions);
         return true;
@@ -90,7 +90,12 @@ export class EdensPurrMultiplayerBridge {
       reconnectionAttempts: Infinity
     });
 
-    this.socket.on('connect_error', () => this.hooks.onConnectionStatusChange(false));
+    const paused=until=>window.dispatchEvent(new CustomEvent('eden-paused',{detail:until}));
+    this.socket.on('support:pause',paused);
+    this.socket.on('connect_error', error=>{
+      this.hooks.onConnectionStatusChange(false);
+      if(error.data?.until)paused(error.data.until);
+    });
     this.socket.on('disconnect', () => {
       this.connected = false;
       this.hooks.onConnectionStatusChange?.(false);

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+ <defs>
+  <linearGradient id="sky" x2=".4" y2="1"><stop stop-color="#62d6c9"/><stop offset="1" stop-color="#10736f"/></linearGradient>
+  <linearGradient id="fur" x2="0" y2="1"><stop stop-color="#afa1c9"/><stop offset="1" stop-color="#716592"/></linearGradient>
+  <path id="sparkle" d="M0-24Q3-3 19 0Q3 3 0 24Q-3 3-19 0Q-3-3 0-24"/>
+  <g id="eye"><ellipse rx="27" ry="32" fill="#352848"/><circle cx="-8" cy="-12" r="9" fill="white"/><circle cx="10" cy="10" r="4" fill="#ffdda8"/></g>
+ </defs>
+ <rect width="512" height="512" fill="url(#sky)"/>
+ <circle cx="256" cy="260" r="218" fill="#fcffff" opacity=".12"/>
+ <g fill="#fff2ad"><use href="#sparkle" x="87" y="106"/><use href="#sparkle" x="417" y="254"/><use href="#sparkle" x="91" y="345"/></g>
+ <path fill="#135361" opacity=".52" d="M111 251Q78 54 161 135L209 185H303Q422 45 401 249Q485 438 256 448Q27 437 111 251"/>
+ <path fill="url(#fur)" stroke="#403152" stroke-width="12" stroke-linejoin="round" d="M115 225Q92 80 137 115L210 170Q256 157 302 170L375 115Q420 81 397 225L424 264L407 268Q442 337 383 370Q349 413 256 415Q163 413 129 370Q70 337 105 268L88 264Z"/>
+ <path fill="#ffb4b9" d="M140 149L186 187L142 212ZM372 149L326 187L370 212Z"/>
+ <path fill="#574874" d="M222 171L230 203Q237 217 242 200L246 168H266L270 200Q277 217 282 201L290 171Q256 162 222 171"/>
+ <path fill="#fff7e6" d="M121 327Q155 294 194 313Q240 320 256 240Q272 320 318 313Q357 294 391 327Q353 406 256 409Q159 406 121 327"/>
+ <g fill="#fdacb3"><ellipse cx="148" cy="309" rx="23" ry="11"/><ellipse cx="364" cy="309" rx="23" ry="11"/></g>
+ <use href="#eye" x="183" y="273"/><use href="#eye" x="329" y="273"/>
+ <path fill="#e47d90" stroke="#433451" stroke-width="7" d="M241 312Q256 303 271 312Q274 319 256 330Q238 319 241 312Z"/>
+ <path d="M222 334Q240 354 256 331Q272 354 290 334M146 328L83 319M149 344L93 357M366 328L429 319M363 344L419 357" fill="none" stroke="#433451" stroke-width="8" stroke-linecap="round"/>
+ <path fill="#ffe291" stroke="#704358" stroke-linejoin="round" stroke-width="8" d="M211 161L190 99L234 122L256 75L278 122L322 99L301 161Q256 151 211 161Z"/>
+ <circle cx="256" cy="132" r="10" fill="#fa797d"/>
+</svg>

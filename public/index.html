@@ -5,6 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <link rel="preload" href="./maine-coon.glb" as="fetch" crossorigin fetchpriority="high">
     <link rel="preload" href="./vendor/three.min.js" as="script">
+    <meta name="theme-color" content="#147971">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/eden-192.png">
+    <link rel="apple-touch-icon" href="/eden-180.png">
+    <script type="module" src="./js/support.js"></script>
     <title>Eden's Purr — Global 3D Anime Cat Arena</title>
     <style>
         :root {
@@ -412,6 +417,7 @@
     <link rel="stylesheet" href="./twilight.css">
     <link rel="stylesheet" href="./phone.css">
 <link rel="stylesheet" href="./horizon.css">
+    <link rel="stylesheet" href="./support.css">
 </head>
 <body>
     <section id="welcome" aria-label="Welcome to Eden's Purr Gaming" role="status">
@@ -578,9 +584,32 @@
     <!-- ===================================================================== -->
     <!-- MAIN IN-GAME HUD OVERLAY -->
     <!-- ===================================================================== -->
+    <dialog id="help-center" class="support" aria-labelledby="help-title">
+      <header><img src="/eden-192.png" width="46" height="46" alt=""><div><small>Eden’s Purr</small><h2 id="help-title">Help &amp; install</h2></div>
+        <button id="help-close" aria-label="Close help">×</button></header>
+      <nav aria-label="Help options"><button data-help="report">Report a bug</button><button data-help="mine">My reports</button><button data-help="install">Install</button></nav>
+      <form id="bug-form">
+        <label>What went wrong?<select id="bug-category">
+          <option>Gameplay</option><option>Graphics</option><option>Controls</option><option>Multiplayer</option><option>Saves</option><option>Other</option>
+        </select></label>
+        <label>What happened?<textarea id="bug-text" rows="4" minlength="8" maxlength="1200" required placeholder="What did you do, what happened and what did you expect?"></textarea></label>
+        <p id="bug-privacy">Your player name, friend code and current game mode are included. Keep passwords, recovery keys and personal details out of your report.</p>
+        <label class="check"><input type="checkbox" id="bug-diag">Include screen size, touch and app mode</label>
+        <button class="primary">Send report</button>
+      </form>
+      <section id="my-reports" hidden><div id="report-list"></div>
+        <button id="refresh-reports">Refresh</button> <a href="/admin.html" id="admin-link" hidden target="_blank" rel="noopener">Admin dashboard</a></section>
+      <section id="install-pane" hidden><h3>Keep your island close</h3>
+        <p>Open Eden’s Purr in its own window from your home screen or desktop. You’ll need internet to start playing.</p>
+        <button class="primary" id="install-eden" hidden>Install Eden’s Purr</button>
+        <p id="install-guide"></p>
+      </section>
+      <output role="status" id="help-note"></output>
+    </dialog>
+    <aside id="pause-note" role="status" hidden><span></span> <button aria-label="Dismiss">×</button></aside>
     <dialog id="graphics-help" class="eden-window" aria-labelledby="graphics-title">
       <h2 id="graphics-title">3D view unavailable</h2>
-      <p id="graphics-message"></p>
+      <p id="graphics-message"></p><button class="club-action" data-help-open="report">Report a bug</button>
       <button class="club-action" onclick="location.reload()">Reload game</button>
     </dialog>
     <div id="streak-meter" hidden><span></span><i></i></div>
@@ -623,6 +652,7 @@
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4H4v16h6M9 12h12m-5-5 5 5-5 5"/></svg>
                             <span class="hidden lg:inline">Main Menu</span>
                         </button>
+                        <button data-help-open="report" class="cozy-glass pill-btn rounded-2xl p-2 text-[#5c4338] flex items-center justify-center" title="Report a bug (F8)" aria-label="Report a bug"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 .01 0M12 8v5m0 3v.5"/></svg></button>
                         <button id="btn-snap-postcard" aria-label="Take postcard" class="cozy-glass pill-btn rounded-2xl p-2 text-[#5c4338] hover:text-pink-600 flex items-center justify-center" title="Snap Souvenir Postcard">
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
                         </button>
@@ -775,6 +805,7 @@
       <button id="cloud-open">Cloud saves &amp; account recovery</button>
       <section id="sync-options" hidden aria-label="Cloud settings">
         <div id="account-panel"></div>
+        <div id="friend-copy"><label>Friend code <input aria-label="Your public friend code" readonly id="public-code"></label><button id="copy-public-code" type="button">Copy code</button></div>
         <label><input type="checkbox" id="sync-enable"> Automatically sync on this device</label>
         <p>Sync all three Explore slots, including saved photos. Changes upload during play and when you save and exit. If both copies change, choose which to keep below.</p>
         <div class="sync-line"><output id="sync-note" aria-live="polite"></output><button id="sync-now" disabled>Sync now</button></div>
@@ -831,7 +862,7 @@
 <button id="photo-start">Camera</button><button id="cinematic">Cinematic view · V</button>
 <button id="house-album">Photos</button></section>
       <h3>Your game</h3><section><button id="voice-open">Cat voice</button><button id="save-world">Save</button>
-<button id="leave-world">Save &amp; exit</button></section>
+<button id="leave-world">Save &amp; exit</button><button data-help-open="report">Report a bug</button></section>
       <small id="save-status" role="status"></small><small id="sync-hud"></small>
     </dialog>
     <dialog id="crossing" class="eden-window extras" aria-labelledby="cross-title">
@@ -1065,6 +1096,7 @@
                 <button data-club="rankings">Global ranks</button>
                 <button data-club="party" id="private-label">Private room</button>
                 <button id="cloud-shortcut">Cloud saves</button>
+                <button id="help-open" data-help-open="report">Help &amp; install</button>
             </nav>
             <div class="flex flex-wrap gap-1.5 my-3 bg-[#f7f1ec] p-1.5 rounded-full w-fit">
                 <button onclick="window.switchHubTab('tab-customize')" id="btn-tab-customize" class="hub-tab-btn pill-btn px-4 py-1.5 rounded-full bg-pink-500 text-white font-semibold text-xs sm:text-sm flex items-center gap-1.5">

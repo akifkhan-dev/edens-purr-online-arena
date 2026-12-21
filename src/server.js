@@ -1,3 +1,4 @@
+import {supportRoutes, multiplayerUntil} from './support.js';
 import {accountRoutes} from './account.js';
 import compression from 'compression';
 import cookie from 'cookie';
@@ -79,6 +80,7 @@ export async function createEdenServer({identity}={}) {
   });
 
   const googleEnabled=accountRoutes(app,db,io,identity);
+  supportRoutes(app,db,io);
   const roomManager = new RoomManager(io);
 
   app.get('/api/health', (_req, res) => {
@@ -228,6 +230,8 @@ export async function createEdenServer({identity}={}) {
     try {
       const userId = await authenticateSocketHandshake(socket.handshake);
       if (!userId) return next(new Error('UNAUTHORIZED_SESSION'));
+      const until=await multiplayerUntil(db,userId);
+      if(until)return next(Object.assign(new Error('Multiplayer paused'),{data:{until}}));
       socket.userId = userId;
       const token=verifySignedSessionToken(cookie.parse(socket.handshake.headers.cookie||'').edens_purr_sid);
       socket.data.sessionRoom='session:'+hashRawToken(token);
