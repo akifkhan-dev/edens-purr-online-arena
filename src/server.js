@@ -219,6 +219,8 @@ export async function createEdenServer({identity}={}) {
 
   app.use(compression());
   app.use(express.static(PUBLIC_DIR,{setHeaders(res,file){
+    // Google checks the embedding origin. Keep paths and query strings private across sites.
+    if(googleEnabled && file===path.join(PUBLIC_DIR,'index.html'))res.set('Referrer-Policy','strict-origin-when-cross-origin');
     if(file.endsWith('.glb')||file.endsWith('three.min.js'))res.set('Cache-Control','public, max-age=86400');
   }}));
 

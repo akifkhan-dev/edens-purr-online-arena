@@ -8,6 +8,20 @@ import {newWorld,writeSlot} from '../public/js/explore.js';
 import {once} from 'node:events';
 
 const clientId='123456-example.apps.googleusercontent.com';
+test('Google can verify the game origin only when configured, with no cross-site path disclosure',async t=>{
+ for(const enabled of [false,true]){
+  const {httpServer,roomManager,io}=await createEdenServer({identity:{clientId:enabled?clientId:''}});
+  t.after(()=>{roomManager.stop();io.close();httpServer.close()});
+  httpServer.listen(0,'127.0.0.1');await once(httpServer,'listening');
+  const url='http://127.0.0.1:'+httpServer.address().port;
+  for(const path of ['/', '/index.html', '/api/health']){
+   const res=await fetch(url+path,{method:'HEAD'});
+   assert.equal(res.status,200);
+   assert.equal(res.headers.get('referrer-policy'),enabled && path!=='/api/health'?'strict-origin-when-cross-origin':'no-referrer');
+  }
+ }
+});
+
 test('the identity verifier checks issuer, client ID, nonce, signature and expiration',async()=>{
  const {privateKey,publicKey}=await generateKeyPair('RS256');
  const sign=(changes={})=>new SignJWT({nonce:'one-time',aud:clientId,iss:'https://accounts.google.com',
